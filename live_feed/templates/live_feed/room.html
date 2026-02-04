@@ -170,6 +170,47 @@ body { background-color: #000; padding-top: 0 !important; padding-bottom: 0 !imp
 
 /* Tooltip */
 .mute-button .btn[title]:hover::after { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.9); color: white; padding: 6px 10px; border-radius: 6px; font-size: 0.75rem; white-space: nowrap; margin-bottom: 5px; pointer-events: none; }
+
+/* Camera Request Popup */
+.camera-request-popup {
+    position: fixed;
+    top: 100px;
+    right: 20px;
+    z-index: 10000;
+    animation: slideInRight 0.3s ease;
+}
+.camera-request-content {
+    background: rgba(30, 30, 30, 0.98);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 193, 7, 0.5);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    min-width: 280px;
+    max-width: 350px;
+    overflow: hidden;
+}
+.camera-request-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 15px;
+    background: rgba(255, 193, 7, 0.15);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    color: white;
+    font-weight: 600;
+}
+.camera-request-header .btn-close { margin-left: auto; }
+.camera-request-body {
+    padding: 15px;
+    color: white;
+}
+.camera-request-body p { margin-bottom: 5px; }
+.camera-request-actions {
+    display: flex;
+    gap: 10px;
+    padding: 0 15px 15px;
+}
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
 </style>
 {% endblock %}
 
@@ -184,15 +225,19 @@ body { background-color: #000; padding-top: 0 !important; padding-bottom: 0 !imp
                 <div>
                     <h6 class="text-white mb-0 fw-bold">{{ session.title }}</h6>
                     <small class="text-white-50">
+                        {% if channel %}
                         <a href="{% url 'live_feed:channel_dashboard' channel.id %}" class="text-white-50 text-decoration-none">
                             Channel #{{ channel.unique_number }}: {{ channel.name }}
                         </a>
+                        {% else %}
+                        <span>Live Session</span>
+                        {% endif %}
                     </small>
                 </div>
             </div>
         </div>
         <div class="d-flex align-items-center gap-2">
-            {% if not is_director and not is_camera_operator %}
+            {% if not is_director and not is_camera_operator and channel %}
             <button id="followBtn" class="btn btn-sm btn-outline-light rounded-pill" onclick="toggleFollow({{ channel.id }})">
                 <i class="bi bi-heart" id="followIcon"></i> <span id="followText">Follow</span>
             </button>
@@ -261,7 +306,7 @@ body { background-color: #000; padding-top: 0 !important; padding-bottom: 0 !imp
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
 <script>
 const SESSION_ID = "{{ session.id }}";
-const CHANNEL_ID = {{ channel.id }};
+const CHANNEL_ID = {{ channel.id|default:"null" }};
 const IS_DIRECTOR = {{ is_director|yesno:"true,false" }};
 const IS_CAMERA_OPERATOR = {{ is_camera_operator|yesno:"true,false" }};
 const CAMERA_OPERATOR_IDS = [{% for op_id in camera_operator_ids %}{{ op_id }}{% if not forloop.last %}, {% endif %}{% endfor %}];
@@ -272,6 +317,9 @@ let isFollowingChannel = {{ is_following|yesno:"true,false" }};
 let volumeControlTimeout = null;
 let audioLevelInterval = null;
 let savedVolume = localStorage.getItem('liveStreamVolume') || 100;
+let connectionRetryCount = 0;
+const MAX_RETRIES = 3;
+let sessionWebSocket = null;
 
 // Get CSRF token safely
 function getCSRFToken() {
@@ -279,17 +327,47 @@ function getCSRFToken() {
     return cookie ? cookie.split('=')[1] : '';
 }
 
+// Show toast notification
+function showToast(message, type = 'info') {
+    const toast = document.getElementById('toastNotification');
+    const toastMessage = document.getElementById('toastMessage');
+    if (toast && toastMessage) {
+        toastMessage.textContent = message;
+        toast.className = `toast-notification ${type}`;
+        toast.style.display = 'block';
+        toast.style.opacity = '1';
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            setTimeout(() => toast.style.display = 'none', 300);
+        }, 3000);
+    }
+}
+
 async function init() {
     try {
+        showToast('Connecting to live stream...', 'info');
+        
         const resp = await fetch(`/feed/live/token/${SESSION_ID}/`);
-        if (!resp.ok) throw new Error("Token fetch failed");
+        if (!resp.ok) {
+            const errorData = await resp.json().catch(() => ({}));
+            throw new Error(errorData.error || `Token fetch failed (${resp.status})`);
+        }
 
         const { token, url, role } = await resp.json();
         currentRole = role;
 
         const LK = window.LivekitClient || window.LiveKit;
+        if (!LK) {
+            throw new Error('LiveKit client library not loaded');
+        }
+        
         room = new LK.Room({ adaptiveStream: true, dynacast: true, autoSubscribe: currentRole !== 'camera' });
 
+        // Add connection state handlers
+        room.on(LK.RoomEvent.Disconnected, handleDisconnect);
+        room.on(LK.RoomEvent.Reconnecting, () => showToast('Reconnecting...', 'warning'));
+        room.on(LK.RoomEvent.Reconnected, () => showToast('Reconnected!', 'success'));
+        
         room.on(LK.RoomEvent.TrackSubscribed, handleTrackSubscribed);
         room.on(LK.RoomEvent.TrackUnsubscribed, handleTrackUnsubscribed);
         room.on(LK.RoomEvent.ParticipantConnected, handleParticipantConnected);
@@ -299,7 +377,9 @@ async function init() {
 
         await room.connect(url, token);
         myIdentity = room.localParticipant.identity;
-
+        connectionRetryCount = 0; // Reset on successful connection
+        
+        showToast('Connected!', 'success');
         setupRoleUI();
 
         if (currentRole === 'director' || currentRole === 'camera') {
@@ -332,7 +412,33 @@ async function init() {
             }
         }
 
-    } catch (e) { alert("Connection failed: " + e.message); }
+    } catch (e) { 
+        console.error("Connection failed:", e);
+        showToast("Connection failed: " + e.message, 'error');
+        
+        // Retry logic
+        if (connectionRetryCount < MAX_RETRIES) {
+            connectionRetryCount++;
+            showToast(`Retrying connection (${connectionRetryCount}/${MAX_RETRIES})...`, 'warning');
+            setTimeout(init, 2000 * connectionRetryCount); // Exponential backoff
+        } else {
+            showToast("Unable to connect after multiple attempts. Please refresh the page.", 'error');
+        }
+    }
+}
+
+// Handle disconnection
+function handleDisconnect(reason) {
+    console.log("Disconnected:", reason);
+    showToast("Disconnected from stream", 'warning');
+    clearMainStage();
+    
+    // Auto-reconnect for unexpected disconnections
+    if (reason !== 'CLIENT_INITIATED' && connectionRetryCount < MAX_RETRIES) {
+        connectionRetryCount++;
+        showToast(`Attempting to reconnect (${connectionRetryCount}/${MAX_RETRIES})...`, 'warning');
+        setTimeout(init, 2000 * connectionRetryCount);
+    }
 }
 
 function renderMainStage(videoTrack, audioTrack) {
@@ -555,11 +661,22 @@ function handleMetadata(metaStr) {
     } catch(e){ console.error(e); }
 }
 
-// ✅ Updated switchFeed with proper async CSRF headers
+// ✅ Updated switchFeed with proper async CSRF headers and validation
 async function switchFeed(id) {
-    if (currentRole !== 'director') return;
+    if (currentRole !== 'director') {
+        showToast('Only directors can switch feeds', 'error');
+        return;
+    }
+
+    // Validate ID is in camera operators list
+    if (!CAMERA_OPERATOR_IDS.includes(parseInt(id)) && id !== myIdentity) {
+        showToast('Invalid camera ID', 'error');
+        return;
+    }
 
     try {
+        showToast('Switching feed...', 'info');
+        
         const fd = new FormData();
         fd.append('active_camera', id);
 
@@ -578,11 +695,34 @@ async function switchFeed(id) {
 
         if (!resp.ok) {
             console.error("Switch feed failed:", data.error || "Unknown error");
-            alert("Failed to switch feed: " + (data.error || "Unknown error"));
+            showToast("Failed to switch feed: " + (data.error || "Unknown error"), 'error');
+        } else {
+            showToast('Feed switched successfully!', 'success');
         }
     } catch(err) {
         console.error("Error in switchFeed:", err);
-        alert("Error switching feed: " + err.message);
+        showToast("Error switching feed: " + err.message, 'error');
+    }
+}
+
+// Share stream function
+function shareStream() {
+    const url = window.location.href;
+    if (navigator.share) {
+        navigator.share({
+            title: '{{ session.title }}',
+            text: 'Watch this live stream!',
+            url: url
+        }).catch(console.error);
+    } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => {
+            showToast('Link copied to clipboard!', 'success');
+        }).catch(() => {
+            showToast('Failed to copy link', 'error');
+        });
+    } else {
+        // Fallback
+        prompt('Copy this link:', url);
     }
 }
 
@@ -611,9 +751,24 @@ function setupRoleUI() {
     const rText = document.getElementById('roleText');
 
     const roles = {
-        director: { badge:'bg-primary', title:'Director Mode', text:'Click cameras in grid to go live.', ctrl:`<button class="control-btn"><i class="bi bi-mic-fill"></i></button><button class="control-btn end-stream" onclick="endSession()"><i class="bi bi-stop-fill"></i></button>` },
-        camera: { badge:'bg-info', title:'Camera Operator', text:'You are broadcasting. Wait for On Air signal.', ctrl:`<button class="control-btn"><i class="bi bi-mic-fill"></i></button><button class="control-btn" onclick="window.location.href='{% url 'live_feed:channel_list' %}'"><i class="bi bi-x-circle"></i></button>` },
-        viewer: { badge:'bg-secondary', title:'Viewer', text:'Watching the live stream.', ctrl:`<button class="control-btn" onclick="toggleMute()" id="viewerMuteBtn"><i class="bi bi-volume-up-fill" id="viewerMuteIcon"></i></button><button class="control-btn"><i class="bi bi-heart-fill text-danger"></i></button><button class="control-btn"><i class="bi bi-share-fill"></i></button>` }
+        director: { 
+            badge:'bg-primary', 
+            title:'Director Mode', 
+            text:'Click cameras in grid to go live.', 
+            ctrl:`<button class="control-btn" onclick="toggleMic()" title="Toggle Microphone"><i class="bi bi-mic-fill"></i></button><button class="control-btn" onclick="shareStream()" title="Share Stream"><i class="bi bi-share-fill"></i></button><button class="control-btn end-stream" onclick="endSession()" title="End Stream"><i class="bi bi-stop-fill"></i></button>` 
+        },
+        camera: { 
+            badge:'bg-info', 
+            title:'Camera Operator', 
+            text:'You are broadcasting. Wait for On Air signal.', 
+            ctrl:`<button class="control-btn" onclick="toggleMic()" title="Toggle Microphone"><i class="bi bi-mic-fill"></i></button><button class="control-btn" onclick="requestCameraSwitch()" title="Request to go live"><i class="bi bi-hand-index-fill"></i></button><button class="control-btn" onclick="window.location.href='{% url 'live_feed:channel_list' %}'" title="Leave"><i class="bi bi-x-circle"></i></button>` 
+        },
+        viewer: { 
+            badge:'bg-secondary', 
+            title:'Viewer', 
+            text:'Watching the live stream.', 
+            ctrl:`<button class="control-btn" onclick="toggleMute()" id="viewerMuteBtn" title="Toggle Sound"><i class="bi bi-volume-up-fill" id="viewerMuteIcon"></i></button><button class="control-btn" onclick="toggleFollow()" title="Follow Channel"><i class="bi bi-heart-fill ${isFollowingChannel ? 'text-danger' : ''}" id="followIcon"></i></button><button class="control-btn" onclick="shareStream()" title="Share Stream"><i class="bi bi-share-fill"></i></button>` 
+        }
     };
 
     badge.textContent = currentRole.charAt(0).toUpperCase() + currentRole.slice(1);
@@ -817,8 +972,15 @@ function toggleMute() {
 }
 
 async function toggleFollow(channelId) {
+    // Use passed channelId or default to global CHANNEL_ID
+    const cid = channelId || CHANNEL_ID;
+    if (!cid) {
+        showToast('No channel to follow', 'error');
+        return;
+    }
+    
     try {
-        const response = await fetch(`/feed/live/channels/${channelId}/follow/`, {
+        const response = await fetch(`/feed/live/channels/${cid}/follow/`, {
             method: 'POST',
             headers: {
                 'X-CSRFToken': getCSRFToken(),
@@ -830,27 +992,69 @@ async function toggleFollow(channelId) {
         
         if (data.status === 'success') {
             isFollowingChannel = data.followed;
-            const btn = document.getElementById('followBtn');
             const icon = document.getElementById('followIcon');
-            const text = document.getElementById('followText');
             
-            if (data.followed) {
-                btn.classList.remove('btn-outline-light');
-                btn.classList.add('btn-danger');
-                icon.className = 'bi bi-heart-fill';
-                text.textContent = 'Following';
-            } else {
-                btn.classList.remove('btn-danger');
-                btn.classList.add('btn-outline-light');
-                icon.className = 'bi bi-heart';
-                text.textContent = 'Follow';
+            if (icon) {
+                if (data.followed) {
+                    icon.classList.add('text-danger');
+                    showToast('Following channel!', 'success');
+                } else {
+                    icon.classList.remove('text-danger');
+                    showToast('Unfollowed channel', 'info');
+                }
             }
         } else {
-            alert('Error: ' + (data.error || 'Failed to update follow status'));
+            showToast('Error: ' + (data.error || 'Failed to update follow status'), 'error');
         }
     } catch (error) {
         console.error('Error:', error);
-        alert('An error occurred. Please try again.');
+        showToast('An error occurred. Please try again.', 'error');
+    }
+}
+
+// Toggle microphone for directors and camera operators
+function toggleMic() {
+    if (!room || !room.localParticipant) {
+        showToast('Not connected', 'error');
+        return;
+    }
+    
+    const micPub = room.localParticipant.getTrackPublication('microphone');
+    if (micPub && micPub.track) {
+        const isMuted = micPub.isMuted;
+        if (isMuted) {
+            micPub.track.unmute();
+            showToast('Microphone unmuted', 'success');
+        } else {
+            micPub.track.mute();
+            showToast('Microphone muted', 'info');
+        }
+    } else {
+        showToast('No microphone available', 'warning');
+    }
+}
+
+// Camera operators can request to be switched to
+async function requestCameraSwitch() {
+    if (currentRole !== 'camera') return;
+    
+    try {
+        const resp = await fetch(`/feed/live/session/${SESSION_ID}/request-switch/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCSRFToken(),
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        });
+        
+        if (resp.ok) {
+            showToast('Request sent to director!', 'success');
+        } else {
+            const data = await resp.json();
+            showToast(data.error || 'Request failed', 'error');
+        }
+    } catch (error) {
+        showToast('Failed to send request', 'error');
     }
 }
 
@@ -892,6 +1096,127 @@ if (!IS_DIRECTOR && !IS_CAMERA_OPERATOR) {
     }
 }
 
+// --- WebSocket for Real-time Session Events ---
+function connectSessionWebSocket() {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${protocol}//${window.location.host}/ws/live/${SESSION_ID}/`;
+    
+    sessionWebSocket = new WebSocket(wsUrl);
+    
+    sessionWebSocket.onopen = function() {
+        console.log('Session WebSocket connected');
+    };
+    
+    sessionWebSocket.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+        handleSessionWebSocketMessage(data);
+    };
+    
+    sessionWebSocket.onclose = function(event) {
+        console.log('Session WebSocket closed:', event.code);
+        // Reconnect after 3 seconds unless page is being unloaded
+        if (!document.hidden) {
+            setTimeout(connectSessionWebSocket, 3000);
+        }
+    };
+    
+    sessionWebSocket.onerror = function(error) {
+        console.error('Session WebSocket error:', error);
+    };
+}
+
+function handleSessionWebSocketMessage(data) {
+    switch(data.type) {
+        case 'camera_request':
+            // Director receives camera request from operator
+            if (currentRole === 'director') {
+                showCameraRequestNotification(data);
+            }
+            break;
+        case 'camera_request_sent':
+            // Confirmation to camera operator
+            showToast(data.message, 'success');
+            break;
+        case 'camera_switched':
+            // Active camera changed - LiveKit metadata will also update this
+            activeStreamId = data.active_camera;
+            if (currentRole === 'director') updateGrid();
+            break;
+        case 'session_ended':
+            showToast('Session has ended', 'info');
+            setTimeout(() => {
+                window.location.href = data.redirect_url || '/feed/live/channels/';
+            }, 2000);
+            break;
+        case 'error':
+            showToast(data.message, 'error');
+            break;
+    }
+}
+
+function showCameraRequestNotification(data) {
+    // Create a notification popup for the director
+    const existingPopup = document.getElementById('cameraRequestPopup');
+    if (existingPopup) existingPopup.remove();
+    
+    const popup = document.createElement('div');
+    popup.id = 'cameraRequestPopup';
+    popup.className = 'camera-request-popup';
+    popup.innerHTML = `
+        <div class="camera-request-content">
+            <div class="camera-request-header">
+                <i class="bi bi-hand-index-fill text-warning"></i>
+                <span>Camera Switch Request</span>
+                <button class="btn-close btn-close-white btn-sm" onclick="dismissCameraRequest()"></button>
+            </div>
+            <div class="camera-request-body">
+                <p><strong>${data.operator_name}</strong> (@${data.operator_username}) wants to go live</p>
+                ${data.message ? `<p class="text-muted small">"${data.message}"</p>` : ''}
+            </div>
+            <div class="camera-request-actions">
+                <button class="btn btn-sm btn-success" onclick="approveCameraRequest('${data.operator_id}')">
+                    <i class="bi bi-check-lg"></i> Switch Now
+                </button>
+                <button class="btn btn-sm btn-outline-light" onclick="dismissCameraRequest()">
+                    <i class="bi bi-x"></i> Later
+                </button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(popup);
+    
+    // Auto-dismiss after 30 seconds
+    setTimeout(() => {
+        dismissCameraRequest();
+    }, 30000);
+}
+
+function approveCameraRequest(operatorId) {
+    switchFeed(operatorId);
+    dismissCameraRequest();
+}
+
+function dismissCameraRequest() {
+    const popup = document.getElementById('cameraRequestPopup');
+    if (popup) {
+        popup.style.animation = 'fadeOut 0.3s ease';
+        setTimeout(() => popup.remove(), 300);
+    }
+}
+
+// Send camera request via WebSocket (alternative to HTTP endpoint)
+function sendCameraRequestViaWebSocket(message = '') {
+    if (sessionWebSocket && sessionWebSocket.readyState === WebSocket.OPEN) {
+        sessionWebSocket.send(JSON.stringify({
+            type: 'camera_request',
+            message: message
+        }));
+    } else {
+        // Fallback to HTTP
+        requestCameraSwitch();
+    }
+}
+
 // Keyboard shortcuts
 document.addEventListener('keydown', (e) => {
     // Press 'M' to toggle mute (when not typing in input fields)
@@ -929,7 +1254,22 @@ document.addEventListener('DOMContentLoaded', () => {
             volumeValue.textContent = savedVolume + '%';
         }
     }
+    
+    // Connect to session WebSocket for real-time events
+    connectSessionWebSocket();
+    
+    // Initialize LiveKit connection
     init();
+});
+
+// Cleanup on page unload
+window.addEventListener('beforeunload', () => {
+    if (sessionWebSocket) {
+        sessionWebSocket.close();
+    }
+    if (room) {
+        room.disconnect();
+    }
 });
 </script>
 {% endblock %}

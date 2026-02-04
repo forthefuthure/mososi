@@ -10,12 +10,14 @@ django_asgi_app = get_asgi_application()
 
 # Then import routing AFTER Django is ready
 import connection.routing
+import live_feed.routing
 
 application = ProtocolTypeRouter({
     "http": django_asgi_app,
     "websocket": AuthMiddlewareStack(
         URLRouter(
-            connection.routing.websocket_urlpatterns
+            connection.routing.websocket_urlpatterns +
+            live_feed.routing.websocket_urlpatterns
         )
     ),
 })

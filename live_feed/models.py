@@ -2,6 +2,8 @@ import uuid
 from django.db import models
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator
+from django.db.models.signals import m2m_changed
+from django.dispatch import receiver
 
 
 class Channel(models.Model):
@@ -80,24 +82,17 @@ class LiveSession(models.Model):
         ordering = ['-created_at']
 
     def save(self, *args, **kwargs):
-        # 1️⃣ Fields independent of Many-to-Many
+        # Set fields independent of Many-to-Many relationships
         if not self.livekit_room_name:
             self.livekit_room_name = f"session_{uuid.uuid4().hex[:8]}"
         if not self.director:
             self.director = self.host
-
-        # 2️⃣ Save first to ensure the object has an ID
+        
+        # Set default active_camera to host ID (will be updated via signal when operators are added)
+        if not self.active_camera and self.host_id:
+            self.active_camera = str(self.host_id)
+        
         super().save(*args, **kwargs)
-
-        # 3️⃣ Now safe to access Many-to-Many fields
-        if not self.active_camera:
-            camera_ids = list(self.camera_operators.values_list('id', flat=True))
-            if camera_ids:
-                self.active_camera = str(camera_ids[0])
-            else:
-                self.active_camera = str(self.host.id)
-            # 4️⃣ Update only active_camera to avoid recursion
-            super().save(update_fields=['active_camera'])
 
     def __str__(self):
         return f"LIVE: {self.title} by {self.host.username}"
@@ -138,3 +133,18 @@ class LiveComment(models.Model):
 
     def __str__(self):
         return f"{self.author.username} on {self.session.title}: {self.text[:20]}..."
+
+
+# Signal handlers for LiveSession camera_operators ManyToMany relationship
+@receiver(m2m_changed, sender=LiveSession.camera_operators.through)
+def update_active_camera_on_operator_change(sender, instance, action, pk_set, **kwargs):
+    """
+    Update active_camera when camera operators are added.
+    Only updates if active_camera is empty or was set to host.
+    """
+    if action == 'post_add' and pk_set:
+        # If no active camera set, or it's set to host, use the first added operator
+        if not instance.active_camera or instance.active_camera == str(instance.host_id):
+            first_operator_id = list(pk_set)[0]
+            instance.active_camera = str(first_operator_id)
+            instance.save(update_fields=['active_camera'])

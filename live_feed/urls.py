@@ -17,11 +17,11 @@ urlpatterns = [
     path('channels/<int:channel_id>/start/', views.create_live_session_view, name='create_session'),
     path('join/<int:session_id>/', views.join_session, name='join_session'),
     path('session/<int:session_id>/end/', views.end_session_view, name='end_session'),
+    path('session/<int:session_id>/request-switch/', views.request_camera_switch, name='request_camera_switch'),
     
     # LiveKit API routes
     path('token/<int:session_id>/', views.get_livekit_token, name='get_token'),
     path('update-active-feed/<int:session_id>/', views.update_active_feed, name='update_active_feed'),
-    path('switch-camera/<int:session_id>/', views.request_camera_switch, name='request_camera_switch'),
     
     # Camera operator management
     path('session/<int:session_id>/add-operator/', views.add_camera_operator_view, name='add_camera_operator'),

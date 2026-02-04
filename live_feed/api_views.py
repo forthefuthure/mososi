@@ -2,11 +2,15 @@ from rest_framework import generics, permissions, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
+from django.db import transaction
 from django.db.models import Q, Count, Prefetch
 from django.conf import settings
+from asgiref.sync import sync_to_async
 from livekit import api
+from livekit.api import UpdateRoomMetadataRequest
 import json
 import asyncio
+from datetime import timedelta
 
 from .models import LiveSession, Channel
 from .serializers import LiveSessionSerializer, ChannelSerializer
@@ -122,7 +126,7 @@ class FollowChannelAPIView(generics.GenericAPIView):
 
 
 class CreateLiveSessionAPIView(generics.CreateAPIView):
-    """Create a new live session for a channel"""
+    """Create a new live session for a channel with atomic transaction"""
     serializer_class = LiveSessionSerializer
     permission_classes = (permissions.IsAuthenticated,)
     
@@ -131,9 +135,10 @@ class CreateLiveSessionAPIView(generics.CreateAPIView):
         context['request'] = self.request
         return context
     
+    @transaction.atomic
     def perform_create(self, serializer):
         channel_id = self.request.data.get('channel_id')
-        channel = get_object_or_404(Channel, id=channel_id)
+        channel = get_object_or_404(Channel.objects.select_for_update(), id=channel_id)
         
         # Check if user is channel owner
         if channel.owner != self.request.user:
@@ -231,7 +236,7 @@ def get_livekit_token(request, session_id):
     token = api.AccessToken(
         settings.LIVEKIT_API_KEY,
         settings.LIVEKIT_API_SECRET,
-    ).with_identity(participant_identity).with_name(participant_name).with_grants(grant)
+    ).with_identity(participant_identity).with_name(participant_name).with_grants(grant).with_ttl(timedelta(hours=2))
 
     return Response({
         'success': True,
@@ -246,11 +251,14 @@ def get_livekit_token(request, session_id):
 @api_view(['POST'])
 @permission_classes([permissions.IsAuthenticated])
 def update_active_feed(request, session_id):
-    """Director updates the main active feed"""
+    """Director updates the main active feed with proper async handling and validation"""
     session = get_object_or_404(LiveSession, id=session_id)
     
     # Check if user is director
-    is_director = (session.channel.owner == request.user) or (session.director == request.user)
+    is_director = (session.director == request.user)
+    if session.channel:
+        is_director = is_director or (session.channel.owner == request.user)
+    
     if not is_director:
         return Response({
             'success': False,
@@ -264,40 +272,61 @@ def update_active_feed(request, session_id):
             'message': 'No camera ID provided'
         }, status=status.HTTP_400_BAD_REQUEST)
     
+    # Validate camera ID
+    valid_camera_ids = set()
+    valid_camera_ids.add(str(session.host_id))
+    for op_id in session.camera_operators.values_list('id', flat=True):
+        valid_camera_ids.add(str(op_id))
+    
+    if str(active_camera_id) not in valid_camera_ids:
+        return Response({
+            'success': False,
+            'message': 'Invalid camera ID. Must be host or a registered camera operator.',
+            'valid_ids': list(valid_camera_ids)
+        }, status=status.HTTP_400_BAD_REQUEST)
+    
     metadata = json.dumps({"active_camera": active_camera_id})
+    lkapi = None
     
     try:
-        # Run LiveKit update safely
+        # Run LiveKit update in async context with proper error handling
         async def livekit_update():
+            nonlocal lkapi
             lkapi = api.LiveKitAPI(
                 settings.LIVEKIT_URL.replace('wss://', 'https://'),
                 settings.LIVEKIT_API_KEY,
                 settings.LIVEKIT_API_SECRET
             )
             
-            from livekit.api import UpdateRoomMetadataRequest
             update_req = UpdateRoomMetadataRequest(
                 room=session.livekit_room_name,
                 metadata=metadata
             )
             await lkapi.room.update_room_metadata(update_req)
-            await lkapi.aclose()
         
         asyncio.run(livekit_update())
         
-        # Save DB synchronously
+        # Save DB update
         session.active_camera = active_camera_id
         session.save(update_fields=['active_camera'])
         
         return Response({
             'success': True,
-            'message': 'Active feed updated successfully.'
+            'message': 'Active feed updated successfully.',
+            'active_camera': active_camera_id
         })
     except Exception as e:
         return Response({
             'success': False,
-            'message': str(e)
+            'message': f'LiveKit error: {str(e)}'
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    finally:
+        # Ensure LiveKit client is always closed
+        if lkapi:
+            try:
+                asyncio.run(lkapi.aclose())
+            except Exception:
+                pass
 
 
 class ChannelCameraOperatorAPIView(generics.GenericAPIView):

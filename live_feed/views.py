@@ -6,11 +6,45 @@ from django.conf import settings
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from django.db.models import Q, Count
+from django.db import transaction
+from asgiref.sync import sync_to_async
 from livekit import api
+from livekit.api import UpdateRoomMetadataRequest
 import json
 import asyncio
+from datetime import timedelta
 
 from .models import Channel, LiveSession, User
+from functools import wraps
+from django.core.cache import cache
+
+
+def rate_limited(max_calls=10, period=60):
+    """
+    Rate limiting decorator for views.
+    
+    Args:
+        max_calls: Maximum number of calls allowed in the period
+        period: Time period in seconds
+    """
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapper(request, *args, **kwargs):
+            if request.user.is_authenticated:
+                key = f"rate_limit:{request.user.id}:{view_func.__name__}"
+                current = cache.get(key, 0)
+                
+                if current >= max_calls:
+                    return JsonResponse({
+                        'error': f'Rate limit exceeded. Try again in {period} seconds.'
+                    }, status=429)
+                
+                cache.set(key, current + 1, period)
+            
+            return view_func(request, *args, **kwargs)
+        return wrapper
+    return decorator
+
 
 # -------------------------------
 # Channel Views
@@ -165,12 +199,14 @@ def live_feed_view(request):
 
 
 @login_required
+@transaction.atomic
 def create_live_session_view(request, channel_id):
     """
     Create a new live session for a channel.
     Only channel owner can create sessions.
+    Uses atomic transaction to prevent race conditions.
     """
-    channel = get_object_or_404(Channel, id=channel_id)
+    channel = get_object_or_404(Channel.objects.select_for_update(), id=channel_id)
     
     # Check if user is channel owner
     if channel.owner != request.user:
@@ -224,10 +260,14 @@ def join_session(request, session_id):
     session = get_object_or_404(LiveSession, id=session_id)
     
     # Determine user role
-    is_director = (session.director == request.user) or (session.channel.owner == request.user)
+    is_director = (session.director == request.user)
+    is_following = False
+    if session.channel:
+        is_director = is_director or (session.channel.owner == request.user)
+        is_following = session.channel.is_followed_by(request.user)
+    
     is_camera_operator = request.user in session.camera_operators.all()
     is_host = session.host == request.user
-    is_following = session.channel.is_followed_by(request.user)
     
     # Get camera operator IDs for filtering (only show designated operators in grid)
     camera_operator_ids = list(session.camera_operators.values_list('id', flat=True))
@@ -253,7 +293,11 @@ def end_session_view(request, session_id):
     session = get_object_or_404(LiveSession, id=session_id)
     
     # Check permissions
-    if session.channel.owner != request.user and session.director != request.user:
+    is_authorized = (session.director == request.user)
+    if session.channel:
+        is_authorized = is_authorized or (session.channel.owner == request.user)
+    
+    if not is_authorized:
         return JsonResponse({'error': 'Only director can end the stream'}, status=403)
     
     session.is_active = False
@@ -267,6 +311,7 @@ def end_session_view(request, session_id):
 # -------------------------------
 
 @login_required
+@rate_limited(max_calls=30, period=60)
 def get_livekit_token(request, session_id):
     """
     Generate LiveKit token for current user with role-based permissions.
@@ -280,7 +325,10 @@ def get_livekit_token(request, session_id):
     grant.room = session.livekit_room_name
 
     # Role determination: director (channel owner or session director), camera operator, or viewer
-    is_director = (session.channel.owner == request.user) or (session.director == request.user)
+    is_director = (session.director == request.user)
+    if session.channel:
+        is_director = is_director or (session.channel.owner == request.user)
+    
     is_camera_operator = request.user in session.camera_operators.all()
     
     if is_director:
@@ -302,7 +350,7 @@ def get_livekit_token(request, session_id):
     token = api.AccessToken(
         settings.LIVEKIT_API_KEY,
         settings.LIVEKIT_API_SECRET,
-    ).with_identity(participant_identity).with_name(participant_name).with_grants(grant)
+    ).with_identity(participant_identity).with_name(participant_name).with_grants(grant).with_ttl(timedelta(hours=2))
 
     return JsonResponse({
         'token': token.to_jwt(),
@@ -315,21 +363,22 @@ def get_livekit_token(request, session_id):
 # Director-Controlled Camera Switching
 # -------------------------------
 
-from livekit.api import UpdateRoomMetadataRequest
-
 @login_required
-@csrf_exempt
+@require_http_methods(["POST"])
+@rate_limited(max_calls=20, period=60)
 def update_active_feed(request, session_id):
     """
-    Director updates the main active feed (synchronous version).
+    Director updates the main active feed.
+    Validates that camera_id belongs to a valid camera operator.
     """
-    if request.method != 'POST':
-        return JsonResponse({'error': 'Invalid method'}, status=405)
-
     session = get_object_or_404(LiveSession, id=session_id)
 
     # Check if user is director (channel owner or session director)
-    is_director = (session.channel.owner == request.user) or (session.director == request.user)
+    is_director = False
+    if session.channel:
+        is_director = (session.channel.owner == request.user)
+    is_director = is_director or (session.director == request.user)
+    
     if not is_director:
         return JsonResponse({'error': 'Only director can switch feeds'}, status=403)
 
@@ -337,34 +386,53 @@ def update_active_feed(request, session_id):
     if not active_camera_id:
         return JsonResponse({'error': 'No camera ID provided'}, status=400)
 
+    # Validate that the camera_id is a valid camera operator or the host
+    valid_camera_ids = set()
+    valid_camera_ids.add(str(session.host_id))
+    for op_id in session.camera_operators.values_list('id', flat=True):
+        valid_camera_ids.add(str(op_id))
+    
+    if active_camera_id not in valid_camera_ids:
+        return JsonResponse({
+            'error': 'Invalid camera ID. Must be host or a registered camera operator.',
+            'valid_ids': list(valid_camera_ids)
+        }, status=400)
+
     metadata = json.dumps({"active_camera": active_camera_id})
+    lkapi = None
 
     try:
-        # Run LiveKit update safely
+        # Run LiveKit update in async context
         async def livekit_update():
+            nonlocal lkapi
             lkapi = api.LiveKitAPI(
                 settings.LIVEKIT_URL.replace('wss://', 'https://'),
                 settings.LIVEKIT_API_KEY,
                 settings.LIVEKIT_API_SECRET
             )
 
-            # Correct usage with UpdateRoomMetadataRequest
             update_req = UpdateRoomMetadataRequest(
                 room=session.livekit_room_name,
                 metadata=metadata
             )
             await lkapi.room.update_room_metadata(update_req)
-            await lkapi.aclose()
 
         asyncio.run(livekit_update())
 
-        # Save DB synchronously
+        # Save to database
         session.active_camera = active_camera_id
         session.save(update_fields=['active_camera'])
 
-        return JsonResponse({'status': 'switched'})
+        return JsonResponse({'status': 'switched', 'active_camera': active_camera_id})
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': f'LiveKit error: {str(e)}'}, status=500)
+    finally:
+        # Ensure LiveKit client is always closed
+        if lkapi:
+            try:
+                asyncio.run(lkapi.aclose())
+            except Exception:
+                pass
 
 
 # -------------------------------
@@ -380,7 +448,10 @@ def add_camera_operator_view(request, session_id):
     session = get_object_or_404(LiveSession, id=session_id)
     
     # Check permissions
-    is_director = (session.channel.owner == request.user) or (session.director == request.user)
+    is_director = (session.director == request.user)
+    if session.channel:
+        is_director = is_director or (session.channel.owner == request.user)
+    
     if not is_director:
         return JsonResponse({'error': 'Only director can add camera operators'}, status=403)
     
@@ -405,7 +476,10 @@ def remove_camera_operator_view(request, session_id):
     session = get_object_or_404(LiveSession, id=session_id)
     
     # Check permissions
-    is_director = (session.channel.owner == request.user) or (session.director == request.user)
+    is_director = (session.director == request.user)
+    if session.channel:
+        is_director = is_director or (session.channel.owner == request.user)
+    
     if not is_director:
         return JsonResponse({'error': 'Only director can remove camera operators'}, status=403)
     
@@ -422,17 +496,57 @@ def remove_camera_operator_view(request, session_id):
 
 
 @login_required
+@require_http_methods(["POST"])
 def request_camera_switch(request, session_id):
     """
     Allow a camera operator to request the director to switch feed.
-    Could be extended for notifications or queueing system.
+    Creates a notification and sends real-time WebSocket message to director.
     """
     session = get_object_or_404(LiveSession, id=session_id)
 
-    if request.user not in session.camera_operators.all():
+    if request.user not in session.camera_operators.all() and request.user != session.host:
         return JsonResponse({'error': 'Only camera operators can request feed switch'}, status=403)
 
-    return JsonResponse({'status': 'requested'})
+    # Create notification for director
+    from notifications.models import Notification
+    from django.contrib.contenttypes.models import ContentType
+    
+    # Determine the director (session director or channel owner)
+    director = session.director
+    if session.channel and session.channel.owner:
+        director = session.channel.owner
+    
+    if director and director != request.user:
+        content_type = ContentType.objects.get_for_model(session)
+        Notification.objects.create(
+            recipient=director,
+            sender=request.user,
+            notification_type='camera_request',
+            content_type=content_type,
+            object_id=session.id,
+        )
+        
+        # Send real-time notification via WebSocket
+        from channels.layers import get_channel_layer
+        from asgiref.sync import async_to_sync
+        
+        channel_layer = get_channel_layer()
+        if channel_layer:
+            async_to_sync(channel_layer.group_send)(
+                f"live_session_{session_id}_director",
+                {
+                    'type': 'camera_request_notification',
+                    'operator_id': request.user.id,
+                    'operator_username': request.user.username,
+                    'operator_name': request.user.get_full_name() or request.user.username,
+                    'message': request.POST.get('message', ''),
+                }
+            )
+
+    return JsonResponse({
+        'status': 'requested',
+        'message': 'Your request to go live has been sent to the director'
+    })
 
 
 # -------------------------------

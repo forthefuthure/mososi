@@ -14,6 +14,7 @@ class Notification(models.Model):
         ('live', 'Went live'),
         ('answer', 'Answered your question'),
         ('solved', 'Marked your answer as correct'),
+        ('camera_request', 'Requested to go live'),
     ]
 
     recipient = models.ForeignKey(User, on_delete=models.CASCADE, related_name='notifications')

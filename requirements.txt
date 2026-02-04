@@ -1,35 +1,71 @@
+# Mososi Social Platform - Production Dependencies
+# Generated for Railway deployment
+
+# Django Core
+Django==5.2.7
 asgiref==3.10.0
-attrs==25.4.0
-autobahn==25.10.2
-Automat==25.4.16
-cffi==2.0.0
+sqlparse==0.5.3
+
+# ASGI Server (WebSocket support)
+daphne==4.2.1
+uvicorn==0.38.0
+
+# Django Channels (Real-time features)
 channels==4.3.1
 channels_redis==4.3.0
-click==8.3.0
-constantly==23.10.4
-cryptography==46.0.3
-daphne==4.2.1
-Django==5.2.7
-django-grappelli==4.0.2
-django-phonenumber-field==8.3.0
-h11==0.16.0
-hyperlink==21.0.0
-idna==3.11
-incremental==24.7.2
-msgpack==1.1.2
+
+# Redis
+redis==7.0.1
+
+# Database
+psycopg2-binary>=2.9.9
+dj-database-url>=2.1.0
+
+# Static Files
+whitenoise>=6.6.0
+
+# Media Storage (Cloudinary)
+cloudinary>=1.36.0
+django-cloudinary-storage>=0.3.0
+
+# LiveKit Integration
+livekit-api>=0.4.0
+
+# Image Processing
 pillow==12.0.0
+
+# Security & Crypto
+cryptography==46.0.3
+pyOpenSSL==25.3.0
+
+# Twisted (for Daphne)
+Twisted==25.5.0
+autobahn==25.10.2
+Automat==25.4.16
+txaio==25.9.2
+constantly==23.10.4
+incremental==24.7.2
+hyperlink==21.0.0
+zope.interface==8.0.1
+attrs==25.4.0
+
+# Utils
+python-dotenv>=1.0.0
+cffi==2.0.0
+pycparser==2.23
 pyasn1==0.6.1
 pyasn1_modules==0.4.2
-pycparser==2.23
-pyOpenSSL==25.3.0
-redis==7.0.1
 service-identity==24.2.0
-setuptools==80.9.0
-sqlparse==0.5.3
-Twisted==25.5.0
-txaio==25.9.2
+idna==3.11
+h11==0.16.0
+click==8.3.0
+msgpack==1.1.2
 typing_extensions==4.15.0
-uvicorn==0.38.0
-wheel==0.45.1
-zope.interface==8.0.1
-livekit-api>=0.4.0
+
+# Django Extras
+django-grappelli==4.0.2
+django-phonenumber-field==8.3.0
+phonenumbers>=8.13.0
+
+# Production Extras
+gunicorn>=21.2.0

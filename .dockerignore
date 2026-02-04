@@ -1,0 +1,75 @@
+# Docker ignore file - exclude these from Docker build context
+# This speeds up builds and reduces image size
+
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info
+.eggs
+*.egg
+.mypy_cache
+.pytest_cache
+.coverage
+htmlcov
+
+# Virtual environments
+venv
+.venv
+env
+.env.local
+.env.*.local
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific
+*.sqlite3
+db.sqlite3
+media/
+*.log
+*.pot
+*.pyc
+
+# Docker
+docker-compose*.yml
+Dockerfile*
+.docker
+
+# Documentation
+*.md
+docs/
+README*
+
+# Testing
+tests/
+test_*.py
+*_test.py
+conftest.py
+
+# Development files
+.env.example
+.env.backup
+*.bak
+
+# Mobile app (if not needed in web deployment)
+mososi_mobile/
+
+# Backup and temp files
+*.backup
+*.tmp
+*.temp
