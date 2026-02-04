@@ -205,32 +205,6 @@
                 </div>
             </div>
             
-            <!-- Who to Follow -->
-            {% if suggested_users %}
-            <div class="sidebar-card">
-                <div class="card-body">
-                    <h6>Who to Follow</h6>
-                    {% for suggested in suggested_users %}
-                    <div class="sidebar-user-item">
-                        <div class="d-flex align-items-center" style="flex: 1; min-width: 0;">
-                            <a href="{% url 'accounts:profile-view' suggested.username %}">
-                                <img src="{% if suggested.profile.profile_picture %}{{ suggested.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
-                                     class="sidebar-user-avatar">
-                            </a>
-                            <div class="sidebar-user-info">
-                                <a href="{% url 'accounts:profile-view' suggested.username %}" class="sidebar-user-name">
-                                    {{ suggested.get_full_name|default:suggested.username }}
-                                </a>
-                                <span class="sidebar-user-handle">@{{ suggested.username }}</span>
-                            </div>
-                        </div>
-                        <button class="sidebar-follow-btn">Follow</button>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-            {% endif %}
-            
             <!-- Feed Layers Info -->
             <div class="sidebar-card">
                 <div class="card-body">
