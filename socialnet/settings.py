@@ -82,7 +82,7 @@ INSTALLED_APPS = [
     'normal_feed',
     'business_feed',
     'learn_feed',
-    'entertainment_feed',
+    # 'entertainment_feed',  # DISABLED - video uploads use too much Cloudinary quota
     'live_feed',
     'interactions',
     'notifications',
@@ -92,6 +92,9 @@ INSTALLED_APPS = [
     'rest_framework',
     'corsheaders',
 ]
+
+# Entertainment feed disabled to save Cloudinary quota (videos are expensive)
+ENTERTAINMENT_FEED_ENABLED = False
 
 # Add Cloudinary if available
 if os.environ.get('CLOUDINARY_CLOUD_NAME'):

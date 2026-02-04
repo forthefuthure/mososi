@@ -4,7 +4,7 @@ from accounts import api_views as accounts_api
 from normal_feed import api_views as social_api
 from business_feed import api_views as business_api
 from learn_feed import api_views as learn_api
-from entertainment_feed import api_views as ent_api
+# from entertainment_feed import api_views as ent_api  # DISABLED - saves Cloudinary quota
 from search_app import api_views as search_api
 from connection import api_views as chat_api
 from moderation import api_views as moderation_api
@@ -67,11 +67,11 @@ urlpatterns = [
     path('learn/<int:pk>/upvote/', learn_api.ToggleUpvoteAPIView.as_view(), name='api_learn_upvote'),
     path('learn/<int:pk>/solve/', learn_api.SolveQuestionAPIView.as_view(), name='api_learn_solve'),
 
-    # Entertainment Feed
-    path('entertainment/', ent_api.MediaFeedAPIView.as_view(), name='api_entertainment_list'),
-    path('entertainment/<int:pk>/like/', ent_api.ToggleMediaLikeAPIView.as_view(), name='api_entertainment_like'),
-    path('entertainment/<int:pk>/view/', ent_api.IncrementViewAPIView.as_view(), name='api_entertainment_view'),
-    path('entertainment/<int:pk>/comment/', ent_api.MediaCommentCreateAPIView.as_view(), name='api_entertainment_comment'),
+    # Entertainment Feed - DISABLED to save Cloudinary quota
+    # path('entertainment/', ent_api.MediaFeedAPIView.as_view(), name='api_entertainment_list'),
+    # path('entertainment/<int:pk>/like/', ent_api.ToggleMediaLikeAPIView.as_view(), name='api_entertainment_like'),
+    # path('entertainment/<int:pk>/view/', ent_api.IncrementViewAPIView.as_view(), name='api_entertainment_view'),
+    # path('entertainment/<int:pk>/comment/', ent_api.MediaCommentCreateAPIView.as_view(), name='api_entertainment_comment'),
     
     # Live Feed
     path('live/', include('live_feed.api_urls')),

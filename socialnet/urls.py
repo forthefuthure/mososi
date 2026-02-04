@@ -30,7 +30,7 @@ urlpatterns = [
     path('feed/normal/', include(('normal_feed.urls', 'normal_feed'), namespace='normal_feed')),
     path('feed/business/', include(('business_feed.urls', 'business_feed'), namespace='business_feed')),
     path('feed/learn/', include(('learn_feed.urls', 'learn_feed'), namespace='learn_feed')),
-    path('feed/entertainment/', include(('entertainment_feed.urls', 'entertainment_feed'), namespace='entertainment_feed')),
+    # path('feed/entertainment/', include(('entertainment_feed.urls', 'entertainment_feed'), namespace='entertainment_feed')),  # DISABLED - saves Cloudinary quota
     path('feed/live/', include(('live_feed.urls', 'live_feed'), namespace='live_feed')),
     path('interactions/', include('interactions.urls')),
     path('notifications/', include('notifications.urls')),
