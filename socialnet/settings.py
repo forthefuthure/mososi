@@ -17,22 +17,28 @@ from datetime import timedelta
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Load environment variables from .env file
+try:
+    from dotenv import load_dotenv
+    load_dotenv(BASE_DIR / '.env')
+except ImportError:
+    pass
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-(81+7ozs(+#b014b7zn3&w((x&+=m)!rhkki!wa4^bjt$%i#3r'
+SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-change-this-in-production')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
 
-# ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
-ALLOWED_HOSTS = ['*']
+# Allowed hosts - configure for your domain
+allowed_hosts_env = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1')
+ALLOWED_HOSTS = [host.strip() for host in allowed_hosts_env.split(',') if host.strip()]
 
 CSRF_TRUSTED_ORIGINS = [
     'https://isthmian-maynard-idiomatic.ngrok-free.dev',
-    
 ]
 
 
@@ -170,12 +176,12 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_USE_TLS = True
-EMAIL_PORT = 587
-EMAIL_HOST_USER = 'official.zotaapp@gmail.com'
-EMAIL_HOST_PASSWORD = 'sqcr evfs ukgf smje'  # Use Google App Password
-DEFAULT_FROM_EMAIL = 'Mososi <offial.zotaapp@gmail.com>'
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() == 'true'
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 587))
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'Mososi <noreply@mososi.com>')
 
 # --- API Configuration (DRF & JWT) ---
 REST_FRAMEWORK = {
@@ -195,16 +201,17 @@ SIMPLE_JWT = {
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
-CORS_ALLOW_ALL_ORIGINS = True # Set to False and specify origins in production
+# CORS Configuration
+cors_origins_env = os.environ.get('CORS_ALLOWED_ORIGINS', 'http://localhost:3000,http://127.0.0.1:8000')
+if cors_origins_env:
+    CORS_ALLOWED_ORIGINS = [origin.strip() for origin in cors_origins_env.split(',') if origin.strip()]
+else:
+    CORS_ALLOW_ALL_ORIGINS = True  # Only for development
 
 # --- LiveKit Configuration ---
-# LIVEKIT_API_KEY = os.environ.get("LIVEKIT_API_KEY", "devkey")
-# LIVEKIT_API_SECRET = os.environ.get("LIVEKIT_API_SECRET", "secret")
-# LIVEKIT_URL = os.environ.get("LIVEKIT_URL", "wss://livefeed-4vx3ucgk.livekit.cloud")
-
-LIVEKIT_URL="wss://livefeed-4vx3ucgk.livekit.cloud"
-LIVEKIT_API_KEY="APIJguy8rTes7Je"
-LIVEKIT_API_SECRET="vtpsPUTeprke9FYXeRrahcMd4a1PHalH88fradV5qhzA"
+LIVEKIT_URL = os.environ.get("LIVEKIT_URL", "")
+LIVEKIT_API_KEY = os.environ.get("LIVEKIT_API_KEY", "")
+LIVEKIT_API_SECRET = os.environ.get("LIVEKIT_API_SECRET", "")
 
 # --- Account Registration Settings ---
 # Minimum age requirement for registration (in years)
