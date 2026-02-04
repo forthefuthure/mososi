@@ -117,12 +117,26 @@ def create_post_view(request):
         image = request.FILES.get('image')
         feeling = request.POST.get('feeling', '')
         location = request.POST.get('location', '').strip()
+        cloudinary_media_id = request.POST.get('cloudinary_media_id', '').strip()
         
-        if content or image:
+        if content or image or cloudinary_media_id:
+            # Get Cloudinary media if provided
+            cloudinary_image = None
+            if cloudinary_media_id:
+                from media_storage.models import CloudinaryMedia
+                try:
+                    cloudinary_image = CloudinaryMedia.objects.get(
+                        id=cloudinary_media_id,
+                        uploaded_by=request.user
+                    )
+                except CloudinaryMedia.DoesNotExist:
+                    pass
+            
             post = NormalPost.objects.create(
                 author=request.user,
                 content=content,
-                image=image,
+                image=image if not cloudinary_image else None,  # Only use local if no Cloudinary
+                cloudinary_image=cloudinary_image,
                 feeling=feeling,
                 location=location
             )
@@ -219,7 +233,7 @@ def add_comment(request, post_id):
                     'user': request.user.username,
                     'full_name': request.user.get_full_name() or request.user.username,
                     'text': text,
-                    'avatar': request.user.profile.profile_picture.url if request.user.profile.profile_picture else '/static/images/default-avatar.png',
+                    'avatar': request.user.profile.get_profile_picture_url(),
                     'is_reply': bool(parent_id),
                     'created_at': 'Just now'
                 })

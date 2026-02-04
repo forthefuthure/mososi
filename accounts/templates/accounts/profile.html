@@ -146,16 +146,12 @@
 <div class="card profile-header-card mb-4">
   <!-- Cover Photo -->
   <div class="cover-photo-container" data-bs-toggle="modal" data-bs-target="#coverModal">
-    {% if user_profile.cover_photo %}
-      <img src="{{ user_profile.cover_photo.url }}" class="cover-photo">
-    {% else %}
-      <div class="w-100 h-100 bg-secondary"></div>
-    {% endif %}
+    <img src="{{ user_profile.get_cover_photo_url }}" class="cover-photo" alt="Cover photo">
   </div>
 
   <!-- Avatar & Actions -->
   <div class="profile-avatar-container">
-    <img src="{{ user_profile.profile_picture.url }}" class="profile-avatar" data-bs-toggle="modal" data-bs-target="#profileModal">
+    <img src="{{ user_profile.get_profile_picture_url }}" class="profile-avatar" data-bs-toggle="modal" data-bs-target="#profileModal" alt="{{ target_user.username }}'s profile picture">
     
     <div class="profile-actions">
       {% if target_user == request.user %}
@@ -317,14 +313,14 @@
 <div class="modal fade" id="profileModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content bg-transparent border-0 text-center">
-      <img src="{{ user_profile.profile_picture.url }}" class="img-fluid rounded shadow-lg">
+      <img src="{{ user_profile.get_profile_picture_url }}" class="img-fluid rounded shadow-lg" alt="{{ target_user.username }}'s profile picture">
     </div>
   </div>
 </div>
 <div class="modal fade" id="coverModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-xl">
     <div class="modal-content bg-transparent border-0 text-center">
-      <img src="{{ user_profile.cover_photo.url }}" class="img-fluid rounded shadow-lg">
+      <img src="{{ user_profile.get_cover_photo_url }}" class="img-fluid rounded shadow-lg" alt="{{ target_user.username }}'s cover photo">
     </div>
   </div>
 </div>

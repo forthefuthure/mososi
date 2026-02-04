@@ -6,6 +6,15 @@ class NormalPost(models.Model):
     content = models.TextField(blank=True)
     image = models.ImageField(upload_to='normal_feed/images/', blank=True, null=True)
     
+    # Cloudinary media reference (for Railway deployment)
+    cloudinary_image = models.ForeignKey(
+        'media_storage.CloudinaryMedia',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='normal_posts'
+    )
+    
     # Metadata for Layered Feed Algorithm
     created_at = models.DateTimeField(auto_now_add=True)  # "Fresh" layer
     last_interaction = models.DateTimeField(auto_now=True) # "Active" layer
@@ -39,6 +48,18 @@ class NormalPost(models.Model):
 
     def get_absolute_url(self):
         return f"/feed/normal/post/{self.id}/"
+    
+    def get_image_url(self):
+        """Get image URL from Cloudinary or local storage."""
+        if self.cloudinary_image:
+            return self.cloudinary_image.secure_url
+        elif self.image:
+            return self.image.url
+        return None
+    
+    def has_image(self):
+        """Check if post has an image from either source."""
+        return bool(self.cloudinary_image or self.image)
 
     def total_likes(self):
         return self.likes.count()

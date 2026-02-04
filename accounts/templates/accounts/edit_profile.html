@@ -3,6 +3,11 @@
 
 {% block title %}Edit Profile{% endblock %}
 
+{% block extra_head %}
+<!-- Cloudinary Upload Script -->
+<script src="{% static 'media_storage/js/cloudinary-upload.js' %}"></script>
+{% endblock %}
+
 {% block pagestyle %}
 <style>
 /* Edit Profile Container */
@@ -165,20 +170,29 @@
             </div>
         </div>
 
-        <!-- 📸 Photo Section -->
+        <!-- 📸 Photo Section (Cloudinary Direct Upload) -->
         <div class="photo-edit-card">
             <div class="edit-cover-wrapper" onclick="document.getElementById('coverPhotoInput').click()">
-                <img id="coverPreview" src="{% if profile.cover_photo %}{{ profile.cover_photo.url }}{% else %}{% static 'images/default_cover.jpg' %}{% endif %}" class="edit-cover-img">
-                <div class="edit-cover-overlay"><i class="bi bi-camera"></i> Change Cover</div>
-                <input type="file" id="coverPhotoInput" name="cover_photo" accept="image/*" hidden>
+                <img id="coverPreview" src="{{ profile.get_cover_photo_url }}" class="edit-cover-img">
+                <div class="edit-cover-overlay">
+                    <span id="coverUploadStatus"><i class="bi bi-camera"></i> Change Cover</span>
+                </div>
+                <input type="file" id="coverPhotoInput" accept="image/*" hidden>
             </div>
             
             <div class="edit-avatar-wrapper" onclick="document.getElementById('profilePictureInput').click()">
-                <img id="profilePreview" src="{% if profile.profile_picture %}{{ profile.profile_picture.url }}{% else %}{% static 'images/default_profile.png' %}{% endif %}" class="edit-avatar-img">
-                <div class="edit-avatar-badge"><i class="bi bi-pencil-fill" style="font-size: 0.8rem;"></i></div>
-                <input type="file" id="profilePictureInput" name="profile_picture" accept="image/*" hidden>
+                <img id="profilePreview" src="{{ profile.get_profile_picture_url }}" class="edit-avatar-img">
+                <div class="edit-avatar-badge" id="profileUploadBadge">
+                    <i class="bi bi-pencil-fill" style="font-size: 0.8rem;"></i>
+                </div>
+                <input type="file" id="profilePictureInput" accept="image/*" hidden>
             </div>
-            <p class="text-muted small mb-3">Tap images to edit</p>
+            <p class="text-muted small mb-3" id="photoHelpText">Tap images to edit</p>
+            
+            <!-- Progress bar for uploads -->
+            <div id="uploadProgress" class="progress mx-3 mb-3" style="height: 6px; display: none;">
+                <div class="progress-bar bg-primary" role="progressbar" style="width: 0%"></div>
+            </div>
         </div>
 
         <!-- Accordion Form -->
@@ -331,14 +345,94 @@ document.addEventListener("DOMContentLoaded", () => {
         form = document.getElementById("profileForm"),
         codeSelect = document.getElementById("countryCode"),
         numberInput = document.getElementById("phoneNumber"),
-        combinedPhone = document.getElementById("combinedPhone");
+        combinedPhone = document.getElementById("combinedPhone"),
+        uploadProgress = document.getElementById("uploadProgress"),
+        progressBar = uploadProgress.querySelector(".progress-bar"),
+        photoHelpText = document.getElementById("photoHelpText"),
+        profileUploadBadge = document.getElementById("profileUploadBadge"),
+        coverUploadStatus = document.getElementById("coverUploadStatus");
 
-  // Image Previews
-  profileInput.addEventListener("change", e => {
-    if (e.target.files[0]) profilePreview.src = URL.createObjectURL(e.target.files[0]);
+  // Helper: Show upload progress
+  function showProgress(percent) {
+    uploadProgress.style.display = "block";
+    progressBar.style.width = percent + "%";
+  }
+  
+  function hideProgress() {
+    uploadProgress.style.display = "none";
+    progressBar.style.width = "0%";
+  }
+
+  // Profile Picture Upload (Cloudinary Direct)
+  profileInput.addEventListener("change", async (e) => {
+    if (!e.target.files[0]) return;
+    
+    const file = e.target.files[0];
+    
+    // Show preview immediately
+    profilePreview.src = URL.createObjectURL(file);
+    photoHelpText.textContent = "Uploading...";
+    profileUploadBadge.innerHTML = '<div class="spinner-border spinner-border-sm text-white" role="status"></div>';
+    
+    try {
+      await CloudinaryUpload.upload(file, 'profile_picture', {
+        onProgress: (percent) => showProgress(percent),
+        onSuccess: (media) => {
+          profilePreview.src = media.url;
+          photoHelpText.innerHTML = '<span class="text-success"><i class="bi bi-check-circle"></i> Profile picture updated!</span>';
+          profileUploadBadge.innerHTML = '<i class="bi bi-check-lg" style="font-size: 0.8rem;"></i>';
+          hideProgress();
+          setTimeout(() => {
+            photoHelpText.textContent = "Tap images to edit";
+            profileUploadBadge.innerHTML = '<i class="bi bi-pencil-fill" style="font-size: 0.8rem;"></i>';
+          }, 2000);
+        },
+        onError: (error) => {
+          photoHelpText.innerHTML = '<span class="text-danger"><i class="bi bi-x-circle"></i> Upload failed. Try again.</span>';
+          profileUploadBadge.innerHTML = '<i class="bi bi-pencil-fill" style="font-size: 0.8rem;"></i>';
+          hideProgress();
+          console.error("Profile upload error:", error);
+        }
+      });
+    } catch (err) {
+      console.error(err);
+    }
+    
+    e.target.value = ''; // Reset input
   });
-  coverInput.addEventListener("change", e => {
-    if (e.target.files[0]) coverPreview.src = URL.createObjectURL(e.target.files[0]);
+
+  // Cover Photo Upload (Cloudinary Direct)
+  coverInput.addEventListener("change", async (e) => {
+    if (!e.target.files[0]) return;
+    
+    const file = e.target.files[0];
+    
+    // Show preview immediately
+    coverPreview.src = URL.createObjectURL(file);
+    coverUploadStatus.innerHTML = '<div class="spinner-border spinner-border-sm" role="status"></div> Uploading...';
+    
+    try {
+      await CloudinaryUpload.upload(file, 'cover_photo', {
+        onProgress: (percent) => showProgress(percent),
+        onSuccess: (media) => {
+          coverPreview.src = media.url;
+          coverUploadStatus.innerHTML = '<i class="bi bi-check-circle"></i> Cover updated!';
+          hideProgress();
+          setTimeout(() => {
+            coverUploadStatus.innerHTML = '<i class="bi bi-camera"></i> Change Cover';
+          }, 2000);
+        },
+        onError: (error) => {
+          coverUploadStatus.innerHTML = '<i class="bi bi-x-circle"></i> Upload failed';
+          hideProgress();
+          console.error("Cover upload error:", error);
+        }
+      });
+    } catch (err) {
+      console.error(err);
+    }
+    
+    e.target.value = ''; // Reset input
   });
 
   // Location Detection

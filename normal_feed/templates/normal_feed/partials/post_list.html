@@ -5,7 +5,7 @@
     <!-- Post Header -->
     <div class="post-header">
         <img 
-            src="{% if post.author.profile.profile_picture %}{{ post.author.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.jpg' %}{% endif %}" 
+            src="{{ post.author.profile.get_profile_picture_url }}" 
             alt="{{ post.author.get_full_name }}"
             class="post-avatar"
         >
@@ -34,8 +34,8 @@
     <!-- Post Content -->
     <div class="post-content">
         <p>{{ post.content|linebreaks }}</p>
-        {% if post.image %}
-        <img src="{{ post.image.url }}" alt="Post image" class="post-image">
+        {% if post.has_image %}
+        <img src="{{ post.get_image_url }}" alt="Post image" class="post-image" onclick="openImageViewer('{{ post.get_image_url }}')">
         {% endif %}
     </div>
 
@@ -74,7 +74,7 @@
             {% for comment in post.comments.all %}
             <div class="comment">
                 <img 
-                    src="{% if comment.author.profile.profile_picture %}{{ comment.author.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.jpg' %}{% endif %}"
+                    src="{{ comment.author.profile.get_profile_picture_url }}"
                     alt="{{ comment.author.get_full_name }}"
                     class="comment-avatar"
                 >

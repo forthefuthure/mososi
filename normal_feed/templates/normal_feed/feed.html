@@ -2,6 +2,11 @@
 {% load static interaction_tags %}
 {% block title %}Home - Mososi{% endblock %}
 
+{% block extra_head %}
+<!-- Cloudinary Upload Script -->
+<script src="{% static 'media_storage/js/cloudinary-upload.js' %}"></script>
+{% endblock %}
+
 {% block content %}
 <div class="feed-container">
     {% include 'includes/feed_nav.html' %}
@@ -14,7 +19,7 @@
             <div class="card border-0 shadow-sm rounded-4 mb-4" id="create-post-card">
                 <div class="card-body p-3">
                     <div class="d-flex gap-3 align-items-start">
-                        <img src="{% if user.profile.profile_picture %}{{ user.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                        <img src="{{ user.profile.get_profile_picture_url }}" 
                              class="rounded-circle border" style="width: 48px; height: 48px; object-fit: cover;">
                         <div class="flex-grow-1">
                             <div class="bg-light rounded-4 p-3 cursor-pointer hover-bg-secondary" 
@@ -44,7 +49,14 @@
                                                 onclick="removeImage()">
                                             <i class="bi bi-x-lg"></i>
                                         </button>
+                                        <!-- Upload progress -->
+                                        <div id="imageUploadProgress" class="progress position-absolute bottom-0 start-0 end-0 m-2" style="height: 4px; display: none;">
+                                            <div class="progress-bar bg-primary" role="progressbar" style="width: 0%"></div>
+                                        </div>
                                     </div>
+                                    
+                                    <!-- Hidden field for Cloudinary media ID -->
+                                    <input type="hidden" name="cloudinary_media_id" id="cloudinaryMediaId">
                                     
                                     <!-- Feeling/Location Row -->
                                     <div class="d-flex flex-wrap gap-2 mb-3" id="post-extras">
@@ -325,22 +337,58 @@ window.addEventListener('scroll', function() {
 });
 
 // === CREATE POST FUNCTIONS ===
-function previewImage(input) {
+let currentImageMediaId = null;
+
+async function previewImage(input) {
     if (input.files && input.files[0]) {
+        const file = input.files[0];
+        const preview = document.getElementById('imagePreview');
+        const progressBar = document.getElementById('imageUploadProgress');
+        const progressBarInner = progressBar.querySelector('.progress-bar');
+        
+        // Show preview immediately
         const reader = new FileReader();
         reader.onload = function(e) {
-            const preview = document.getElementById('imagePreview');
             preview.querySelector('img').src = e.target.result;
             preview.classList.remove('d-none');
         };
-        reader.readAsDataURL(input.files[0]);
+        reader.readAsDataURL(file);
         document.getElementById('create-post-expanded').classList.remove('d-none');
+        
+        // Upload to Cloudinary
+        progressBar.style.display = 'block';
+        
+        try {
+            const media = await CloudinaryUpload.upload(file, 'post_image', {
+                onProgress: (percent) => {
+                    progressBarInner.style.width = percent + '%';
+                },
+                onSuccess: (media) => {
+                    currentImageMediaId = media.id;
+                    document.getElementById('cloudinaryMediaId').value = media.id;
+                    preview.querySelector('img').src = media.url;
+                    progressBar.style.display = 'none';
+                },
+                onError: (error) => {
+                    console.error('Image upload error:', error);
+                    progressBar.style.display = 'none';
+                    alert('Image upload failed. Please try again.');
+                    removeImage();
+                },
+                extraParams: { feed_type: 'normal' }
+            });
+        } catch (err) {
+            console.error(err);
+            progressBar.style.display = 'none';
+        }
     }
 }
 
 function removeImage() {
     document.getElementById('imagePreview').classList.add('d-none');
     document.querySelector('input[name="image"]').value = '';
+    document.getElementById('cloudinaryMediaId').value = '';
+    currentImageMediaId = null;
 }
 
 function setFeeling(feeling, emoji) {

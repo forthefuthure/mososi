@@ -494,11 +494,11 @@ def load_linked_friends(request, username):
 
     data = []
     for friend in page_obj:
-        # Safe profile access
+        # Use the Cloudinary-compatible method
         try:
-            profile_pic = friend.profile.profile_picture.url if friend.profile.profile_picture else '/static/images/default_avatar.jpg'
+            profile_pic = friend.profile.get_profile_picture_url()
         except Profile.DoesNotExist:
-            profile_pic = '/static/images/default_avatar.jpg'
+            profile_pic = '/static/images/default-avatar.png'
         
         # Calculate mutuals with the *logged-in user* (request.user)
         mutual_count = get_mutual_friends_count(request.user, friend)
@@ -544,11 +544,11 @@ def load_people_you_may_know(request):
 
     data = []
     for suggested in page_obj:
-        # Safe profile access
+        # Use the Cloudinary-compatible method
         try:
-            profile_pic = suggested.profile.profile_picture.url if suggested.profile.profile_picture else '/static/images/default_avatar.jpg'
+            profile_pic = suggested.profile.get_profile_picture_url()
         except Profile.DoesNotExist:
-            profile_pic = '/static/images/default_avatar.jpg'
+            profile_pic = '/static/images/default-avatar.png'
         
         # Calculate mutuals
         mutual_count = get_mutual_friends_count(user, suggested)
