@@ -3,8 +3,11 @@
 {% block title %}Business Network - Mososi{% endblock %}
 
 {% block content %}
-<div class="feed-container">
-    {% include 'includes/feed_nav.html' %}
+<div class="row">
+    <!-- Main Feed Column -->
+    <div class="col-lg-8">
+        <div class="feed-container">
+            {% include 'includes/feed_nav.html' %}
 
     <!-- Header Section -->
     <div class="d-flex justify-content-between align-items-center mb-3">
@@ -301,6 +304,13 @@
         </ul>
     </nav>
     {% endif %}
+        </div>
+    </div>
+    
+    <!-- Sidebar Column -->
+    <div class="col-lg-4">
+        {% include 'includes/cross_feed_sidebar.html' with current_feed='business_feed' %}
+    </div>
 </div>
 
 <style>

@@ -3,10 +3,13 @@
 {% block title %}Learn & Share - Mososi{% endblock %}
 
 {% block content %}
-<div class="feed-container">
-    {% include 'includes/feed_nav.html' %}
+<div class="row">
+    <!-- Main Feed Column -->
+    <div class="col-lg-8">
+        <div class="feed-container">
+            {% include 'includes/feed_nav.html' %}
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
         <h4 class="fw-bold text-dark d-none d-md-block"></h4> <!-- Spacer -->
         <a href="{% url 'learn_feed:dashboard' %}" class="btn btn-light rounded-pill btn-sm px-3 fw-bold text-secondary ms-auto">
             <i class="bi bi-grid-fill me-1"></i> My Knowledge
@@ -200,6 +203,13 @@
         </ul>
     </nav>
     {% endif %}
+        </div>
+    </div>
+    
+    <!-- Sidebar Column -->
+    <div class="col-lg-4">
+        {% include 'includes/cross_feed_sidebar.html' with current_feed='learn_feed' %}
+    </div>
 </div>
 {% endblock %}
 
