@@ -40,10 +40,28 @@ def channel_list_view(request):
         active_session_count=Count('live_sessions', filter=Q(live_sessions__is_active=True))
     ).order_by('-follower_count', '-created_at')
     
+    # Get live channels for sidebar
+    live_channels = Channel.objects.filter(
+        live_sessions__is_active=True
+    ).distinct().prefetch_related(active_sessions_prefetch)[:4]
+    
+    # Get trending channels (most followers)
+    trending_channels = Channel.objects.annotate(
+        follower_count=Count('followers')
+    ).order_by('-follower_count')[:10]
+    
+    # Get platform stats
+    total_channels = Channel.objects.count()
+    total_viewers = LiveSession.objects.filter(is_active=True).count() * 5  # Estimate
+    
     return render(request, 'live_feed/channel_list.html', {
         'user_channels': user_channels,
         'followed_channels': followed_channels,
         'other_channels': other_channels,
+        'live_channels': live_channels,
+        'trending_channels': trending_channels,
+        'total_channels': total_channels,
+        'total_viewers': total_viewers,
     })
 
 
