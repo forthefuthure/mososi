@@ -2792,3 +2792,212 @@ body {
     50% { transform: translateX(0); }
     100% { transform: translateX(100%); }
 }
+
+/* ========================================
+   MOBILE-APP STYLE SIDEBAR IMPROVEMENTS
+   ======================================== */
+
+/* Sidebar Cards - Mobile App Feel */
+.sidebar-card {
+    border: none;
+    border-radius: 20px;
+    background: white;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    margin-bottom: 16px;
+    overflow: hidden;
+}
+
+.sidebar-card .card-body {
+    padding: 16px;
+}
+
+.sidebar-card h6 {
+    font-size: 0.75rem;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+    color: #8e8e93;
+    text-transform: uppercase;
+    font-weight: 700;
+}
+
+/* Quick Action Buttons - iOS Style */
+.sidebar-action-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #f2f2f7;
+    border: none;
+    border-radius: 12px;
+    color: #000;
+    font-weight: 500;
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+    text-decoration: none;
+}
+
+.sidebar-action-btn:hover {
+    background: #e5e5ea;
+    transform: translateX(4px);
+}
+
+.sidebar-action-btn i {
+    font-size: 1.1rem;
+    width: 24px;
+    text-align: center;
+}
+
+/* Who to Follow - Instagram Style */
+.sidebar-user-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #f2f2f7;
+}
+
+.sidebar-user-item:last-child {
+    border-bottom: none;
+}
+
+.sidebar-user-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid #e5e5ea;
+}
+
+.sidebar-user-info {
+    flex: 1;
+    margin-left: 12px;
+    min-width: 0;
+}
+
+.sidebar-user-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #000;
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sidebar-user-handle {
+    font-size: 0.8rem;
+    color: #8e8e93;
+}
+
+.sidebar-follow-btn {
+    padding: 6px 16px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border-radius: 8px;
+    border: none;
+    background: var(--primary-color);
+    color: white;
+    transition: all 0.2s;
+}
+
+.sidebar-follow-btn:hover {
+    background: var(--primary-hover);
+    transform: scale(1.05);
+}
+
+/* Feed Layers - Compact Style */
+.feed-layer-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #f2f2f7;
+}
+
+.feed-layer-item:last-child {
+    border-bottom: none;
+}
+
+.feed-layer-item i {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    margin-right: 12px;
+    font-size: 0.9rem;
+}
+
+.feed-layer-item strong {
+    font-weight: 600;
+    color: #000;
+}
+
+/* Trending Tags - Modern List */
+.trending-tag-modern {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #f2f2f7;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.trending-tag-modern:hover {
+    background: rgba(108, 92, 231, 0.03);
+    margin: 0 -16px;
+    padding-left: 16px;
+    padding-right: 16px;
+}
+
+.trending-tag-modern:last-child {
+    border-bottom: none;
+}
+
+.trending-tag-name {
+    font-weight: 600;
+    color: var(--primary-color);
+    font-size: 0.95rem;
+}
+
+.trending-tag-count {
+    font-size: 0.75rem;
+    color: #8e8e93;
+}
+
+/* See All Button */
+.sidebar-see-all {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    margin-top: 8px;
+    background: #f2f2f7;
+    border-radius: 12px;
+    color: var(--primary-color);
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.sidebar-see-all:hover {
+    background: #e5e5ea;
+}
+
+.sidebar-see-all i {
+    margin-right: 6px;
+}
+
+/* Compact spacing for mobile feel */
+@media (min-width: 992px) {
+    .sidebar-sticky {
+        position: sticky;
+        top: 80px;
+    }
+    
+    .sidebar-card {
+        margin-bottom: 12px;
+    }
+}

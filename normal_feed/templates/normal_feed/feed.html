@@ -166,99 +166,96 @@
         </div>
 
         <!-- Sidebar (Desktop Only) -->
-        <div class="col-lg-4 d-none d-lg-block">
-            <div class="sticky-top" style="top: 80px;">
-                
-                <!-- Trending Hashtags -->
-                <div class="card border-0 shadow-sm rounded-4 mb-4 trending-sidebar-widget">
-                    <div class="card-body p-3">
-                        <h6 class="fw-bold mb-3 text-muted small text-uppercase">
-                            <i class="bi bi-fire text-danger me-1"></i>Trending
-                        </h6>
-                        <div id="trending-tags-list">
-                            <!-- Loaded via JS or template tag -->
-                            {% load interaction_tags %}
-                            {% trending_hashtags 5 as top_tags %}
-                            {% for tag in top_tags %}
-                            <a href="{% url 'interactions:hashtag' tag.name %}" class="trending-item">
-                                <span class="tag-name">#{{ tag.name }}</span>
-                                <span class="post-count">{{ tag.usage_count }} posts</span>
-                            </a>
-                            {% empty %}
-                            <p class="text-muted small mb-0">No trending hashtags yet</p>
-                            {% endfor %}
-                        </div>
-                        <a href="{% url 'interactions:trending' %}" class="btn btn-light btn-sm rounded-pill w-100 mt-3">
-                            <i class="bi bi-arrow-right me-1"></i>See all trending
+        <div class="col-lg-4 d-none d-lg-block sidebar-sticky">
+            
+            <!-- Trending Hashtags -->
+            <div class="sidebar-card">
+                <div class="card-body">
+                    <h6><i class="bi bi-fire text-danger me-1"></i>Trending</h6>
+                    <div id="trending-tags-list">
+                        {% load interaction_tags %}
+                        {% trending_hashtags 5 as top_tags %}
+                        {% for tag in top_tags %}
+                        <a href="{% url 'interactions:hashtag' tag.name %}" class="trending-tag-modern">
+                            <span class="trending-tag-name">#{{ tag.name }}</span>
+                            <span class="trending-tag-count">{{ tag.usage_count }} posts</span>
+                        </a>
+                        {% empty %}
+                        <p class="text-muted small mb-0">No trending hashtags yet</p>
+                        {% endfor %}
+                    </div>
+                    <a href="{% url 'interactions:trending' %}" class="sidebar-see-all">
+                        <i class="bi bi-arrow-right"></i>See all trending
+                    </a>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="sidebar-card">
+                <div class="card-body">
+                    <h6>Quick Actions</h6>
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'normal_feed:bookmarked_posts' %}" class="sidebar-action-btn">
+                            <i class="bi bi-bookmark-fill text-primary"></i> Saved Posts
+                        </a>
+                        <a href="{% url 'accounts:profile-view' user.username %}" class="sidebar-action-btn">
+                            <i class="bi bi-person-fill text-info"></i> My Profile
                         </a>
                     </div>
                 </div>
-
-                <!-- Quick Actions -->
-                <div class="card border-0 shadow-sm rounded-4 mb-4">
-                    <div class="card-body p-3">
-                        <h6 class="fw-bold mb-3 text-muted small text-uppercase">Quick Actions</h6>
-                        <div class="d-grid gap-2">
-                            <a href="{% url 'normal_feed:bookmarked_posts' %}" class="btn btn-light rounded-3 text-start d-flex align-items-center gap-2">
-                                <i class="bi bi-bookmark-fill text-primary"></i> Saved Posts
-                            </a>
-                            <a href="{% url 'accounts:profile-view' user.username %}" class="btn btn-light rounded-3 text-start d-flex align-items-center gap-2">
-                                <i class="bi bi-person-fill text-info"></i> My Profile
-                            </a>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Who to Follow -->
-                {% if suggested_users %}
-                <div class="card border-0 shadow-sm rounded-4 mb-4">
-                    <div class="card-body p-3">
-                        <h6 class="fw-bold mb-3 text-muted small text-uppercase">Who to Follow</h6>
-                        {% for suggested in suggested_users %}
-                        <div class="d-flex align-items-center justify-content-between mb-3">
-                            <div class="d-flex align-items-center gap-2">
-                                <a href="{% url 'accounts:profile-view' suggested.username %}">
-                                    <img src="{% if suggested.profile.profile_picture %}{{ suggested.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
-                                         class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
-                                </a>
-                                <div>
-                                    <a href="{% url 'accounts:profile-view' suggested.username %}" class="fw-bold text-dark text-decoration-none small d-block">
-                                        {{ suggested.get_full_name|default:suggested.username }}
-                                    </a>
-                                    <span class="text-muted x-small">@{{ suggested.username }}</span>
-                                </div>
-                            </div>
-                            <a href="{% url 'accounts:profile-view' suggested.username %}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                                Follow
-                            </a>
-                        </div>
-                        {% endfor %}
-                    </div>
-                </div>
-                {% endif %}
-                
-                <!-- Feed Layers Info -->
-                <div class="card border-0 shadow-sm rounded-4">
-                    <div class="card-body p-3">
-                        <h6 class="fw-bold mb-3 text-muted small text-uppercase">Feed Layers</h6>
-                        <p class="small text-muted mb-2">
-                            <i class="bi bi-clock me-2 text-primary"></i><strong>Fresh:</strong> Latest posts
-                        </p>
-                        <p class="small text-muted mb-2">
-                            <i class="bi bi-fire me-2 text-danger"></i><strong>Active:</strong> Recent activity
-                        </p>
-                        <p class="small text-muted mb-2">
-                            <i class="bi bi-star me-2 text-warning"></i><strong>Top:</strong> Most engaging
-                        </p>
-                        <p class="small text-muted mb-0">
-                            <i class="bi bi-people me-2 text-success"></i><strong>Following:</strong> Your network
-                        </p>
-                    </div>
-                </div>
-                
-                <!-- Cross-Feed Discovery -->
-                {% include 'includes/cross_feed_sidebar.html' with current_feed='normal_feed' %}
             </div>
+            
+            <!-- Who to Follow -->
+            {% if suggested_users %}
+            <div class="sidebar-card">
+                <div class="card-body">
+                    <h6>Who to Follow</h6>
+                    {% for suggested in suggested_users %}
+                    <div class="sidebar-user-item">
+                        <div class="d-flex align-items-center" style="flex: 1; min-width: 0;">
+                            <a href="{% url 'accounts:profile-view' suggested.username %}">
+                                <img src="{% if suggested.profile.profile_picture %}{{ suggested.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                                     class="sidebar-user-avatar">
+                            </a>
+                            <div class="sidebar-user-info">
+                                <a href="{% url 'accounts:profile-view' suggested.username %}" class="sidebar-user-name">
+                                    {{ suggested.get_full_name|default:suggested.username }}
+                                </a>
+                                <span class="sidebar-user-handle">@{{ suggested.username }}</span>
+                            </div>
+                        </div>
+                        <button class="sidebar-follow-btn">Follow</button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Feed Layers Info -->
+            <div class="sidebar-card">
+                <div class="card-body">
+                    <h6>Feed Layers</h6>
+                    <div class="feed-layer-item">
+                        <i class="bi bi-clock text-primary" style="background: rgba(13, 110, 253, 0.1);"></i>
+                        <span class="small"><strong>Fresh:</strong> Latest posts</span>
+                    </div>
+                    <div class="feed-layer-item">
+                        <i class="bi bi-fire text-danger" style="background: rgba(220, 53, 69, 0.1);"></i>
+                        <span class="small"><strong>Active:</strong> Recent activity</span>
+                    </div>
+                    <div class="feed-layer-item">
+                        <i class="bi bi-star text-warning" style="background: rgba(255, 193, 7, 0.1);"></i>
+                        <span class="small"><strong>Top:</strong> Most engaging</span>
+                    </div>
+                    <div class="feed-layer-item">
+                        <i class="bi bi-people text-success" style="background: rgba(25, 135, 84, 0.1);"></i>
+                        <span class="small"><strong>Following:</strong> Your network</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Cross-Feed Discovery -->
+            {% include 'includes/cross_feed_sidebar.html' with current_feed='normal_feed' %}
         </div>
     </div>
 </div>
