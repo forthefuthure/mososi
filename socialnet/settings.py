@@ -88,6 +88,7 @@ INSTALLED_APPS = [
     'notifications',
     'search_app',
     'moderation',
+    'media_storage',  # Cloudinary direct upload handling
     'rest_framework',
     'corsheaders',
 ]

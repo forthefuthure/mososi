@@ -1,0 +1,111 @@
+{% comment %}
+Cloudinary Upload Component
+
+Include this template where you need an upload button.
+
+Usage:
+    {% include 'media_storage/upload_component.html' with purpose='profile_picture' button_text='Change Photo' %}
+
+Parameters:
+    - purpose: profile_picture, cover_photo, post_image, post_video, channel_thumbnail
+    - button_text: Text for the upload button
+    - button_class: CSS classes for the button (default: btn btn-primary)
+    - accept: Accepted file types (default: image/*)
+    - preview_id: ID of element to show preview (optional)
+    - on_success: JavaScript function name to call on success (optional)
+{% endcomment %}
+
+<div class="cloudinary-upload-wrapper" data-purpose="{{ purpose|default:'other' }}">
+    <input type="file" 
+           class="cloudinary-file-input d-none" 
+           id="upload-input-{{ purpose|default:'other' }}"
+           accept="{{ accept|default:'image/*' }}"
+           data-purpose="{{ purpose|default:'other' }}"
+           data-preview="{{ preview_id|default:'' }}"
+           data-onsuccess="{{ on_success|default:'' }}">
+    
+    <button type="button" 
+            class="{{ button_class|default:'btn btn-primary' }}"
+            onclick="document.getElementById('upload-input-{{ purpose|default:'other' }}').click()">
+        {% if show_icon %}<i class="bi bi-cloud-upload me-2"></i>{% endif %}
+        {{ button_text|default:'Upload' }}
+    </button>
+    
+    <div class="upload-progress d-none mt-2" id="progress-{{ purpose|default:'other' }}">
+        <div class="progress" style="height: 4px;">
+            <div class="progress-bar" role="progressbar" style="width: 0%"></div>
+        </div>
+        <small class="text-muted">Uploading... <span class="percent">0</span>%</small>
+    </div>
+    
+    <div class="upload-error text-danger small mt-2 d-none" id="error-{{ purpose|default:'other' }}"></div>
+</div>
+
+<script>
+(function() {
+    const input = document.getElementById('upload-input-{{ purpose|default:'other' }}');
+    const progress = document.getElementById('progress-{{ purpose|default:'other' }}');
+    const errorDiv = document.getElementById('error-{{ purpose|default:'other' }}');
+    
+    if (!input) return;
+    
+    input.addEventListener('change', async function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        
+        const purpose = this.dataset.purpose;
+        const previewId = this.dataset.preview;
+        const onSuccessFunc = this.dataset.onsuccess;
+        
+        // Show progress
+        progress.classList.remove('d-none');
+        errorDiv.classList.add('d-none');
+        
+        try {
+            const media = await CloudinaryUpload.upload(file, purpose, {
+                onProgress: (percent) => {
+                    progress.querySelector('.progress-bar').style.width = percent + '%';
+                    progress.querySelector('.percent').textContent = percent;
+                },
+                onError: (error) => {
+                    errorDiv.textContent = error.message;
+                    errorDiv.classList.remove('d-none');
+                    progress.classList.add('d-none');
+                }
+            });
+            
+            // Hide progress
+            progress.classList.add('d-none');
+            
+            // Update preview if specified
+            if (previewId && media.url) {
+                const previewEl = document.getElementById(previewId);
+                if (previewEl) {
+                    if (previewEl.tagName === 'IMG') {
+                        previewEl.src = media.url;
+                    } else {
+                        previewEl.style.backgroundImage = `url(${media.url})`;
+                    }
+                }
+            }
+            
+            // Call success callback if specified
+            if (onSuccessFunc && typeof window[onSuccessFunc] === 'function') {
+                window[onSuccessFunc](media);
+            }
+            
+            // Dispatch custom event
+            const event = new CustomEvent('cloudinary:upload:success', {
+                detail: { media, purpose }
+            });
+            document.dispatchEvent(event);
+            
+        } catch (error) {
+            console.error('Upload failed:', error);
+        }
+        
+        // Reset input
+        this.value = '';
+    });
+})();
+</script>

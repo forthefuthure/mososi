@@ -37,6 +37,9 @@ urlpatterns = [
     path('moderation/', include('moderation.urls')),
     path('explore/', include('search_app.urls')),
     
+    # Media Storage (Cloudinary direct upload)
+    path('media/', include('media_storage.urls')),
+    
     # MOBILE API
     path('api/v1/', include('socialnet.api_urls')),
 ]
