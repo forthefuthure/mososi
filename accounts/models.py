@@ -83,6 +83,39 @@ class Profile(models.Model):
 
     def __str__(self):
         return f"{self.user.username}'s profile"
+    
+    def get_profile_picture_url(self):
+        """
+        Get profile picture URL - supports both local and Cloudinary.
+        Checks Cloudinary first (if UserMediaProfile exists), then falls back to local.
+        """
+        try:
+            media_profile = self.user.media_profile
+            if media_profile.profile_picture:
+                return media_profile.profile_picture_url
+        except Exception:
+            pass
+        
+        # Fall back to local image
+        if self.profile_picture and hasattr(self.profile_picture, 'url'):
+            return self.profile_picture.url
+        return '/static/images/default-avatar.png'
+    
+    def get_cover_photo_url(self):
+        """
+        Get cover photo URL - supports both local and Cloudinary.
+        """
+        try:
+            media_profile = self.user.media_profile
+            if media_profile.cover_photo:
+                return media_profile.cover_photo_url
+        except Exception:
+            pass
+        
+        # Fall back to local image
+        if self.cover_photo and hasattr(self.cover_photo, 'url'):
+            return self.cover_photo.url
+        return '/static/images/default-cover.jpg'
 
 
 class CreatorInfo(models.Model):
