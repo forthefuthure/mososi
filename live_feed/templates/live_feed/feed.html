@@ -137,7 +137,7 @@
             <div class="card-body">
                 <h6><i class="bi bi-trophy text-warning me-1"></i>Top Channels</h6>
                 {% for channel in channels|slice:":5" %}
-                <a href="{% url 'live_feed:channel_detail' channel.id %}" class="channel-list-item">
+                <a href="{% url 'live_feed:channel_dashboard' channel.id %}" class="channel-list-item">
                     <div class="channel-number">#{{ channel.unique_number }}</div>
                     <div class="channel-info">
                         <span class="channel-name">{{ channel.name }}</span>
