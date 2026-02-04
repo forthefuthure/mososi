@@ -1,6 +1,6 @@
 <!-- Bottom Navigation -->
 <nav class="bottom-nav">
-  <a href="{% url 'normal_feed:feed' %}" class="bottom-nav-item {% if request.resolver_match.app_name == 'normal_feed' %}active{% endif %}">
+  <a href="#" id="homeLink" class="bottom-nav-item {% if request.resolver_match.app_name == 'normal_feed' %}active{% endif %}">
     <i class="bi bi-house-door-fill"></i>
   </a>
   <a href="{% url 'search_app:explore' %}" class="bottom-nav-item {% if request.resolver_match.app_name == 'search_app' %}active{% endif %}">
@@ -83,6 +83,49 @@ document.addEventListener("DOMContentLoaded", function() {
         closeMenu();
       }
     });
+  }
+  
+  // Feed Navigation Memory System
+  const homeLink = document.getElementById('homeLink');
+  const feedMapping = {
+    'normal_feed': '/feed/normal/',
+    'business_feed': '/feed/business/',
+    'learn_feed': '/feed/learn/',
+    'entertainment_feed': '/feed/entertainment/',
+    'live_feed': '/feed/live/'
+  };
+  
+  // Detect current feed from URL
+  function getCurrentFeedFromURL() {
+    const path = window.location.pathname;
+    for (const [feed, url] of Object.entries(feedMapping)) {
+      if (path.includes(url)) {
+        return feed;
+      }
+    }
+    return null;
+  }
+  
+  // Store current feed in localStorage
+  const currentFeed = getCurrentFeedFromURL();
+  if (currentFeed) {
+    localStorage.setItem('lastActiveFeed', currentFeed);
+    localStorage.setItem('lastActiveFeedURL', feedMapping[currentFeed]);
+    
+    // Update active state on bottom nav
+    const homeItem = document.querySelector('.bottom-nav-item:first-child');
+    if (homeItem && !homeItem.classList.contains('active')) {
+      document.querySelectorAll('.bottom-nav-item').forEach(item => {
+        item.classList.remove('active');
+      });
+      homeItem.classList.add('active');
+    }
+  }
+  
+  // Set home link to last active feed or default
+  if (homeLink) {
+    const lastFeedURL = localStorage.getItem('lastActiveFeedURL') || '/feed/normal/';
+    homeLink.href = lastFeedURL;
   }
 });
 </script>

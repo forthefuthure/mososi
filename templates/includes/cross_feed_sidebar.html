@@ -1,0 +1,138 @@
+{% comment %}
+Cross-Feed Discovery Sidebar
+Shows related content from other feeds to encourage discovery
+Include this in feed templates: {% include 'includes/cross_feed_sidebar.html' with current_feed='business_feed' %}
+{% endcomment %}
+
+<div class="cross-feed-sidebar d-none d-lg-block">
+    <div class="card border-0 shadow-sm rounded-4 mb-3">
+        <div class="card-body p-3">
+            <h6 class="fw-bold mb-3 text-secondary">
+                <i class="bi bi-lightning-fill text-warning me-2"></i>Discover More
+            </h6>
+            
+            {% if current_feed != 'business_feed' %}
+            <!-- Business Opportunities Preview -->
+            <div class="cross-feed-item mb-3 p-2 rounded-3">
+                <a href="{% url 'business_feed:feed' %}" class="text-decoration-none">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-success bg-opacity-10 text-success rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                <i class="bi bi-briefcase-fill"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="mb-0 fw-bold text-dark small">Business Opportunities</h6>
+                            <p class="mb-0 text-muted" style="font-size: 0.75rem;">Explore jobs & partnerships</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endif %}
+            
+            {% if current_feed != 'learn_feed' %}
+            <!-- Knowledge Hub Preview -->
+            <div class="cross-feed-item mb-3 p-2 rounded-3">
+                <a href="{% url 'learn_feed:feed' %}" class="text-decoration-none">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-info bg-opacity-10 text-info rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                <i class="bi bi-mortarboard-fill"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="mb-0 fw-bold text-dark small">Knowledge Hub</h6>
+                            <p class="mb-0 text-muted" style="font-size: 0.75rem;">Ask questions & learn</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endif %}
+            
+            {% if current_feed != 'normal_feed' %}
+            <!-- Social Feed Preview -->
+            <div class="cross-feed-item mb-3 p-2 rounded-3">
+                <a href="{% url 'normal_feed:feed' %}" class="text-decoration-none">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                <i class="bi bi-chat-quote-fill"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="mb-0 fw-bold text-dark small">Social Feed</h6>
+                            <p class="mb-0 text-muted" style="font-size: 0.75rem;">Connect with friends</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endif %}
+            
+            {% if current_feed != 'live_feed' %}
+            <!-- Live Feed Preview -->
+            <div class="cross-feed-item mb-3 p-2 rounded-3">
+                <a href="{% url 'live_feed:feed' %}" class="text-decoration-none">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-danger bg-opacity-10 text-danger rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                <i class="bi bi-broadcast"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="mb-0 fw-bold text-dark small">Live Now</h6>
+                            <p class="mb-0 text-muted" style="font-size: 0.75rem;">Watch live streams</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endif %}
+            
+            {% if current_feed != 'entertainment_feed' %}
+            <!-- Entertainment Preview -->
+            <div class="cross-feed-item p-2 rounded-3">
+                <a href="{% url 'entertainment_feed:feed' %}" class="text-decoration-none">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background-color: #e0ccff; color: #6f42c1;">
+                                <i class="bi bi-play-circle-fill"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="mb-0 fw-bold text-dark small">Watch</h6>
+                            <p class="mb-0 text-muted" style="font-size: 0.75rem;">Videos & clips</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Quick Tip -->
+    <div class="card border-0 shadow-sm rounded-4" style="background: linear-gradient(135deg, rgba(108, 92, 231, 0.05), rgba(162, 155, 254, 0.1));">
+        <div class="card-body p-3">
+            <div class="d-flex align-items-start">
+                <i class="bi bi-info-circle-fill text-primary mt-1 me-2"></i>
+                <div>
+                    <h6 class="fw-bold mb-1 small">Mososi Tip</h6>
+                    <p class="mb-0 text-muted" style="font-size: 0.75rem;">
+                        Each feed is designed for different content. Switch feeds to post in the right context!
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Track cross-feed clicks
+document.querySelectorAll('.cross-feed-item a').forEach(link => {
+    link.addEventListener('click', function(e) {
+        const feedName = this.getAttribute('href').split('/')[2]; // Extract feed name from URL
+        if (feedName) {
+            localStorage.setItem('lastActiveFeed', feedName + '_feed');
+            localStorage.setItem('lastActiveFeedURL', this.getAttribute('href'));
+        }
+    });
+});
+</script>

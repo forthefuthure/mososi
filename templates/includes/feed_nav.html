@@ -1,19 +1,45 @@
 <div class="feed-nav-container mb-4 overflow-auto pb-2 sticky-top" style="scrollbar-width: none; white-space: nowrap; top: 65px; z-index: 1020; background: var(--background-color); padding-top: 10px; margin-top: -10px;">
     <div class="d-flex gap-2">
-        <a href="{% url 'normal_feed:feed' %}" class="btn btn-sm rounded-pill px-3 fw-bold {% if request.resolver_match.app_name == 'normal_feed' %}btn-primary{% else %}btn-light text-secondary{% endif %}">
+        <a href="{% url 'normal_feed:feed' %}" data-feed="normal_feed" class="feed-nav-link btn btn-sm rounded-pill px-3 fw-bold {% if request.resolver_match.app_name == 'normal_feed' %}btn-primary{% else %}btn-light text-secondary{% endif %}">
             <i class="bi bi-house-door-fill me-1"></i> Social
         </a>
-        <a href="{% url 'business_feed:feed' %}" class="btn btn-sm rounded-pill px-3 fw-bold {% if request.resolver_match.app_name == 'business_feed' %}btn-primary{% else %}btn-light text-secondary{% endif %}">
+        <a href="{% url 'business_feed:feed' %}" data-feed="business_feed" class="feed-nav-link btn btn-sm rounded-pill px-3 fw-bold {% if request.resolver_match.app_name == 'business_feed' %}btn-primary{% else %}btn-light text-secondary{% endif %}">
             <i class="bi bi-briefcase-fill me-1"></i> Business
         </a>
-        <a href="{% url 'learn_feed:feed' %}" class="btn btn-sm rounded-pill px-3 fw-bold {% if request.resolver_match.app_name == 'learn_feed' %}btn-primary{% else %}btn-light text-secondary{% endif %}">
+        <a href="{% url 'learn_feed:feed' %}" data-feed="learn_feed" class="feed-nav-link btn btn-sm rounded-pill px-3 fw-bold {% if request.resolver_match.app_name == 'learn_feed' %}btn-primary{% else %}btn-light text-secondary{% endif %}">
             <i class="bi bi-mortarboard-fill me-1"></i> Learn
         </a>
-        <a href="{% url 'entertainment_feed:feed' %}" class="btn btn-sm rounded-pill px-3 fw-bold {% if request.resolver_match.app_name == 'entertainment_feed' %}btn-primary{% else %}btn-light text-secondary{% endif %}">
+        <a href="{% url 'entertainment_feed:feed' %}" data-feed="entertainment_feed" class="feed-nav-link btn btn-sm rounded-pill px-3 fw-bold {% if request.resolver_match.app_name == 'entertainment_feed' %}btn-primary{% else %}btn-light text-secondary{% endif %}">
             <i class="bi bi-play-circle-fill me-1"></i> Watch
         </a>
-        <a href="{% url 'live_feed:feed' %}" class="btn btn-sm rounded-pill px-3 fw-bold {% if request.resolver_match.app_name == 'live_feed' %}btn-danger text-white{% else %}btn-light text-secondary{% endif %}">
+        <a href="{% url 'live_feed:feed' %}" data-feed="live_feed" class="feed-nav-link btn btn-sm rounded-pill px-3 fw-bold {% if request.resolver_match.app_name == 'live_feed' %}btn-danger text-white{% else %}btn-light text-secondary{% endif %}">
             <i class="bi bi-broadcast me-1"></i> Live
         </a>
     </div>
 </div>
+
+<script>
+// Track feed navigation
+document.querySelectorAll('.feed-nav-link').forEach(link => {
+    link.addEventListener('click', function(e) {
+        const feedName = this.getAttribute('data-feed');
+        const feedURL = this.getAttribute('href');
+        
+        // Store in localStorage
+        localStorage.setItem('lastActiveFeed', feedName);
+        localStorage.setItem('lastActiveFeedURL', feedURL);
+        
+        // Update bottom nav home link
+        const homeLink = document.getElementById('homeLink');
+        if (homeLink) {
+            homeLink.href = feedURL;
+        }
+        
+        // Optional: Add smooth transition
+        document.body.style.opacity = '0.7';
+        setTimeout(() => {
+            document.body.style.opacity = '1';
+        }, 150);
+    });
+});
+</script>

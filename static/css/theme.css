@@ -2692,3 +2692,103 @@ a:hover {
 .text-purple {
     color: #9b59b6 !important;
 }
+/* ========================================
+   FEED NAVIGATION & TRANSITION STYLES
+   ======================================== */
+
+/* Smooth page transitions */
+body {
+    transition: opacity 0.15s ease;
+}
+
+/* Feed switching animation */
+.feed-transition {
+    animation: feedFadeIn 0.3s ease-out;
+}
+
+@keyframes feedFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Feed nav button transitions */
+.feed-nav-link {
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.feed-nav-link:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.feed-nav-link:active {
+    transform: translateY(0);
+}
+
+/* Active feed indicator animation */
+.feed-nav-link.btn-primary {
+    animation: activePulse 0.4s ease;
+}
+
+@keyframes activePulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+
+/* Content loading state */
+.content-loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+/* Smooth scroll for feed containers */
+.feed-container {
+    scroll-behavior: smooth;
+}
+
+/* Cross-feed sidebar */
+.cross-feed-sidebar {
+    position: sticky;
+    top: calc(var(--nav-height) + 80px);
+}
+
+.cross-feed-item {
+    transition: all 0.2s ease;
+    border-left: 3px solid transparent;
+}
+
+.cross-feed-item:hover {
+    background: rgba(108, 92, 231, 0.05);
+    border-left-color: var(--primary-color);
+    transform: translateX(4px);
+}
+
+/* Feed switch loading indicator */
+.feed-switch-indicator {
+    position: fixed;
+    top: var(--nav-height);
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--primary-color), transparent);
+    animation: loadingBar 1.5s ease-in-out infinite;
+    z-index: 1040;
+    display: none;
+}
+
+.feed-switch-indicator.active {
+    display: block;
+}
+
+@keyframes loadingBar {
+    0% { transform: translateX(-100%); }
+    50% { transform: translateX(0); }
+    100% { transform: translateX(100%); }
+}

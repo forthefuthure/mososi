@@ -1,7 +1,7 @@
 <header class="navbar fixed-top">
   <div class="container d-flex justify-content-between align-items-center">
     <!-- Brand -->
-    <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'normal_feed:feed' %}">
+    <a id="brandLogo" class="navbar-brand d-flex align-items-center gap-2" href="{% url 'normal_feed:feed' %}">
       <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
         <i class="bi bi-link-45deg"></i>
       </div>
@@ -29,3 +29,16 @@
     {% endif %}
   </div>
 </header>
+
+<script>
+// Update logo link to go to last active feed
+document.addEventListener('DOMContentLoaded', function() {
+    const brandLogo = document.getElementById('brandLogo');
+    if (brandLogo) {
+        const lastFeedURL = localStorage.getItem('lastActiveFeedURL');
+        if (lastFeedURL) {
+            brandLogo.href = lastFeedURL;
+        }
+    }
+});
+</script>
