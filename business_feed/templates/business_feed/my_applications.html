@@ -1,0 +1,262 @@
+{% extends 'base.html' %}
+{% block title %}My Applications - Mososi Business{% endblock %}
+
+{% block content %}
+<div class="container py-3" style="max-width: 700px;">
+    <!-- Header -->
+    <div class="mb-4 d-flex align-items-center justify-content-between">
+        <a href="{% url 'business_feed:feed' %}" class="btn btn-light rounded-pill btn-sm fw-bold text-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
+        <h4 class="fw-bold mb-0"><i class="bi bi-file-earmark-person me-2 text-success"></i>My Applications</h4>
+        <div style="width: 80px;"></div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body text-center p-3">
+                    <div class="bg-warning bg-opacity-10 rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center" style="width:40px; height:40px;">
+                        <i class="bi bi-hourglass-split text-warning"></i>
+                    </div>
+                    <h5 class="fw-bold mb-0" id="pendingCount">0</h5>
+                    <small class="text-muted">Pending</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body text-center p-3">
+                    <div class="bg-info bg-opacity-10 rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center" style="width:40px; height:40px;">
+                        <i class="bi bi-eye text-info"></i>
+                    </div>
+                    <h5 class="fw-bold mb-0" id="reviewingCount">0</h5>
+                    <small class="text-muted">Reviewing</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body text-center p-3">
+                    <div class="bg-success bg-opacity-10 rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center" style="width:40px; height:40px;">
+                        <i class="bi bi-check-circle text-success"></i>
+                    </div>
+                    <h5 class="fw-bold mb-0" id="acceptedCount">0</h5>
+                    <small class="text-muted">Accepted</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body text-center p-3">
+                    <div class="bg-primary bg-opacity-10 rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center" style="width:40px; height:40px;">
+                        <i class="bi bi-collection text-primary"></i>
+                    </div>
+                    <h5 class="fw-bold mb-0" id="totalCount">0</h5>
+                    <small class="text-muted">Total</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="d-flex gap-2 mb-4 overflow-auto pb-2 flex-nowrap">
+        <a href="{% url 'business_feed:my_applications' %}" class="btn btn-sm rounded-pill px-3 {% if not status_filter %}btn-primary{% else %}btn-light{% endif %} text-nowrap">
+            All
+        </a>
+        <a href="?status=pending" class="btn btn-sm rounded-pill px-3 {% if status_filter == 'pending' %}btn-primary{% else %}btn-light{% endif %} text-nowrap">
+            Pending
+        </a>
+        <a href="?status=reviewing" class="btn btn-sm rounded-pill px-3 {% if status_filter == 'reviewing' %}btn-primary{% else %}btn-light{% endif %} text-nowrap">
+            Reviewing
+        </a>
+        <a href="?status=shortlisted" class="btn btn-sm rounded-pill px-3 {% if status_filter == 'shortlisted' %}btn-primary{% else %}btn-light{% endif %} text-nowrap">
+            Shortlisted
+        </a>
+        <a href="?status=interview" class="btn btn-sm rounded-pill px-3 {% if status_filter == 'interview' %}btn-primary{% else %}btn-light{% endif %} text-nowrap">
+            Interview
+        </a>
+        <a href="?status=accepted" class="btn btn-sm rounded-pill px-3 {% if status_filter == 'accepted' %}btn-primary{% else %}btn-light{% endif %} text-nowrap">
+            Accepted
+        </a>
+        <a href="?status=rejected" class="btn btn-sm rounded-pill px-3 {% if status_filter == 'rejected' %}btn-primary{% else %}btn-light{% endif %} text-nowrap">
+            Rejected
+        </a>
+    </div>
+
+    <!-- Applications List -->
+    <div class="applications-list">
+        {% for application in applications %}
+        <div class="card border-0 shadow-sm rounded-4 mb-3 overflow-hidden application-card" data-status="{{ application.status }}">
+            <!-- Status Bar -->
+            <div class="status-bar status-{{ application.status }}"></div>
+            
+            <div class="p-4">
+                <!-- Opportunity Info -->
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="badge rounded-pill px-2 py-1 status-badge-{{ application.status }}">
+                                {{ application.get_status_display }}
+                            </span>
+                            <small class="text-muted">Applied {{ application.created_at|timesince }} ago</small>
+                        </div>
+                        <h6 class="fw-bold mb-1">
+                            <a href="{% url 'business_feed:view_post' application.post.id %}" class="text-decoration-none text-dark">
+                                {{ application.post.title }}
+                            </a>
+                        </h6>
+                        <small class="text-muted text-uppercase" style="font-size: 0.7rem;">{{ application.post.get_opportunity_type_display }}</small>
+                    </div>
+                    <div class="dropdown">
+                        <button class="btn btn-link text-secondary p-0" data-bs-toggle="dropdown">
+                            <i class="bi bi-three-dots-vertical"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-4">
+                            <li><a class="dropdown-item small" href="{% url 'business_feed:view_post' application.post.id %}"><i class="bi bi-eye me-2"></i>View Opportunity</a></li>
+                            {% if application.status == 'pending' %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li><button class="dropdown-item small text-danger" onclick="withdrawApplication({{ application.id }})"><i class="bi bi-x-circle me-2"></i>Withdraw</button></li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Company/Author Info -->
+                <div class="d-flex align-items-center mb-3">
+                    <img src="{{ application.post.author.profile.profile_picture.url }}" class="rounded-circle me-2" style="width:32px; height:32px; object-fit:cover;">
+                    <div>
+                        <small class="fw-bold">{{ application.post.author.get_full_name|default:application.post.author.username }}</small>
+                        {% if application.post.company %}
+                            <small class="text-muted d-block">{{ application.post.company.company_name }}</small>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Application Details Preview -->
+                {% if application.cover_letter %}
+                <div class="bg-light rounded-4 p-3 mb-3">
+                    <small class="text-muted d-block mb-1 fw-bold">Your Cover Letter</small>
+                    <p class="mb-0 small text-secondary">{{ application.cover_letter|truncatechars:150 }}</p>
+                </div>
+                {% endif %}
+
+                <!-- Quick Info -->
+                <div class="d-flex flex-wrap gap-3 small text-muted">
+                    {% if application.resume %}
+                        <span><i class="bi bi-file-pdf me-1 text-danger"></i>Resume attached</span>
+                    {% endif %}
+                    {% if application.portfolio_url %}
+                        <a href="{{ application.portfolio_url }}" target="_blank" class="text-primary"><i class="bi bi-link-45deg me-1"></i>Portfolio</a>
+                    {% endif %}
+                    {% if application.post.application_deadline %}
+                        <span><i class="bi bi-calendar me-1"></i>Deadline: {{ application.post.application_deadline|date:"M d" }}</span>
+                    {% endif %}
+                </div>
+
+                <!-- Status-specific messages -->
+                {% if application.status == 'interview' %}
+                <div class="alert alert-info mt-3 mb-0 rounded-4 py-2 px-3 small">
+                    <i class="bi bi-calendar-event me-2"></i>You have been invited for an interview. Check your messages!
+                </div>
+                {% elif application.status == 'accepted' %}
+                <div class="alert alert-success mt-3 mb-0 rounded-4 py-2 px-3 small">
+                    <i class="bi bi-trophy me-2"></i>Congratulations! Your application was accepted.
+                    <a href="{% url 'connection:chat' application.post.author.username %}" class="btn btn-success btn-sm rounded-pill ms-2 py-0">Message</a>
+                </div>
+                {% elif application.status == 'rejected' %}
+                <div class="alert alert-secondary mt-3 mb-0 rounded-4 py-2 px-3 small">
+                    <i class="bi bi-info-circle me-2"></i>Unfortunately, this application was not successful. Keep applying!
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="text-center py-5">
+            <div class="bg-light rounded-circle mx-auto mb-4 d-flex align-items-center justify-content-center" style="width:100px; height:100px;">
+                <i class="bi bi-file-earmark-x fs-1 text-muted opacity-50"></i>
+            </div>
+            <h5 class="fw-bold text-muted">No Applications Yet</h5>
+            <p class="text-muted mb-4">Start exploring opportunities and apply to positions that match your skills.</p>
+            <a href="{% url 'business_feed:feed' %}" class="btn btn-success rounded-pill px-4">
+                <i class="bi bi-search me-2"></i>Browse Opportunities
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+.status-bar {
+    height: 4px;
+    width: 100%;
+}
+.status-bar.status-pending { background: linear-gradient(90deg, #ffc107 0%, #ffdb4d 100%); }
+.status-bar.status-reviewing { background: linear-gradient(90deg, #17a2b8 0%, #4fc3dc 100%); }
+.status-bar.status-shortlisted { background: linear-gradient(90deg, #6f42c1 0%, #9b72d1 100%); }
+.status-bar.status-interview { background: linear-gradient(90deg, #0d6efd 0%, #5a9cff 100%); }
+.status-bar.status-accepted { background: linear-gradient(90deg, #198754 0%, #3cb371 100%); }
+.status-bar.status-rejected { background: linear-gradient(90deg, #6c757d 0%, #adb5bd 100%); }
+.status-bar.status-withdrawn { background: linear-gradient(90deg, #dc3545 0%, #f08080 100%); }
+
+.status-badge-pending { background-color: #fff3cd; color: #856404; }
+.status-badge-reviewing { background-color: #d1ecf1; color: #0c5460; }
+.status-badge-shortlisted { background-color: #e2d9f3; color: #6f42c1; }
+.status-badge-interview { background-color: #cfe2ff; color: #084298; }
+.status-badge-accepted { background-color: #d1e7dd; color: #0f5132; }
+.status-badge-rejected { background-color: #e2e3e5; color: #41464b; }
+.status-badge-withdrawn { background-color: #f8d7da; color: #842029; }
+
+.application-card {
+    transition: all 0.2s ease;
+}
+.application-card:hover {
+    transform: translateY(-2px);
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Count applications by status for stats
+document.addEventListener('DOMContentLoaded', function() {
+    const cards = document.querySelectorAll('.application-card');
+    let counts = {pending: 0, reviewing: 0, accepted: 0, total: 0};
+    
+    cards.forEach(card => {
+        const status = card.dataset.status;
+        counts.total++;
+        if (status === 'pending') counts.pending++;
+        else if (status === 'reviewing' || status === 'shortlisted') counts.reviewing++;
+        else if (status === 'accepted') counts.accepted++;
+    });
+    
+    document.getElementById('pendingCount').textContent = counts.pending;
+    document.getElementById('reviewingCount').textContent = counts.reviewing;
+    document.getElementById('acceptedCount').textContent = counts.accepted;
+    document.getElementById('totalCount').textContent = counts.total;
+});
+
+function withdrawApplication(applicationId) {
+    if (!confirm('Are you sure you want to withdraw this application?')) return;
+    
+    fetch(`/feed/business/application/${applicationId}/update/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: 'status=withdrawn'
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.status === 'success') {
+            location.reload();
+        } else {
+            alert(data.message || 'Could not withdraw application');
+        }
+    });
+}
+</script>
+{% endblock %}

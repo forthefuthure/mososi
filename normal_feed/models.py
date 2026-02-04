@@ -1,0 +1,110 @@
+from django.db import models
+from django.contrib.auth.models import User
+
+class NormalPost(models.Model):
+    author = models.ForeignKey(User, on_delete=models.CASCADE, related_name='normal_posts')
+    content = models.TextField(blank=True)
+    image = models.ImageField(upload_to='normal_feed/images/', blank=True, null=True)
+    
+    # Metadata for Layered Feed Algorithm
+    created_at = models.DateTimeField(auto_now_add=True)  # "Fresh" layer
+    last_interaction = models.DateTimeField(auto_now=True) # "Active" layer
+    engagement_score = models.IntegerField(default=0)      # "Evergreen" layer
+
+    # Interactions
+    likes = models.ManyToManyField(User, related_name='liked_normal_posts', blank=True)
+    
+    # New: Bookmarks for save posts feature
+    bookmarked_by = models.ManyToManyField(User, related_name='bookmarked_posts', blank=True)
+    
+    # New: Feeling/Mood feature
+    FEELING_CHOICES = [
+        ('', 'None'),
+        ('happy', 'Happy'),
+        ('excited', 'Excited'),
+        ('grateful', 'Grateful'),
+        ('blessed', 'Blessed'),
+        ('loved', 'Loved'),
+        ('relaxed', 'Relaxed'),
+        ('motivated', 'Motivated'),
+        ('thoughtful', 'Thoughtful'),
+        ('curious', 'Curious'),
+        ('sad', 'Sad'),
+        ('angry', 'Angry'),
+    ]
+    feeling = models.CharField(max_length=20, blank=True, choices=FEELING_CHOICES)
+    
+    # New: Location tagging
+    location = models.CharField(max_length=255, blank=True)
+
+    def get_absolute_url(self):
+        return f"/feed/normal/post/{self.id}/"
+
+    def total_likes(self):
+        return self.likes.count()
+    
+    def total_bookmarks(self):
+        return self.bookmarked_by.count()
+    
+    def reaction_summary(self):
+        """Get reaction counts grouped by type"""
+        reactions = self.reactions.values('reaction_type').annotate(
+            count=models.Count('id')
+        ).order_by('-count')
+        return {r['reaction_type']: r['count'] for r in reactions}
+    
+    def total_reactions(self):
+        return self.reactions.count()
+
+    def __str__(self):
+        return f"{self.author.username}: {self.content[:30]}..."
+
+
+class Reaction(models.Model):
+    """Multiple reaction types instead of just like"""
+    REACTION_TYPES = [
+        ('like', 'Like'),
+        ('love', 'Love'),
+        ('haha', 'Haha'),
+        ('wow', 'Wow'),
+        ('sad', 'Sad'),
+        ('angry', 'Angry'),
+    ]
+    
+    post = models.ForeignKey(NormalPost, on_delete=models.CASCADE, related_name='reactions')
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    reaction_type = models.CharField(max_length=10, choices=REACTION_TYPES)
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        unique_together = ('post', 'user')  # One reaction per user per post
+    
+    def __str__(self):
+        return f"{self.user.username} reacted {self.reaction_type} to post {self.post.id}"
+
+
+class Comment(models.Model):
+
+    post = models.ForeignKey(NormalPost, on_delete=models.CASCADE, related_name='comments')
+
+    author = models.ForeignKey(User, on_delete=models.CASCADE)
+
+    text = models.TextField()
+
+    parent = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='replies')
+
+    likes = models.ManyToManyField(User, related_name='liked_comments', blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+
+    def total_likes(self):
+
+        return self.likes.count()
+
+
+
+    def __str__(self):
+
+        return f"{self.author.username}: {self.text[:20]}"

@@ -1,0 +1,372 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Chat with {{ chat_user.username }}{% endblock %}
+
+{% block pagestyle %}
+<style>
+/* Chat Container */
+.chat-container {
+    height: calc(100vh - 140px);
+    display: flex;
+    flex-direction: column;
+    max-width: 800px;
+    margin: 0 auto;
+    background: #f5f7fb;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+}
+
+/* Header */
+.chat-header {
+    padding: 15px 20px;
+    background: #fff;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 10;
+}
+
+.chat-user-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.chat-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.user-status {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    background: #ccc;
+    border-radius: 50%;
+}
+.status-dot.online { background: #2ecc71; }
+
+/* Messages Area */
+.chat-messages {
+    flex-grow: 1;
+    padding: 20px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #f5f7fb;
+}
+
+.chat-messages::-webkit-scrollbar { width: 6px; }
+.chat-messages::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 10px; }
+
+/* Date Separator */
+.date-separator {
+    text-align: center;
+    margin: 20px 0;
+    font-size: 0.75rem;
+    color: #999;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    position: relative;
+}
+.date-separator::before, .date-separator::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 30%;
+    height: 1px;
+    background: #e0e0e0;
+}
+.date-separator::before { left: 0; }
+.date-separator::after { right: 0; }
+
+/* Message Bubble */
+.message {
+    max-width: 75%;
+    padding: 10px 16px;
+    border-radius: 18px;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    position: relative;
+    word-wrap: break-word;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+    animation: fadeIn 0.3s ease;
+}
+
+/* Sent (Right) */
+.message.sent {
+    align-self: flex-end;
+    background: var(--primary-color);
+    color: white;
+    border-bottom-right-radius: 4px;
+}
+
+/* Received (Left) */
+.message.received {
+    align-self: flex-start;
+    background: #fff;
+    color: var(--text-primary);
+    border-bottom-left-radius: 4px;
+}
+
+.msg-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-top: 4px;
+    opacity: 0.8;
+}
+
+.msg-time {
+    font-size: 0.65rem;
+}
+
+/* Status Icons (Sent/Seen) */
+.msg-status-icon {
+    font-size: 0.8rem;
+}
+.msg-status-icon.seen {
+    color: #63e6be; /* Light green/blue for contrast on purple */
+}
+
+/* Input Area */
+.chat-input-area {
+    padding: 15px;
+    background: #fff;
+    border-top: 1px solid rgba(0,0,0,0.05);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.chat-input {
+    flex-grow: 1;
+    background: #f1f2f6;
+    border: none;
+    border-radius: 25px;
+    padding: 12px 20px;
+    font-size: 0.95rem;
+    outline: none;
+    transition: background 0.2s;
+}
+
+.chat-input:focus {
+    background: #fff;
+    box-shadow: 0 0 0 2px rgba(108, 92, 231, 0.1);
+}
+
+.btn-send {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s;
+}
+
+.btn-send:hover {
+    transform: scale(1.1);
+}
+
+/* Typing Indicator */
+.typing-indicator {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-left: 20px;
+    height: 20px;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+.typing-indicator.show { opacity: 1; }
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-2">
+    <div class="chat-container">
+        
+        <!-- Header -->
+        <div class="chat-header">
+            <div class="d-flex align-items-center">
+                <a href="{% url 'connection:messages-list' %}" class="btn btn-light rounded-circle me-3"><i class="bi bi-arrow-left"></i></a>
+                <div class="chat-user-info" onclick="window.location.href='{% url 'accounts:profile-view' chat_user.username %}'" style="cursor: pointer;">
+                    {% if chat_user.profile.profile_picture %}
+                        <img src="{{ chat_user.profile.profile_picture.url }}" class="chat-avatar">
+                    {% else %}
+                        <img src="{% static 'images/default-avatar.png' %}" class="chat-avatar">
+                    {% endif %}
+                    <div>
+                        <h6 class="mb-0 fw-bold">{{ chat_user.get_full_name|default:chat_user.username }}</h6>
+                        <div class="user-status" data-presence-username="{{ chat_user.username }}">
+                            <span class="status-dot"></span> <span class="status-text">Offline</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="dropdown">
+                <button class="btn btn-link text-muted" data-bs-toggle="dropdown"><i class="bi bi-three-dots-vertical"></i></button>
+                <ul class="dropdown-menu dropdown-menu-end border-0 shadow">
+                    <li><a class="dropdown-item" href="{% url 'accounts:profile-view' chat_user.username %}">View Profile</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="{% url 'connection:delete_chat' chat_user.id %}">Delete Chat</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Messages List -->
+        <div id="chatMessages" class="chat-messages">
+            {% for msg in messages %}
+                {% ifchanged msg.created_at|date:"Y-m-d" %}
+                    <div class="date-separator">{{ msg.created_at|date:"M d, Y" }}</div>
+                {% endifchanged %}
+
+                {% if msg.sender == request.user %}
+                    <div class="message sent">
+                        {{ msg.content }}
+                        <div class="msg-meta-row">
+                            <span class="msg-time">{{ msg.created_at|date:"h:i A" }}</span>
+                            <!-- Status Icon -->
+                            {% if msg.is_read %}
+                                <i class="bi bi-check-all msg-status-icon seen"></i>
+                            {% else %}
+                                <i class="bi bi-check msg-status-icon"></i>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="message received">
+                        {{ msg.content }}
+                        <span class="msg-time">{{ msg.created_at|date:"h:i A" }}</span>
+                    </div>
+                {% endif %}
+            {% empty %}
+                <div class="text-center mt-5">
+                    <img src="{{ chat_user.profile.profile_picture.url }}" class="rounded-circle mb-3" style="width: 80px; height: 80px; object-fit: cover; opacity: 0.5;">
+                    <p class="text-muted">Start a conversation with <strong>{{ chat_user.first_name }}</strong></p>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Typing Status -->
+        <div id="typingIndicator" class="typing-indicator">
+            {{ chat_user.first_name }} is typing...
+        </div>
+
+        <!-- Input Area -->
+        <div class="chat-input-area">
+            <form id="chatForm" class="w-100 d-flex align-items-center gap-2">
+                <input type="text" id="messageInput" class="chat-input" placeholder="Type a message..." autocomplete="off">
+                <button type="submit" class="btn-send"><i class="bi bi-send-fill"></i></button>
+            </form>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const chatSocket = new WebSocket(
+        (window.location.protocol === 'https:' ? 'wss://' : 'ws://') + window.location.host + '/ws/chat/{{ chat_user.username }}/'
+    );
+
+    const chatMessages = document.getElementById('chatMessages');
+    const messageInput = document.getElementById('messageInput');
+    const typingIndicator = document.getElementById('typingIndicator');
+    let typingTimeout;
+
+    // Scroll to bottom on load
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    chatSocket.onopen = function() {
+        chatSocket.send(JSON.stringify({ type: "mark_read" }));
+    };
+
+    // Typing Events
+    messageInput.addEventListener("input", () => {
+        chatSocket.send(JSON.stringify({ type: "typing" }));
+        clearTimeout(typingTimeout);
+        typingTimeout = setTimeout(() => {
+            chatSocket.send(JSON.stringify({ type: "stop_typing" }));
+        }, 1000);
+    });
+
+    // Handle Incoming Messages
+    chatSocket.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        
+        if (data.type === "chat_message") {
+            const isSender = data.sender === "{{ request.user.username }}";
+            const msgClass = isSender ? 'sent' : 'received';
+            
+            // For sent messages, show single check (sent). For received, just time.
+            const statusHtml = isSender ? `<i class="bi bi-check msg-status-icon"></i>` : '';
+            
+            const msgHtml = `
+                <div class="message ${msgClass}">
+                    ${data.message}
+                    <div class="msg-meta-row">
+                        <span class="msg-time">${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                        ${statusHtml}
+                    </div>
+                </div>
+            `;
+            
+            chatMessages.insertAdjacentHTML('beforeend', msgHtml);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            if (!isSender) chatSocket.send(JSON.stringify({ type: "mark_read" }));
+        } 
+        else if (data.type === "messages_seen") {
+            // Update all sent messages to 'seen' status
+            if (data.reader !== "{{ request.user.username }}") {
+                const icons = document.querySelectorAll('.msg-status-icon');
+                icons.forEach(icon => {
+                    icon.classList.remove('bi-check');
+                    icon.classList.add('bi-check-all', 'seen');
+                });
+            }
+        }
+        else if (data.type === "show_typing") {
+            if (data.username !== "{{ request.user.username }}") {
+                typingIndicator.classList.add('show');
+            }
+        } 
+        else if (data.type === "hide_typing") {
+            typingIndicator.classList.remove('show');
+        }
+    };
+
+    // Send Message
+    document.getElementById('chatForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const msg = messageInput.value.trim();
+        if (!msg) return;
+        chatSocket.send(JSON.stringify({ message: msg }));
+        messageInput.value = '';
+    });
+</script>
+{% endblock %}

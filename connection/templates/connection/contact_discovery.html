@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Find People You Know - Mososi{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 900px; margin-top: 30px;">
+    <!-- Header -->
+    <div class="card" style="margin-bottom: 20px; border-radius: 16px; border: 1px solid #e0e0e0;">
+        <div class="card-body text-center" style="padding: 40px 20px;">
+            <div style="font-size: 64px; color: var(--primary-color, #6C5CE7); margin-bottom: 16px;">
+                <i class="bi bi-people-fill"></i>
+            </div>
+            <h1 style="font-size: 28px; font-weight: 800; color: #2D3436; margin-bottom: 12px;">
+                Find People You Know
+            </h1>
+            <p style="font-size: 16px; color: #636E72; margin-bottom: 0;">
+                Enter phone numbers to discover friends and colleagues who are already on Mososi
+            </p>
+        </div>
+    </div>
+
+    <!-- Messages -->
+    {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert" style="border-radius: 12px;">
+            <i class="bi bi-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' or message.tags == 'danger' %}exclamation-circle{% else %}info-circle{% endif %}"></i>
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if error_message %}
+    <div class="alert alert-danger" role="alert" style="border-radius: 12px;">
+        <i class="bi bi-exclamation-triangle"></i> {{ error_message }}
+    </div>
+    {% endif %}
+
+    <!-- Input Form -->
+    <div class="card" style="margin-bottom: 30px; border-radius: 16px; border: 1px solid #e0e0e0;">
+        <div class="card-body" style="padding: 30px;">
+            <h5 style="font-size: 18px; font-weight: 700; color: #2D3436; margin-bottom: 16px;">
+                <i class="bi bi-search"></i> Enter Phone Numbers
+            </h5>
+            <form method="POST">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="phone_numbers" class="form-label" style="font-weight: 600; color: #2D3436;">
+                        Phone Numbers (one per line)
+                    </label>
+                    <textarea 
+                        class="form-control" 
+                        id="phone_numbers" 
+                        name="phone_numbers" 
+                        rows="8" 
+                        placeholder="Enter phone numbers (one per line)&#10;Examples:&#10;+1234567890&#10;+44 1234 567890&#10;+91-9876543210"
+                        style="border-radius: 12px; border: 2px solid #e0e0e0; font-family: monospace; font-size: 14px;"
+                        required>{{ phone_numbers_input }}</textarea>
+                    <div class="form-text" style="margin-top: 8px; color: #636E72;">
+                        <i class="bi bi-info-circle"></i> 
+                        You can enter up to 100 phone numbers. We'll only show users who allow contact discovery.
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="background: var(--primary-color, #6C5CE7); border: none; border-radius: 50px; padding: 12px 32px; font-weight: 600;">
+                    <i class="bi bi-search"></i> Search Contacts
+                </button>
+                <a href="{% url 'connection:connections' %}" class="btn btn-outline-secondary" style="border-radius: 50px; padding: 12px 32px; font-weight: 600; margin-left: 10px;">
+                    <i class="bi bi-arrow-left"></i> Back to Connections
+                </a>
+            </form>
+        </div>
+    </div>
+
+    <!-- Results -->
+    {% if discovered_users %}
+    <div class="card" style="border-radius: 16px; border: 1px solid #e0e0e0;">
+        <div class="card-body" style="padding: 30px;">
+            <h5 style="font-size: 18px; font-weight: 700; color: #2D3436; margin-bottom: 20px;">
+                <i class="bi bi-person-check-fill"></i> Found {{ discovered_users|length }} People
+            </h5>
+            
+            <div class="list-group" style="border: none;">
+                {% for item in discovered_users %}
+                <div class="list-group-item" style="border: 1px solid #e0e0e0; border-radius: 16px; margin-bottom: 12px; padding: 16px; transition: all 0.3s ease;">
+                    <div class="d-flex align-items-center">
+                        <!-- Avatar -->
+                        <div style="margin-right: 16px;">
+                            {% if item.profile.profile_picture %}
+                            <img src="{{ item.profile.profile_picture.url }}" 
+                                 alt="{{ item.user.get_full_name }}"
+                                 style="width: 60px; height: 60px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary-color, #6C5CE7);">
+                            {% else %}
+                            <div style="width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 24px;">
+                                {{ item.user.first_name|first|upper }}{{ item.user.last_name|first|upper }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- User Info -->
+                        <div style="flex: 1;">
+                            <h6 style="font-size: 16px; font-weight: 700; color: #2D3436; margin-bottom: 4px;">
+                                <a href="{% url 'accounts:profile-view' item.user.username %}" style="text-decoration: none; color: inherit;">
+                                    {{ item.user.get_full_name }}
+                                </a>
+                            </h6>
+                            <p style="font-size: 14px; color: #636E72; margin-bottom: 4px;">
+                                @{{ item.user.username }}
+                            </p>
+                            {% if item.profile.occupation %}
+                            <p style="font-size: 13px; color: #95a5a6; margin-bottom: 0;">
+                                <i class="bi bi-briefcase"></i> {{ item.profile.occupation }}
+                            </p>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Action Button -->
+                        <div>
+                            {% if item.connection_status == 'accepted' %}
+                            <button class="btn btn-success" disabled style="border-radius: 50px; padding: 8px 20px; font-weight: 600;">
+                                <i class="bi bi-check-circle"></i> Connected
+                            </button>
+                            {% elif item.connection_status == 'pending' %}
+                            <button class="btn btn-warning" disabled style="border-radius: 50px; padding: 8px 20px; font-weight: 600;">
+                                <i class="bi bi-clock"></i> Pending
+                            </button>
+                            {% else %}
+                            <form method="POST" action="{% url 'connection:send-request' item.user.username %}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-primary" style="background: var(--primary-color, #6C5CE7); border: none; border-radius: 50px; padding: 8px 20px; font-weight: 600;">
+                                    <i class="bi bi-person-plus"></i> Connect
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% elif phone_numbers_input %}
+    <div class="card" style="border-radius: 16px; border: 1px solid #e0e0e0;">
+        <div class="card-body text-center" style="padding: 60px 20px;">
+            <div style="font-size: 64px; color: #95a5a6; margin-bottom: 16px;">
+                <i class="bi bi-person-x"></i>
+            </div>
+            <h5 style="font-size: 20px; font-weight: 700; color: #636E72; margin-bottom: 8px;">
+                No Users Found
+            </h5>
+            <p style="font-size: 14px; color: #95a5a6;">
+                None of these phone numbers are registered on Mososi, or the users have disabled contact discovery.
+            </p>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- How It Works -->
+    <div class="card" style="margin-top: 30px; border-radius: 16px; border: 1px solid #e0e0e0; background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);">
+        <div class="card-body" style="padding: 30px;">
+            <h5 style="font-size: 18px; font-weight: 700; color: #2D3436; margin-bottom: 16px;">
+                <i class="bi bi-lightbulb"></i> How It Works
+            </h5>
+            <ul style="color: #636E72; line-height: 1.8; margin-bottom: 0;">
+                <li><strong>Privacy First:</strong> We only show users who have verified their phone numbers and enabled contact discovery.</li>
+                <li><strong>Multiple Formats:</strong> Phone numbers can be in any format (+1234567890, +1-234-567-890, etc.).</li>
+                <li><strong>Global Support:</strong> Works with phone numbers from any country.</li>
+                <li><strong>No Spam:</strong> We limit searches to 100 numbers at a time to prevent abuse.</li>
+                <li><strong>Your Privacy:</strong> You can disable contact discovery in your profile settings.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<style>
+.list-group-item:hover {
+    box-shadow: 0 4px 12px rgba(108, 92, 231, 0.15);
+    transform: translateY(-2px);
+}
+</style>
+{% endblock %}

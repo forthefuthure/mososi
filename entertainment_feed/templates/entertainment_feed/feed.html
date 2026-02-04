@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Watch - Mososi{% endblock %}
+
+{% block pagestyle %}
+<style>
+body { padding-top: 0 !important; padding-bottom: 60px !important; background-color: #000; overflow: hidden; }
+.navbar { background: linear-gradient(to bottom, rgba(0,0,0,0.7), transparent) !important; border: none !important; backdrop-filter: none !important; }
+.navbar-brand { color: #fff !important; }
+.tiktok-container { height: calc(100vh - 60px); overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; }
+.tiktok-container::-webkit-scrollbar { display: none; }
+.tiktok-item { position: relative; width: 100%; height: 100%; scroll-snap-align: start; background-color: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.tiktok-media { width: 100%; height: 100%; object-fit: contain; }
+.side-actions { position: absolute; right: 12px; bottom: 160px; display: flex; flex-direction: column; gap: 20px; z-index: 10; }
+.action-item { display: flex; flex-direction: column; align-items: center; color: white; cursor: pointer; }
+.action-item i { font-size: 2rem; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+.action-item span { font-size: 0.75rem; font-weight: 700; margin-top: 2px; }
+.bottom-info { position: absolute; bottom: 100px; left: 16px; right: 80px; color: white; z-index: 10; }
+.v-gradient { position: absolute; bottom: 0; left: 0; width: 100%; height: 40%; background: linear-gradient(transparent, rgba(0,0,0,0.8)); pointer-events: none; }
+
+/* Comment Sidebar Overlay (Mobile Style) */
+.comment-sidebar {
+    position: fixed;
+    bottom: -100%;
+    left: 0;
+    width: 100%;
+    height: 70%;
+    background: #fff;
+    z-index: 3000; /* Above everything including nav */
+    border-top-left-radius: 24px;
+    border-top-right-radius: 24px;
+    transition: bottom 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+}
+.comment-sidebar.show { bottom: 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tiktok-container" id="videoContainer">
+    {% for post in posts %}
+    <div class="tiktok-item" data-id="{{ post.id }}">
+        <video class="tiktok-media" src="{{ post.media_file.url }}" loop playsinline></video>
+        <div class="v-gradient"></div>
+
+        <div class="side-actions">
+            <div class="avatar-wrapper mb-3" onclick="window.location.href='{% url 'accounts:profile-view' post.author.username %}'">
+                <img src="{{ post.author.profile.profile_picture.url }}" class="rounded-circle border border-2 border-white shadow" style="width: 48px; height: 48px; object-fit: cover;">
+            </div>
+            
+            <div class="action-item" onclick="toggleLike(this, {{ post.id }})">
+                <i class="bi {% if request.user in post.likes.all %}bi-heart-fill text-danger{% else %}bi-heart{% endif %}"></i>
+                <span class="like-count">{{ post.total_likes }}</span>
+            </div>
+            <div class="action-item" onclick="toggleCommentsOverlay({{ post.id }})">
+                <i class="bi bi-chat-dots-fill"></i>
+                <span id="comment-count-{{ post.id }}">{{ post.comments.count }}</span>
+            </div>
+            <div class="action-item" onclick="openShareModal('{{ post.get_absolute_url }}')">
+                <i class="bi bi-share-fill"></i>
+                <span>Share</span>
+            </div>
+
+            {% if request.user == post.author %}
+            <div class="action-item mt-2" onclick="if(confirm('Delete this clip?')) window.location.href='{% url 'entertainment_feed:delete_post' post.id %}'">
+                <i class="bi bi-trash3 text-danger opacity-75"></i>
+                <span class="text-danger small">Delete</span>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="bottom-info">
+            <h6 class="fw-bold mb-1" onclick="window.location.href='{% url 'accounts:profile-view' post.author.username %}'" style="cursor: pointer;">
+                {{ post.author.get_full_name|default:post.author.username }}
+            </h6>
+            <p class="small fw-bold opacity-75 mb-2">@{{ post.author.username }}</p>
+            <p class="small mb-0 opacity-90">{{ post.caption }}</p>
+        </div>
+
+        <!-- Hidden Comment Overlay -->
+        <div class="comment-sidebar shadow-lg" id="comment-sidebar-{{ post.id }}">
+            <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold">Comments</h6>
+                <button class="btn-close" onclick="toggleCommentsOverlay({{ post.id }})"></button>
+            </div>
+            <div class="flex-grow-1 p-3 overflow-auto" id="comment-list-{{ post.id }}">
+                {% for comment in post.comments.all %}
+                <div class="d-flex gap-2 mb-3 position-relative comment-item">
+                    <img src="{{ comment.author.profile.profile_picture.url }}" class="rounded-circle" style="width:32px; height:32px; object-fit:cover;">
+                    <div class="bg-light p-2 rounded-3 flex-grow-1">
+                        <small class="fw-bold d-block text-dark">@{{ comment.author.username }}</small>
+                        <small class="text-secondary">{{ comment.text }}</small>
+                    </div>
+                    {% if request.user == comment.author or request.user == post.author %}
+                    <button class="btn btn-link btn-sm p-0 text-danger position-absolute top-0 end-0 me-1 mt-1" 
+                            onclick="deleteMediaComment(this, {{ comment.id }})">
+                        <i class="bi bi-x-lg" style="font-size: 0.7rem;"></i>
+                    </button>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <p class="text-center text-muted small py-5" id="no-comments-{{ post.id }}">No comments yet. Be the first!</p>
+                {% endfor %}
+            </div>
+            <div class="p-3 border-top bg-white">
+                <form onsubmit="submitMediaComment(event, this, {{ post.id }})" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <input type="text" name="text" class="form-control rounded-pill border-0 bg-light px-3" placeholder="Add a comment..." required>
+                    <button type="submit" class="btn btn-primary rounded-circle"><i class="bi bi-send-fill"></i></button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleCommentsOverlay(id) {
+    const sidebar = document.getElementById(`comment-sidebar-${id}`);
+    sidebar.classList.toggle('show');
+}
+
+function deleteMediaComment(btn, commentId) {
+    if(!confirm('Delete?')) return;
+    fetch(`/feed/entertainment/comment/delete/${commentId}/`, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.status === 'deleted') {
+            btn.closest('.comment-item').remove();
+        }
+    });
+}
+
+function submitMediaComment(e, form, postId) {
+    e.preventDefault();
+    const input = form.querySelector('input[name="text"]');
+    const text = input.value.trim();
+    if (!text) return;
+
+    const formData = new FormData(form);
+    fetch(`/feed/entertainment/comment/${postId}/`, {
+        method: 'POST',
+        body: formData,
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': formData.get('csrfmiddlewaretoken') }
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.status === 'ok') {
+            const list = document.getElementById(`comment-list-${postId}`);
+            const noMsg = document.getElementById(`no-comments-${postId}`);
+            if (noMsg) noMsg.remove();
+
+            const html = `
+                <div class="d-flex gap-2 mb-3 fade-in">
+                    <img src="${data.avatar}" class="rounded-circle" style="width:32px; height:32px; object-fit:cover;">
+                    <div class="bg-light p-2 rounded-3 flex-grow-1">
+                        <small class="fw-bold d-block text-dark">@${data.user}</small>
+                        <small class="text-secondary">${data.text}</small>
+                    </div>
+                </div>
+            `;
+            list.insertAdjacentHTML('afterbegin', html);
+            input.value = '';
+            
+            // Update counter
+            const counter = document.getElementById(`comment-count-${postId}`);
+            counter.textContent = parseInt(counter.textContent) + 1;
+        }
+    });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const options = { threshold: 0.6 };
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            const video = entry.target.querySelector('video');
+            if (!video) return;
+            if (entry.isIntersecting) {
+                video.play();
+                fetch(`/api/v1/entertainment/${entry.target.dataset.id}/view/`, { method: 'POST', headers: { 'X-CSRFToken': '{{ csrf_token }}' } });
+            } else {
+                video.pause();
+                video.currentTime = 0;
+            }
+        });
+    }, options);
+    document.querySelectorAll('.tiktok-item').forEach(item => observer.observe(item));
+});
+
+function toggleLike(btn, postId) {
+    const icon = btn.querySelector('i');
+    const count = btn.querySelector('span');
+    fetch(`/api/v1/entertainment/${postId}/like/`, { method: 'POST', headers: { 'X-CSRFToken': '{{ csrf_token }}' } })
+    .then(res => res.json()).then(data => {
+        count.textContent = data.total_likes;
+        if (data.liked) { icon.classList.replace('bi-heart', 'bi-heart-fill'); icon.classList.add('text-danger'); }
+        else { icon.classList.replace('bi-heart-fill', 'bi-heart'); icon.classList.remove('text-danger'); }
+    });
+}
+</script>
+{% endblock %}

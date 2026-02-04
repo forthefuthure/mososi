@@ -1,0 +1,99 @@
+# Django
+*.log
+*.pot
+*.pyc
+__pycache__/
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Python
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Testing
+.coverage
+htmlcov/
+.tox/
+.nox/
+.pytest_cache/
+
+# Backup files
+*.bak
+*.backup
+*~
+
+# Node (if using any JS build tools)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Mobile development
+mososi_mobile/.dart_tool/
+mososi_mobile/.flutter-plugins
+mososi_mobile/.flutter-plugins-dependencies
+mososi_mobile/.packages
+mososi_mobile/build/
+mososi_mobile/ios/Pods/
+mososi_mobile/android/.gradle/
+mososi_mobile/android/app/debug/
+mososi_mobile/android/app/profile/
+mososi_mobile/android/app/release/
+
+# SSL certificates
+*.pem
+*.key
+*.crt
+
+# Redis dump
+dump.rdb
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# Logs
+logs/
+*.log
+
+# Local development
+*.local

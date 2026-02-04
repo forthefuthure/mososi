@@ -1,0 +1,229 @@
+{% load static interaction_tags %}
+
+{% for post in posts %}
+<article class="card border-0 shadow-sm rounded-4 mb-4 post-card" id="post-{{ post.id }}">
+    <!-- Post Header -->
+    <div class="p-3 pb-2">
+        <div class="d-flex align-items-start justify-content-between">
+            <div class="d-flex align-items-center gap-2">
+                <a href="{% url 'accounts:profile-view' post.author.username %}">
+                    <img src="{% if post.author.profile.profile_picture %}{{ post.author.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                         class="rounded-circle border" style="width: 44px; height: 44px; object-fit: cover;">
+                </a>
+                <div>
+                    <a href="{% url 'accounts:profile-view' post.author.username %}" class="fw-bold text-dark text-decoration-none d-block">
+                        {{ post.author.get_full_name|default:post.author.username }}
+                    </a>
+                    <div class="d-flex align-items-center gap-2 text-muted" style="font-size: 0.75rem;">
+                        <span>{{ post.created_at|timesince }} ago</span>
+                        {% if post.feeling %}
+                            <span class="d-flex align-items-center">
+                                <span class="mx-1">&middot;</span>
+                                {% if post.feeling == 'happy' %}😊{% elif post.feeling == 'excited' %}🎉{% elif post.feeling == 'grateful' %}🙏{% elif post.feeling == 'blessed' %}✨{% elif post.feeling == 'loved' %}❤️{% elif post.feeling == 'motivated' %}💪{% elif post.feeling == 'thoughtful' %}🤔{% elif post.feeling == 'relaxed' %}😌{% elif post.feeling == 'sad' %}😢{% elif post.feeling == 'angry' %}😠{% else %}😊{% endif %}
+                                <span class="ms-1">{{ post.feeling }}</span>
+                            </span>
+                        {% endif %}
+                        {% if post.location %}
+                            <span class="d-flex align-items-center">
+                                <span class="mx-1">&middot;</span>
+                                <i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ post.location }}
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Post Menu -->
+            <div class="dropdown">
+                <button class="btn btn-light btn-sm rounded-circle" data-bs-toggle="dropdown">
+                    <i class="bi bi-three-dots"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-4">
+                    <!-- Bookmark -->
+                    <li>
+                        <button class="dropdown-item py-2 bookmark-btn" onclick="toggleBookmark({{ post.id }}, this)">
+                            <i class="bi {% if request.user in post.bookmarked_by.all %}bi-bookmark-fill text-primary{% else %}bi-bookmark{% endif %} me-2"></i>
+                            <span>{% if request.user in post.bookmarked_by.all %}Saved{% else %}Save Post{% endif %}</span>
+                        </button>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    {% if post.author == request.user %}
+                        <li><a class="dropdown-item py-2" href="{% url 'normal_feed:edit_post' post.id %}"><i class="bi bi-pencil me-2"></i>Edit Post</a></li>
+                        <li><a class="dropdown-item py-2 text-danger" href="{% url 'normal_feed:delete_post' post.id %}" onclick="return confirm('Delete this post?')"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                    {% else %}
+                        <li><a class="dropdown-item py-2" href="{% url 'accounts:profile-view' post.author.username %}"><i class="bi bi-person me-2"></i>View Profile</a></li>
+                        <li><button class="dropdown-item py-2 text-danger" onclick="openReportModal('normal_feed.normalpost', {{ post.id }})"><i class="bi bi-flag me-2"></i>Report</button></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Post Content -->
+    <div class="px-3 pb-2">
+        {% if post.content %}
+            <p class="mb-2 post-content-text" style="white-space: pre-wrap;">{{ post.content|urlize_interactions }}</p>
+        {% endif %}
+    </div>
+    
+    <!-- Post Image -->
+    {% if post.image %}
+        <div class="post-image-container">
+            <img src="{{ post.image.url }}" class="w-100" style="max-height: 500px; object-fit: cover;" 
+                 onclick="openImageViewer('{{ post.image.url }}')" loading="lazy">
+        </div>
+    {% endif %}
+    
+    <!-- Reactions Summary -->
+    <div class="px-3 py-2 d-flex align-items-center justify-content-between text-muted small border-top">
+        <div class="d-flex align-items-center gap-1">
+            {% if post.total_likes > 0 or post.reactions.count > 0 %}
+                <div class="reaction-icons d-flex">
+                    <span class="reaction-icon">❤️</span>
+                </div>
+                <span class="ms-1">{{ post.total_likes }}</span>
+            {% endif %}
+        </div>
+        <div class="d-flex gap-3">
+            {% if post.comments.count > 0 %}
+                <span class="cursor-pointer" onclick="toggleComments({{ post.id }})">{{ post.comments.count }} comment{{ post.comments.count|pluralize }}</span>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Action Buttons -->
+    <div class="px-3 py-2 border-top d-flex justify-content-around">
+        <!-- Like Button -->
+        <button class="btn btn-light flex-grow-1 rounded-pill like-btn d-flex align-items-center justify-content-center gap-2" 
+                onclick="toggleLike(this, {{ post.id }})"
+                data-liked="{% if request.user in post.likes.all %}true{% else %}false{% endif %}">
+            <i class="bi {% if request.user in post.likes.all %}bi-heart-fill text-danger{% else %}bi-heart{% endif %}"></i>
+            <span class="d-none d-sm-inline">{% if request.user in post.likes.all %}Liked{% else %}Like{% endif %}</span>
+        </button>
+        
+        <!-- Comment Button -->
+        <button class="btn btn-light flex-grow-1 rounded-pill d-flex align-items-center justify-content-center gap-2" 
+                onclick="toggleComments({{ post.id }})">
+            <i class="bi bi-chat"></i>
+            <span class="d-none d-sm-inline">Comment</span>
+        </button>
+        
+        <!-- Share Button -->
+        <button class="btn btn-light flex-grow-1 rounded-pill d-flex align-items-center justify-content-center gap-2" 
+                onclick="openShareModal({{ post.id }}, '{{ post.get_absolute_url }}')">
+            <i class="bi bi-share"></i>
+            <span class="d-none d-sm-inline">Share</span>
+        </button>
+    </div>
+    
+    <!-- Comments Section (Collapsed by default) -->
+    <div class="comments-section border-top d-none" id="comments-{{ post.id }}">
+        <div class="p-3">
+            <!-- Comment Input -->
+            <form onsubmit="submitComment(event, this, {{ post.id }})" class="d-flex gap-2 mb-3">
+                {% csrf_token %}
+                <input type="hidden" name="parent_id" class="parent-id-input">
+                <img src="{% if user.profile.profile_picture %}{{ user.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                     class="rounded-circle" style="width: 36px; height: 36px; object-fit: cover;">
+                <div class="flex-grow-1 position-relative">
+                    <input type="text" name="text" class="form-control rounded-pill bg-light border-0 pe-5" 
+                           placeholder="Write a comment..." required>
+                    <button type="submit" class="btn btn-link position-absolute end-0 top-50 translate-middle-y text-primary">
+                        <i class="bi bi-send-fill"></i>
+                    </button>
+                </div>
+            </form>
+            
+            <!-- Reply Indicator -->
+            <div class="reply-indicator d-none mb-2 small text-primary">
+                <i class="bi bi-reply-fill me-1"></i>
+                Replying to <span class="reply-to-user fw-bold"></span>
+                <button class="btn btn-link btn-sm p-0 ms-2 text-danger" onclick="cancelReply(this)">
+                    <i class="bi bi-x-circle"></i>
+                </button>
+            </div>
+            
+            <!-- Comments List -->
+            <div class="comments-list">
+                {% for comment in post.comments.all %}
+                    {% if not comment.parent %}
+                    <div class="comment-item mb-3" id="comment-{{ comment.id }}">
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'accounts:profile-view' comment.author.username %}">
+                                <img src="{% if comment.author.profile.profile_picture %}{{ comment.author.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                                     class="rounded-circle" style="width: 32px; height: 32px; object-fit: cover;">
+                            </a>
+                            <div class="flex-grow-1">
+                                <div class="bg-light rounded-4 px-3 py-2 position-relative">
+                                    <a href="{% url 'accounts:profile-view' comment.author.username %}" class="fw-bold text-dark text-decoration-none small">
+                                        {{ comment.author.get_full_name|default:comment.author.username }}
+                                    </a>
+                                    <p class="mb-0 small">{{ comment.text|urlize_interactions }}</p>
+                                    
+                                    {% if request.user == comment.author or request.user == post.author %}
+                                    <button class="btn btn-link btn-sm p-0 position-absolute top-0 end-0 me-2 mt-1 text-muted opacity-50" 
+                                            onclick="deleteComment({{ comment.id }})">
+                                        <i class="bi bi-x"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- Comment Actions -->
+                                <div class="d-flex align-items-center gap-3 ms-2 mt-1" style="font-size: 0.75rem;">
+                                    <span class="text-muted">{{ comment.created_at|timesince }}</span>
+                                    <button class="btn btn-link btn-sm p-0 text-decoration-none text-muted fw-bold" 
+                                            onclick="toggleCommentLike(this, {{ comment.id }})">
+                                        <i class="bi {% if request.user in comment.likes.all %}bi-heart-fill text-danger{% else %}bi-heart{% endif %}"></i>
+                                        <span>{% if comment.total_likes > 0 %}{{ comment.total_likes }}{% else %}Like{% endif %}</span>
+                                    </button>
+                                    <button class="btn btn-link btn-sm p-0 text-decoration-none text-muted fw-bold" 
+                                            onclick="prepareReply({{ post.id }}, {{ comment.id }}, '{{ comment.author.username }}')">
+                                        Reply
+                                    </button>
+                                </div>
+                                
+                                <!-- Replies -->
+                                {% if comment.replies.count > 0 %}
+                                <div class="replies ms-3 mt-2 ps-2 border-start border-2">
+                                    {% for reply in comment.replies.all %}
+                                    <div class="reply-item mb-2" id="comment-{{ reply.id }}">
+                                        <div class="d-flex gap-2">
+                                            <a href="{% url 'accounts:profile-view' reply.author.username %}">
+                                                <img src="{% if reply.author.profile.profile_picture %}{{ reply.author.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                                                     class="rounded-circle" style="width: 24px; height: 24px; object-fit: cover;">
+                                            </a>
+                                            <div class="flex-grow-1">
+                                                <div class="bg-light rounded-3 px-2 py-1 position-relative">
+                                                    <a href="{% url 'accounts:profile-view' reply.author.username %}" class="fw-bold text-dark text-decoration-none x-small">
+                                                        {{ reply.author.get_full_name|default:reply.author.username }}
+                                                    </a>
+                                                    <p class="mb-0 x-small">{{ reply.text|urlize_interactions }}</p>
+                                                    
+                                                    {% if request.user == reply.author or request.user == post.author %}
+                                                    <button class="btn btn-link btn-sm p-0 position-absolute top-0 end-0 me-1 text-muted opacity-50" 
+                                                            onclick="deleteComment({{ reply.id }})" style="font-size: 0.6rem;">
+                                                        <i class="bi bi-x"></i>
+                                                    </button>
+                                                    {% endif %}
+                                                </div>
+                                                <div class="d-flex align-items-center gap-2 ms-1 mt-1" style="font-size: 0.65rem;">
+                                                    <span class="text-muted">{{ reply.created_at|timesince }}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                {% empty %}
+                    <p class="text-center text-muted small py-3">No comments yet. Be the first to comment!</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</article>
+{% endfor %}

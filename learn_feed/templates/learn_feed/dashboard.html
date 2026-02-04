@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Knowledge Dashboard - Mososi Learn{% endblock %}
+
+{% block content %}
+<div class="container py-3" style="max-width: 800px;">
+    <!-- Header -->
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <a href="{% url 'learn_feed:feed' %}" class="btn btn-light rounded-pill btn-sm fw-bold text-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Learn Feed
+        </a>
+        <h4 class="fw-bold mb-0">My Knowledge</h4>
+        <button class="btn btn-info rounded-pill btn-sm fw-bold text-white" data-bs-toggle="modal" data-bs-target="#createQuestionModal">
+            <i class="bi bi-plus-lg me-1"></i>Ask
+        </button>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 text-center p-3 h-100">
+                <div class="d-flex flex-column align-items-center">
+                    <div class="bg-info bg-opacity-10 rounded-circle p-2 mb-2" style="width: 48px; height: 48px;">
+                        <i class="bi bi-patch-question-fill text-info fs-5"></i>
+                    </div>
+                    <h4 class="fw-bold mb-0 text-info">{{ my_questions.count }}</h4>
+                    <small class="text-muted">Questions</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 text-center p-3 h-100">
+                <div class="d-flex flex-column align-items-center">
+                    <div class="bg-success bg-opacity-10 rounded-circle p-2 mb-2" style="width: 48px; height: 48px;">
+                        <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                    </div>
+                    <h4 class="fw-bold mb-0 text-success">{{ solved_count }}</h4>
+                    <small class="text-muted">Solved</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 text-center p-3 h-100">
+                <div class="d-flex flex-column align-items-center">
+                    <div class="bg-primary bg-opacity-10 rounded-circle p-2 mb-2" style="width: 48px; height: 48px;">
+                        <i class="bi bi-chat-left-text-fill text-primary fs-5"></i>
+                    </div>
+                    <h4 class="fw-bold mb-0 text-primary">{{ my_answers.count }}</h4>
+                    <small class="text-muted">Answers</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 text-center p-3 h-100">
+                <div class="d-flex flex-column align-items-center">
+                    <div class="bg-warning bg-opacity-10 rounded-circle p-2 mb-2" style="width: 48px; height: 48px;">
+                        <i class="bi bi-award-fill text-warning fs-5"></i>
+                    </div>
+                    <h4 class="fw-bold mb-0 text-warning">{{ accepted_answers }}</h4>
+                    <small class="text-muted">Accepted</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-pills mb-4 gap-2" id="learnTabs" role="tablist">
+        <li class="nav-item">
+            <button class="btn btn-sm rounded-pill px-3 active" id="questions-tab" data-bs-toggle="pill" data-bs-target="#questions">
+                <i class="bi bi-patch-question me-1"></i>My Questions
+                <span class="badge bg-white text-info ms-1">{{ my_questions.count }}</span>
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="btn btn-sm rounded-pill px-3" id="answers-tab" data-bs-toggle="pill" data-bs-target="#answers">
+                <i class="bi bi-chat-left-text me-1"></i>My Answers
+                <span class="badge bg-white text-info ms-1">{{ my_answers.count }}</span>
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        
+        <!-- MY QUESTIONS -->
+        <div class="tab-pane fade show active" id="questions">
+            {% for q in my_questions %}
+            <div class="card mb-3 border-0 shadow-sm rounded-4 hover-shadow transition-all" onclick="window.location.href='{% url 'learn_feed:question_detail' q.id %}'" style="cursor: pointer;">
+                <div class="p-3">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill px-3">{{ q.topic }}</span>
+                            {% if q.is_solved %}
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill">
+                                    <i class="bi bi-check-circle-fill me-1"></i>Solved
+                                </span>
+                            {% else %}
+                                <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill">
+                                    <i class="bi bi-hourglass-split me-1"></i>Open
+                                </span>
+                            {% endif %}
+                        </div>
+                        <div class="dropdown" onclick="event.stopPropagation();">
+                            <button class="btn btn-link text-secondary p-0" data-bs-toggle="dropdown">
+                                <i class="bi bi-three-dots"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-3">
+                                <li><a class="dropdown-item small" href="{% url 'learn_feed:edit_question' q.id %}"><i class="bi bi-pencil me-2"></i>Edit</a></li>
+                                <li><a class="dropdown-item small text-danger" href="{% url 'learn_feed:delete_question' q.id %}" onclick="return confirm('Delete?')"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <h6 class="fw-bold text-dark mb-1">{{ q.question }}</h6>
+                    <div class="d-flex gap-3 mt-2 text-muted small">
+                        <span><i class="bi bi-chat-left-text me-1"></i> {{ q.answers.count }} Answers</span>
+                        <span><i class="bi bi-arrow-up-circle me-1"></i> {{ q.upvotes }} Upvotes</span>
+                        <span><i class="bi bi-clock me-1"></i> {{ q.created_at|timesince }} ago</span>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-patch-question fs-1 text-info opacity-50"></i>
+                    <h5 class="fw-bold mt-3">No Questions Yet</h5>
+                    <p class="text-muted mb-3">You haven't asked any questions yet. Start by asking your first question!</p>
+                    <button class="btn btn-info rounded-pill px-4 fw-bold text-white" data-bs-toggle="modal" data-bs-target="#createQuestionModal">
+                        <i class="bi bi-patch-question-fill me-2"></i>Ask a Question
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- MY ANSWERS -->
+        <div class="tab-pane fade" id="answers">
+            {% for ans in my_answers %}
+            <div class="card mb-3 border-0 shadow-sm rounded-4 hover-shadow transition-all {% if ans.is_correct %}border-start border-4 border-success{% endif %}" onclick="window.location.href='{% url 'learn_feed:question_detail' ans.post.id %}'" style="cursor: pointer;">
+                <div class="p-3">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <small class="text-uppercase fw-bold text-secondary" style="font-size: 0.7rem;">In response to:</small>
+                        {% if ans.is_correct %}
+                            <span class="badge bg-success bg-opacity-10 text-success rounded-pill">
+                                <i class="bi bi-check-circle-fill me-1"></i>Accepted
+                            </span>
+                        {% endif %}
+                    </div>
+                    <p class="fw-bold text-dark mb-2">{{ ans.post.question }}</p>
+                    
+                    <div class="bg-light p-3 rounded-3 mb-2">
+                        <p class="mb-0 text-secondary small">{{ ans.content|truncatechars:150 }}</p>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between">
+                        <small class="text-muted"><i class="bi bi-clock me-1"></i>{{ ans.created_at|timesince }} ago</small>
+                        <span class="badge bg-info bg-opacity-10 text-info rounded-pill px-2">{{ ans.post.topic }}</span>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-chat-square-text fs-1 text-primary opacity-50"></i>
+                    <h5 class="fw-bold mt-3">No Answers Yet</h5>
+                    <p class="text-muted mb-3">You haven't answered any questions yet. Share your knowledge with the community!</p>
+                    <a href="{% url 'learn_feed:feed' %}" class="btn btn-primary rounded-pill px-4 fw-bold">
+                        <i class="bi bi-search me-2"></i>Browse Questions
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+    </div>
+</div>
+
+<style>
+    #learnTabs .nav-item .btn {
+        border: 1px solid rgba(0,0,0,0.05);
+        background: #fff;
+        color: var(--text-secondary);
+    }
+    #learnTabs .nav-item .btn.active {
+        background: var(--bs-info) !important;
+        color: #fff !important;
+        border-color: var(--bs-info);
+    }
+    #learnTabs .nav-item .btn.active .badge {
+        background: rgba(255,255,255,0.2) !important;
+        color: #fff !important;
+    }
+</style>
+{% endblock %}

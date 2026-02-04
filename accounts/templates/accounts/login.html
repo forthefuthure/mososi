@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Log In - Mososi{% endblock %}
+
+{% block pagestyle %}
+@import url("{% static 'accounts/css/auth.css' %}");
+body { padding-top: 0 !important; padding-bottom: 0 !important; }
+{% endblock %}
+
+{% block content %}
+<body class="auth-page">
+<div class="auth-container">
+  <div class="auth-card">
+    <!-- Header -->
+    <div class="auth-header">
+      <div class="auth-logo">
+        <i class="bi bi-link-45deg"></i>
+      </div>
+      <div class="auth-brand-name">Mososi</div>
+      <h1 class="auth-title">Welcome Back</h1>
+      <p class="auth-subtitle">Sign in with username, email, or phone number</p>
+    </div>
+
+    <!-- Messages -->
+    {% if messages %}
+      {% for message in messages %}
+        <div class="auth-message auth-message-{{ message.tags }}">
+          <i class="bi bi-{% if message.tags == 'error' %}exclamation-circle{% elif message.tags == 'success' %}check-circle{% else %}info-circle{% endif %}"></i>
+          <span>{{ message }}</span>
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    <!-- Form -->
+    <form method="POST">
+      {% csrf_token %}
+      
+      <!-- Username or Email -->
+      <div class="auth-form-group">
+        <label for="id_username" class="auth-form-label">Username, Email, or Phone</label>
+        <input type="text" 
+               name="username_or_email" 
+               id="id_username" 
+               class="auth-form-control"
+               placeholder="Enter username, email, or phone number"
+               autocomplete="username"
+               required>
+      </div>
+
+      <!-- Password -->
+      <div class="auth-form-group">
+        <label for="id_password" class="auth-form-label">Password</label>
+        <div class="auth-password-wrapper">
+          <input type="password" 
+                 name="password" 
+                 id="id_password" 
+                 class="auth-form-control"
+                 placeholder="Enter your password"
+                 autocomplete="current-password"
+                 required>
+          <button type="button" 
+                  class="auth-password-toggle"
+                  data-toggle-password="id_password">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Remember Me & Forgot Password -->
+      <div class="auth-checkbox-wrapper">
+        <input type="checkbox" 
+               class="auth-checkbox" 
+               id="rememberMe" 
+               name="remember_me">
+        <label for="rememberMe" class="auth-checkbox-label">Remember me</label>
+        <a href="{% url 'password_reset' %}" class="auth-forgot-link">Forgot Password?</a>
+      </div>
+
+      <!-- Submit Button -->
+      <button type="submit" class="auth-btn auth-btn-primary">
+        Sign In
+        <i class="bi bi-arrow-right"></i>
+      </button>
+
+      <!-- Sign Up Link -->
+      <div class="auth-link-container">
+        <span class="auth-link-text">Don't have an account?</span>
+        <a href="{% url 'accounts:register-view' %}" class="auth-link">Create free account</a>
+      </div>
+    </form>
+  </div>
+</div>
+</body>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'accounts/js/auth.js' %}"></script>
+{% endblock %}

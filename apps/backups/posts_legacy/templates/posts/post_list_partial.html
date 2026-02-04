@@ -1,0 +1,70 @@
+{% load static %}
+{% for post in posts %}
+<div class="card post-card fade-in">
+  
+  <!-- Header -->
+  <div class="post-header">
+    <a href="{% url 'accounts:profile-view' post.user.username %}" class="d-flex align-items-center text-decoration-none">
+      <img src="{{ post.user.profile.profile_picture.url }}" alt="{{ post.user.username }}" class="post-avatar">
+      <div class="post-user-info">
+        <h6 class="fw-bold text-dark">{{ post.user.get_full_name|default:post.user.username }}</h6>
+        <span>{{ post.created_at|date:"M d, Y" }} · <i class="bi bi-globe-americas"></i></span>
+      </div>
+    </a>
+    
+    <!-- Dropdown Options (Edit/Delete) -->
+    {% if request.user == post.user %}
+    <div class="ms-auto dropdown">
+      <button class="btn btn-link text-muted p-0" data-bs-toggle="dropdown">
+        <i class="bi bi-three-dots-vertical"></i>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm">
+        <li><a class="dropdown-item" href="{% url 'posts:edit-post-view' post.id %}"><i class="bi bi-pencil me-2"></i> Edit</a></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><a class="dropdown-item text-danger" href="{% url 'posts:delete-post-view' post.id %}"><i class="bi bi-trash me-2"></i> Delete</a></li>
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Content -->
+  <div class="post-content">
+    {% if post.title %}
+      <h5 class="fw-bold mb-2">{{ post.title }}</h5>
+    {% endif %}
+    {% if post.content %}
+      <p class="mb-0 text-secondary">{{ post.content|linebreaksbr|truncatechars:300 }}</p>
+    {% endif %}
+  </div>
+
+  <!-- Image -->
+  {% if post.image %}
+    <img src="{{ post.image.url }}" alt="Post content" class="post-image">
+  {% endif %}
+
+  <!-- Actions -->
+  <div class="post-actions">
+    <!-- Like -->
+    <button class="action-btn like-btn {% if request.user in post.likes.all %}liked{% endif %}" data-post-id="{{ post.id }}">
+      {% if request.user in post.likes.all %}
+        <i class="bi bi-heart-fill text-danger"></i>
+      {% else %}
+        <i class="bi bi-heart"></i>
+      {% endif %}
+      <span class="like-count">{{ post.total_likes }}</span>
+    </button>
+
+    <!-- Comment / Thoughts -->
+    <a href="{% url 'thoughts:view-all-thoughts' post.id %}" class="action-btn">
+      <i class="bi bi-chat-bubble"></i>
+      <span>{{ post.thoughts.count }}</span>
+    </a>
+
+    <!-- Share (Dummy) -->
+    <button class="action-btn">
+      <i class="bi bi-share"></i>
+    </button>
+  </div>
+
+</div>
+{% endfor %}

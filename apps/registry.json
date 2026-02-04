@@ -1,0 +1,7 @@
+[
+    {"type": "normal_feed", "path": "normal_feed", "active": true},
+    {"type": "business_feed", "path": "business_feed", "active": true},
+    {"type": "learn_feed", "path": "learn_feed", "active": true},
+    {"type": "entertainment_feed", "path": "entertainment_feed", "active": true},
+    {"type": "live_feed", "path": "live_feed", "active": true}
+]

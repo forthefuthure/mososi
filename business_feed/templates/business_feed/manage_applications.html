@@ -1,0 +1,271 @@
+{% extends 'base.html' %}
+{% block title %}Manage Applications - {{ post.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-3" style="max-width: 800px;">
+    <!-- Header -->
+    <div class="mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <a href="{% url 'business_feed:view_post' post.id %}" class="btn btn-light rounded-pill btn-sm fw-bold text-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Post
+        </a>
+        <h5 class="fw-bold mb-0 flex-grow-1 text-center"><i class="bi bi-people me-2 text-success"></i>Applications</h5>
+        <span class="badge bg-primary rounded-pill px-3 py-2">{{ applications|length }} Total</span>
+    </div>
+
+    <!-- Post Summary Card -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4 bg-gradient-business text-white">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <span class="badge bg-white text-success rounded-pill px-2 py-1 small text-uppercase mb-2">{{ post.get_opportunity_type_display }}</span>
+                    <h5 class="fw-bold mb-1">{{ post.title }}</h5>
+                    <p class="mb-0 opacity-75 small">{{ post.description|truncatechars:100 }}</p>
+                </div>
+                <a href="{% url 'business_feed:edit_post' post.id %}" class="btn btn-light btn-sm rounded-pill">
+                    <i class="bi bi-pencil"></i>
+                </a>
+            </div>
+            <div class="d-flex gap-4 mt-3 small opacity-75">
+                <span><i class="bi bi-eye me-1"></i>{{ post.views_count }} views</span>
+                <span><i class="bi bi-bookmark me-1"></i>{{ post.saved_by.count }} saved</span>
+                {% if post.application_deadline %}
+                    <span><i class="bi bi-calendar me-1"></i>Deadline: {{ post.application_deadline|date:"M d, Y" }}</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="d-flex gap-2 mb-4 overflow-auto pb-2 flex-nowrap">
+        <a href="{% url 'business_feed:manage_applications' post.id %}" class="btn btn-sm rounded-pill px-3 {% if not status_filter %}btn-primary{% else %}btn-light{% endif %} text-nowrap">
+            All ({{ applications|length }})
+        </a>
+        <a href="?status=pending" class="btn btn-sm rounded-pill px-3 {% if status_filter == 'pending' %}btn-warning text-dark{% else %}btn-light{% endif %} text-nowrap">
+            <i class="bi bi-hourglass-split me-1"></i>Pending
+        </a>
+        <a href="?status=reviewing" class="btn btn-sm rounded-pill px-3 {% if status_filter == 'reviewing' %}btn-info text-white{% else %}btn-light{% endif %} text-nowrap">
+            <i class="bi bi-eye me-1"></i>Reviewing
+        </a>
+        <a href="?status=shortlisted" class="btn btn-sm rounded-pill px-3 {% if status_filter == 'shortlisted' %}bg-purple text-white{% else %}btn-light{% endif %} text-nowrap">
+            <i class="bi bi-star me-1"></i>Shortlisted
+        </a>
+        <a href="?status=interview" class="btn btn-sm rounded-pill px-3 {% if status_filter == 'interview' %}btn-primary{% else %}btn-light{% endif %} text-nowrap">
+            <i class="bi bi-calendar-event me-1"></i>Interview
+        </a>
+        <a href="?status=accepted" class="btn btn-sm rounded-pill px-3 {% if status_filter == 'accepted' %}btn-success{% else %}btn-light{% endif %} text-nowrap">
+            <i class="bi bi-check-circle me-1"></i>Accepted
+        </a>
+    </div>
+
+    <!-- Applications List -->
+    <div class="applications-list">
+        {% for application in applications %}
+        <div class="card border-0 shadow-sm rounded-4 mb-3 overflow-hidden application-card" id="app-{{ application.id }}">
+            <div class="card-body p-0">
+                <!-- Applicant Header -->
+                <div class="d-flex align-items-center p-4 pb-3 border-bottom">
+                    <a href="{% url 'accounts:profile-view' application.applicant.username %}" class="text-decoration-none">
+                        <img src="{{ application.applicant.profile.profile_picture.url }}" 
+                             class="rounded-circle me-3 border border-2" 
+                             style="width:56px; height:56px; object-fit:cover;">
+                    </a>
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <a href="{% url 'accounts:profile-view' application.applicant.username %}" class="text-decoration-none">
+                                <h6 class="fw-bold mb-0 text-dark">{{ application.applicant.get_full_name|default:application.applicant.username }}</h6>
+                            </a>
+                            <span class="badge rounded-pill status-badge-{{ application.status }} px-2 py-1 small">
+                                {{ application.get_status_display }}
+                            </span>
+                        </div>
+                        <small class="text-muted">@{{ application.applicant.username }} &bull; Applied {{ application.created_at|timesince }} ago</small>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'connection:chat' application.applicant.username %}" class="btn btn-light btn-sm rounded-circle" title="Message">
+                            <i class="bi bi-chat-dots"></i>
+                        </a>
+                        <a href="{% url 'accounts:profile-view' application.applicant.username %}" class="btn btn-light btn-sm rounded-circle" title="View Profile">
+                            <i class="bi bi-person"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Application Content -->
+                <div class="p-4 pt-3">
+                    <!-- Cover Letter -->
+                    {% if application.cover_letter %}
+                    <div class="mb-3">
+                        <label class="small fw-bold text-muted d-block mb-2"><i class="bi bi-file-text me-1"></i>Cover Letter</label>
+                        <div class="bg-light rounded-4 p-3">
+                            <p class="mb-0 small" style="white-space: pre-wrap;">{{ application.cover_letter }}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Attachments -->
+                    <div class="d-flex flex-wrap gap-3 mb-3">
+                        {% if application.resume %}
+                        <a href="{{ application.resume.url }}" target="_blank" class="btn btn-outline-danger btn-sm rounded-pill">
+                            <i class="bi bi-file-pdf me-1"></i>View Resume
+                        </a>
+                        {% endif %}
+                        {% if application.portfolio_url %}
+                        <a href="{{ application.portfolio_url }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill">
+                            <i class="bi bi-link-45deg me-1"></i>Portfolio
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    <!-- Notes from applicant -->
+                    {% if application.notes %}
+                    <div class="mb-3">
+                        <label class="small fw-bold text-muted d-block mb-2"><i class="bi bi-sticky me-1"></i>Additional Notes</label>
+                        <div class="bg-light rounded-4 p-3">
+                            <p class="mb-0 small text-secondary">{{ application.notes }}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Admin Notes (private) -->
+                    <div class="mb-3">
+                        <label class="small fw-bold text-muted d-block mb-2">
+                            <i class="bi bi-lock me-1"></i>Your Notes (private)
+                        </label>
+                        <textarea class="form-control rounded-4 bg-light border-0 small" 
+                                  rows="2" 
+                                  placeholder="Add private notes about this applicant..."
+                                  id="adminNotes-{{ application.id }}"
+                                  onchange="saveAdminNotes({{ application.id }})">{{ application.admin_notes }}</textarea>
+                    </div>
+
+                    <!-- Status Update Actions -->
+                    <div class="d-flex flex-wrap gap-2 pt-3 border-top">
+                        <span class="small text-muted me-2 align-self-center">Update Status:</span>
+                        
+                        <button class="btn btn-sm rounded-pill {% if application.status == 'reviewing' %}btn-info text-white{% else %}btn-outline-info{% endif %}"
+                                onclick="updateStatus({{ application.id }}, 'reviewing')"
+                                {% if application.status == 'reviewing' %}disabled{% endif %}>
+                            <i class="bi bi-eye me-1"></i>Reviewing
+                        </button>
+                        
+                        <button class="btn btn-sm rounded-pill {% if application.status == 'shortlisted' %}bg-purple text-white{% else %}btn-outline-secondary{% endif %}"
+                                onclick="updateStatus({{ application.id }}, 'shortlisted')"
+                                {% if application.status == 'shortlisted' %}disabled{% endif %}>
+                            <i class="bi bi-star me-1"></i>Shortlist
+                        </button>
+                        
+                        <button class="btn btn-sm rounded-pill {% if application.status == 'interview' %}btn-primary{% else %}btn-outline-primary{% endif %}"
+                                onclick="updateStatus({{ application.id }}, 'interview')"
+                                {% if application.status == 'interview' %}disabled{% endif %}>
+                            <i class="bi bi-calendar-event me-1"></i>Interview
+                        </button>
+                        
+                        <button class="btn btn-sm rounded-pill {% if application.status == 'accepted' %}btn-success{% else %}btn-outline-success{% endif %}"
+                                onclick="updateStatus({{ application.id }}, 'accepted')"
+                                {% if application.status == 'accepted' %}disabled{% endif %}>
+                            <i class="bi bi-check-circle me-1"></i>Accept
+                        </button>
+                        
+                        <button class="btn btn-sm rounded-pill {% if application.status == 'rejected' %}btn-secondary{% else %}btn-outline-secondary{% endif %}"
+                                onclick="updateStatus({{ application.id }}, 'rejected')"
+                                {% if application.status == 'rejected' %}disabled{% endif %}>
+                            <i class="bi bi-x-circle me-1"></i>Reject
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="text-center py-5">
+            <div class="bg-light rounded-circle mx-auto mb-4 d-flex align-items-center justify-content-center" style="width:100px; height:100px;">
+                <i class="bi bi-inbox fs-1 text-muted opacity-50"></i>
+            </div>
+            <h5 class="fw-bold text-muted">No Applications Yet</h5>
+            <p class="text-muted mb-4">Once people apply to your opportunity, they'll appear here.</p>
+            <a href="{% url 'business_feed:feed' %}" class="btn btn-success rounded-pill px-4">
+                <i class="bi bi-share me-2"></i>Share Opportunity
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+.bg-gradient-business {
+    background: linear-gradient(135deg, #198754 0%, #20c997 100%);
+}
+.bg-purple {
+    background-color: #6f42c1 !important;
+}
+.btn-outline-secondary:hover {
+    background-color: #6f42c1;
+    border-color: #6f42c1;
+    color: white;
+}
+
+.status-badge-pending { background-color: #fff3cd; color: #856404; }
+.status-badge-reviewing { background-color: #d1ecf1; color: #0c5460; }
+.status-badge-shortlisted { background-color: #e2d9f3; color: #6f42c1; }
+.status-badge-interview { background-color: #cfe2ff; color: #084298; }
+.status-badge-accepted { background-color: #d1e7dd; color: #0f5132; }
+.status-badge-rejected { background-color: #e2e3e5; color: #41464b; }
+.status-badge-withdrawn { background-color: #f8d7da; color: #842029; }
+
+.application-card {
+    transition: all 0.2s ease;
+}
+.application-card:hover {
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1) !important;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateStatus(applicationId, newStatus) {
+    const adminNotes = document.getElementById(`adminNotes-${applicationId}`).value;
+    
+    fetch(`/feed/business/application/${applicationId}/update/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: `status=${newStatus}&admin_notes=${encodeURIComponent(adminNotes)}`
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.status === 'success') {
+            // Show success feedback
+            const card = document.getElementById(`app-${applicationId}`);
+            card.style.transform = 'scale(0.98)';
+            setTimeout(() => {
+                location.reload();
+            }, 300);
+        } else {
+            alert(data.message || 'Failed to update status');
+        }
+    })
+    .catch(err => {
+        alert('Error updating status. Please try again.');
+    });
+}
+
+function saveAdminNotes(applicationId) {
+    const adminNotes = document.getElementById(`adminNotes-${applicationId}`).value;
+    
+    fetch(`/feed/business/application/${applicationId}/update/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: `admin_notes=${encodeURIComponent(adminNotes)}`
+    })
+    .then(res => res.json())
+    .then(data => {
+        // Silently save
+    });
+}
+</script>
+{% endblock %}

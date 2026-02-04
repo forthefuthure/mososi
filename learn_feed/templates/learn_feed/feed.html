@@ -1,0 +1,259 @@
+{% extends 'base.html' %}
+{% load interaction_tags %}
+{% block title %}Learn & Share - Mososi{% endblock %}
+
+{% block content %}
+<div class="feed-container">
+    {% include 'includes/feed_nav.html' %}
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold text-dark d-none d-md-block"></h4> <!-- Spacer -->
+        <a href="{% url 'learn_feed:dashboard' %}" class="btn btn-light rounded-pill btn-sm px-3 fw-bold text-secondary ms-auto">
+            <i class="bi bi-grid-fill me-1"></i> My Knowledge
+        </a>
+    </div>
+
+    <!-- Hero Card -->
+    <div class="card p-4 border-0 shadow-sm rounded-4 mb-4 bg-info text-white text-center position-relative overflow-hidden">
+        <div class="position-relative z-1">
+            <h3 class="fw-bold">Knowledge Hub</h3>
+            <p class="mb-3 opacity-75">Ask a question or contribute your expertise.</p>
+            <button class="btn btn-light rounded-pill px-4 fw-bold text-info shadow-sm" data-bs-toggle="modal" data-bs-target="#createQuestionModal">
+                <i class="bi bi-patch-question-fill me-2"></i>Ask Question
+            </button>
+        </div>
+        <i class="bi bi-lightbulb-fill position-absolute top-0 end-0 text-white opacity-10" style="font-size: 8rem; margin-top: -20px; margin-right: -20px;"></i>
+    </div>
+
+    <!-- Filters & Sorting -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="p-3">
+            <div class="row g-2 align-items-center">
+                <!-- Topic Filter -->
+                <div class="col-6 col-md-3">
+                    <select class="form-select form-select-sm rounded-pill border-0 bg-light" id="topicFilter" onchange="applyFilters()">
+                        <option value="">All Topics</option>
+                        {% for t in all_topics %}
+                            <option value="{{ t }}" {% if current_topic == t %}selected{% endif %}>{{ t }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Status Filter -->
+                <div class="col-6 col-md-3">
+                    <select class="form-select form-select-sm rounded-pill border-0 bg-light" id="statusFilter" onchange="applyFilters()">
+                        <option value="">All Status</option>
+                        <option value="open" {% if current_status == 'open' %}selected{% endif %}>Open</option>
+                        <option value="solved" {% if current_status == 'solved' %}selected{% endif %}>Solved</option>
+                        <option value="unanswered" {% if current_status == 'unanswered' %}selected{% endif %}>Unanswered</option>
+                    </select>
+                </div>
+                
+                <!-- Sort -->
+                <div class="col-12 col-md-6">
+                    <div class="d-flex gap-1 justify-content-md-end flex-wrap">
+                        <button class="btn btn-sm rounded-pill px-3 {% if current_sort == 'newest' or not current_sort %}btn-info text-white{% else %}btn-light text-secondary{% endif %}" onclick="setSort('newest')">
+                            <i class="bi bi-clock me-1"></i>Newest
+                        </button>
+                        <button class="btn btn-sm rounded-pill px-3 {% if current_sort == 'most_upvotes' %}btn-info text-white{% else %}btn-light text-secondary{% endif %}" onclick="setSort('most_upvotes')">
+                            <i class="bi bi-arrow-up-circle me-1"></i>Top
+                        </button>
+                        <button class="btn btn-sm rounded-pill px-3 {% if current_sort == 'most_answers' %}btn-info text-white{% else %}btn-light text-secondary{% endif %}" onclick="setSort('most_answers')">
+                            <i class="bi bi-chat-left-text me-1"></i>Most Answers
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Active Filters Display -->
+            {% if current_topic or current_status %}
+            <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
+                <small class="text-muted me-2">Active filters:</small>
+                {% if current_topic %}
+                    <span class="badge bg-info bg-opacity-10 text-info rounded-pill px-3">
+                        {{ current_topic }}
+                        <i class="bi bi-x-lg ms-1 cursor-pointer" onclick="clearFilter('topic')"></i>
+                    </span>
+                {% endif %}
+                {% if current_status %}
+                    <span class="badge bg-info bg-opacity-10 text-info rounded-pill px-3">
+                        {{ current_status|title }}
+                        <i class="bi bi-x-lg ms-1 cursor-pointer" onclick="clearFilter('status')"></i>
+                    </span>
+                {% endif %}
+                <a href="{% url 'learn_feed:feed' %}" class="text-danger small text-decoration-none fw-bold">
+                    <i class="bi bi-x-circle me-1"></i>Clear all
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Questions Stream -->
+    <div id="learn-stream">
+        {% for q in questions %}
+        <a href="{% url 'learn_feed:question_detail' q.id %}" class="text-decoration-none">
+            <div class="card mb-3 border-0 shadow-sm rounded-4 hover-shadow transition-all">
+                <div class="p-3">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill px-3">{{ q.topic }}</span>
+                            {% if q.is_solved %}
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill">
+                                    <i class="bi bi-check-circle-fill me-1"></i>Solved
+                                </span>
+                            {% elif q.answers.count == 0 %}
+                                <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill">
+                                    <i class="bi bi-hourglass-split me-1"></i>Needs Answer
+                                </span>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="dropdown" onclick="event.preventDefault(); event.stopPropagation();">
+                            <button class="btn btn-link text-secondary p-0" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></button>
+                            <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-4">
+                                {% if request.user == q.author %}
+                                    <li><a class="dropdown-item small fw-bold" href="{% url 'learn_feed:edit_question' q.id %}"><i class="bi bi-pencil me-2"></i>Edit</a></li>
+                                    <li><a class="dropdown-item text-danger small fw-bold" href="{% url 'learn_feed:delete_question' q.id %}" onclick="return confirm('Delete this question?')"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                {% endif %}
+                                <li><button class="dropdown-item text-danger small fw-bold" onclick="openReportModal('learn_feed.knowledgepost', {{ q.id }})"><i class="bi bi-flag-fill me-2"></i>Report</button></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <h5 class="fw-bold text-dark">{{ q.question }}</h5>
+                    {% if q.context_details %}
+                        <p class="text-secondary small mb-0">{{ q.context_details|truncatechars:150|urlize_interactions }}</p>
+                    {% endif %}
+                    
+                    <div class="d-flex align-items-center justify-content-between mt-3 pt-2 border-top">
+                        <div class="d-flex align-items-center">
+                            <img src="{{ q.author.profile.profile_picture.url }}" class="rounded-circle me-2" style="width:32px; height:32px; object-fit:cover;">
+                            <div>
+                                <small class="fw-bold d-block text-dark">{{ q.author.get_full_name|default:q.author.username }}</small>
+                                <small class="text-muted" style="font-size: 0.7rem;">{{ q.created_at|timesince }} ago</small>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-3">
+                            <small class="text-muted"><i class="bi bi-chat-left-text me-1"></i> {{ q.answers.count }}</small>
+                            <small class="text-muted cursor-pointer upvote-btn" onclick="toggleUpvote(event, this, {{ q.id }})">
+                                <i class="bi {% if user in q.upvoted_by.all %}bi-arrow-up-circle-fill text-info{% else %}bi-arrow-up-circle{% endif %} me-1"></i>
+                                <span>{{ q.upvotes }}</span>
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </a>
+        {% empty %}
+        <!-- Empty State -->
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-patch-question fs-1 text-info opacity-50"></i>
+                <h5 class="fw-bold mt-3">No Questions Found</h5>
+                <p class="text-muted mb-4">
+                    {% if current_topic or current_status %}
+                        No questions match your current filters. Try adjusting your filters or be the first to ask!
+                    {% else %}
+                        Be the first to ask a question and start the knowledge sharing!
+                    {% endif %}
+                </p>
+                <button class="btn btn-info rounded-pill px-4 fw-bold" data-bs-toggle="modal" data-bs-target="#createQuestionModal">
+                    <i class="bi bi-patch-question-fill me-2"></i>Ask a Question
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center gap-2">
+            {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link rounded-pill border-0 shadow-sm px-3" href="?page={{ page_obj.previous_page_number }}{% if current_topic %}&topic={{ current_topic }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+            {% endif %}
+            
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                    <li class="page-item active">
+                        <span class="page-link rounded-pill border-0 bg-info px-3">{{ num }}</span>
+                    </li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link rounded-pill border-0 shadow-sm px-3" href="?page={{ num }}{% if current_topic %}&topic={{ current_topic }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}">{{ num }}</a>
+                    </li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link rounded-pill border-0 shadow-sm px-3" href="?page={{ page_obj.next_page_number }}{% if current_topic %}&topic={{ current_topic }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleUpvote(e, btn, qId) {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    fetch(`/feed/learn/upvote/${qId}/`)
+    .then(res => res.json())
+    .then(data => {
+        const icon = btn.querySelector('i');
+        const count = btn.querySelector('span');
+        
+        count.textContent = data.count;
+        if (data.upvoted) {
+            icon.classList.remove('bi-arrow-up-circle');
+            icon.classList.add('bi-arrow-up-circle-fill', 'text-info');
+        } else {
+            icon.classList.remove('bi-arrow-up-circle-fill', 'text-info');
+            icon.classList.add('bi-arrow-up-circle');
+        }
+    });
+}
+
+function applyFilters() {
+    const topic = document.getElementById('topicFilter').value;
+    const status = document.getElementById('statusFilter').value;
+    const params = new URLSearchParams(window.location.search);
+    
+    if (topic) params.set('topic', topic);
+    else params.delete('topic');
+    
+    if (status) params.set('status', status);
+    else params.delete('status');
+    
+    params.delete('page'); // Reset to first page when filtering
+    
+    window.location.href = '{% url "learn_feed:feed" %}?' + params.toString();
+}
+
+function setSort(sort) {
+    const params = new URLSearchParams(window.location.search);
+    params.set('sort', sort);
+    params.delete('page');
+    window.location.href = '{% url "learn_feed:feed" %}?' + params.toString();
+}
+
+function clearFilter(type) {
+    const params = new URLSearchParams(window.location.search);
+    params.delete(type);
+    params.delete('page');
+    window.location.href = '{% url "learn_feed:feed" %}?' + params.toString();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,404 @@
+{% extends 'base.html' %}
+{% load interaction_tags %}
+{% block title %}{{ post.title }} - Business Opportunity{% endblock %}
+
+{% block content %}
+<div class="container py-3" style="max-width: 700px;">
+    <!-- Back Navigation -->
+    <div class="mb-4">
+        <a href="{% url 'business_feed:feed' %}" class="btn btn-light rounded-pill btn-sm fw-bold text-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Feed
+        </a>
+    </div>
+
+    <!-- Main Post Card -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+        <!-- Header Banner -->
+        <div class="bg-gradient-business p-4 text-white position-relative">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <span class="badge bg-white text-success rounded-pill px-3 py-2 fw-bold text-uppercase mb-2" style="font-size: 0.7rem;">
+                        {{ post.get_opportunity_type_display }}
+                    </span>
+                    {% if post.is_featured %}
+                        <span class="badge bg-warning text-dark rounded-pill px-2 py-1 ms-2">
+                            <i class="bi bi-star-fill me-1"></i>Featured
+                        </span>
+                    {% endif %}
+                    {% if post.is_premium %}
+                        <span class="badge bg-purple rounded-pill px-2 py-1 ms-2">
+                            <i class="bi bi-gem me-1"></i>Premium
+                        </span>
+                    {% endif %}
+                </div>
+                <div class="dropdown">
+                    <button class="btn btn-light btn-sm rounded-circle" data-bs-toggle="dropdown">
+                        <i class="bi bi-three-dots"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-4">
+                        {% if request.user == post.author %}
+                            <li><a class="dropdown-item small fw-bold" href="{% url 'business_feed:edit_post' post.id %}"><i class="bi bi-pencil me-2"></i>Edit</a></li>
+                            <li><a class="dropdown-item text-danger small fw-bold" href="{% url 'business_feed:delete_post' post.id %}" onclick="return confirm('Delete this opportunity?')"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                        {% endif %}
+                        <li><button class="dropdown-item text-danger small fw-bold" onclick="openReportModal('business_feed.businesspost', {{ post.id }})"><i class="bi bi-flag-fill me-2"></i>Report</button></li>
+                    </ul>
+                </div>
+            </div>
+            <h3 class="fw-bold mt-3 mb-0">{{ post.title }}</h3>
+        </div>
+
+        <div class="p-4">
+            <!-- Author Info -->
+            <div class="d-flex align-items-center mb-4 pb-3 border-bottom">
+                <a href="{% url 'accounts:profile-view' post.author.username %}" class="text-decoration-none">
+                    <img src="{{ post.author.profile.profile_picture.url }}" class="rounded-circle me-3 border border-2" style="width:56px; height:56px; object-fit:cover;">
+                </a>
+                <div class="flex-grow-1">
+                    <a href="{% url 'accounts:profile-view' post.author.username %}" class="text-decoration-none">
+                        <h6 class="mb-0 fw-bold text-dark">{{ post.author.get_full_name|default:post.author.username }}</h6>
+                        <small class="text-muted">@{{ post.author.username }}</small>
+                    </a>
+                </div>
+                <div class="text-end">
+                    <small class="text-muted d-block">Posted</small>
+                    <small class="fw-bold">{{ post.created_at|date:"M d, Y" }}</small>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="row g-3 mb-4">
+                {% if post.budget_min or post.budget_max %}
+                <div class="col-6 col-md-3">
+                    <div class="bg-light rounded-4 p-3 text-center h-100">
+                        <i class="bi bi-cash-stack text-success fs-4 mb-1 d-block"></i>
+                        <small class="text-muted d-block">Budget</small>
+                        <span class="fw-bold small">
+                            {% if post.budget_min and post.budget_max %}
+                                {{ post.get_currency_display|slice:":3" }} {{ post.budget_min|floatformat:0 }} - {{ post.budget_max|floatformat:0 }}
+                            {% elif post.budget_max %}
+                                Up to {{ post.get_currency_display|slice:":3" }} {{ post.budget_max|floatformat:0 }}
+                            {% elif post.budget_min %}
+                                From {{ post.get_currency_display|slice:":3" }} {{ post.budget_min|floatformat:0 }}
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+                {% endif %}
+                {% if post.work_type %}
+                <div class="col-6 col-md-3">
+                    <div class="bg-light rounded-4 p-3 text-center h-100">
+                        <i class="bi bi-geo-alt text-primary fs-4 mb-1 d-block"></i>
+                        <small class="text-muted d-block">Work Type</small>
+                        <span class="fw-bold small text-capitalize">{{ post.work_type }}</span>
+                    </div>
+                </div>
+                {% endif %}
+                {% if post.application_deadline %}
+                <div class="col-6 col-md-3">
+                    <div class="bg-light rounded-4 p-3 text-center h-100 {% if post.is_deadline_soon %}border border-warning{% endif %}">
+                        <i class="bi bi-calendar-event text-danger fs-4 mb-1 d-block"></i>
+                        <small class="text-muted d-block">Deadline</small>
+                        <span class="fw-bold small {% if post.is_deadline_soon %}text-warning{% endif %}">
+                            {{ post.application_deadline|date:"M d, Y" }}
+                            {% if post.is_deadline_soon %}
+                                <i class="bi bi-exclamation-circle ms-1"></i>
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+                {% endif %}
+                <div class="col-6 col-md-3">
+                    <div class="bg-light rounded-4 p-3 text-center h-100">
+                        <i class="bi bi-people text-info fs-4 mb-1 d-block"></i>
+                        <small class="text-muted d-block">Positions</small>
+                        <span class="fw-bold small">{{ post.positions_available }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div class="mb-4">
+                <h6 class="fw-bold text-muted mb-2"><i class="bi bi-file-text me-2"></i>Description</h6>
+                <div class="bg-light rounded-4 p-4">
+                    <p class="mb-0" style="white-space: pre-wrap;">{{ post.description|urlize_interactions }}</p>
+                </div>
+            </div>
+
+            <!-- Industry & Location -->
+            <div class="row g-3 mb-4">
+                {% if post.industry %}
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-primary bg-opacity-10 rounded-circle p-2 me-3">
+                            <i class="bi bi-building text-primary"></i>
+                        </div>
+                        <div>
+                            <small class="text-muted d-block">Industry</small>
+                            <span class="fw-bold">{{ post.industry }}</span>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                {% if post.location %}
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-success bg-opacity-10 rounded-circle p-2 me-3">
+                            <i class="bi bi-pin-map text-success"></i>
+                        </div>
+                        <div>
+                            <small class="text-muted d-block">Location</small>
+                            <span class="fw-bold">{{ post.location }}</span>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Required Skills -->
+            {% if post.required_skills %}
+            <div class="mb-4">
+                <h6 class="fw-bold text-muted mb-3"><i class="bi bi-tools me-2"></i>Required Skills</h6>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for skill in post.required_skills %}
+                        <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2">{{ skill }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Preferred Qualifications -->
+            {% if post.preferred_qualifications %}
+            <div class="mb-4">
+                <h6 class="fw-bold text-muted mb-2"><i class="bi bi-award me-2"></i>Preferred Qualifications</h6>
+                <div class="bg-light rounded-4 p-3">
+                    <p class="mb-0 small" style="white-space: pre-wrap;">{{ post.preferred_qualifications }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Benefits -->
+            {% if post.benefits %}
+            <div class="mb-4">
+                <h6 class="fw-bold text-muted mb-2"><i class="bi bi-gift me-2"></i>Benefits</h6>
+                <div class="bg-success bg-opacity-10 rounded-4 p-3">
+                    <p class="mb-0 small text-success" style="white-space: pre-wrap;">{{ post.benefits }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Timeline -->
+            {% if post.timeline %}
+            <div class="mb-4">
+                <div class="d-flex align-items-center">
+                    <div class="bg-info bg-opacity-10 rounded-circle p-2 me-3">
+                        <i class="bi bi-clock-history text-info"></i>
+                    </div>
+                    <div>
+                        <small class="text-muted d-block">Timeline</small>
+                        <span class="fw-bold">{{ post.timeline }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Post Image -->
+            {% if post.image %}
+            <div class="mb-4">
+                <img src="{{ post.image.url }}" class="img-fluid rounded-4 w-100" alt="{{ post.title }}">
+            </div>
+            {% endif %}
+
+            <!-- Engagement Stats -->
+            <div class="d-flex align-items-center text-muted small mb-4 pt-3 border-top">
+                <span class="me-4"><i class="bi bi-eye me-1"></i> {{ post.views_count }} views</span>
+                <span class="me-4"><i class="bi bi-file-earmark-person me-1"></i> {{ post.applications_count }} applications</span>
+                <span><i class="bi bi-bookmark me-1"></i> {{ post.saved_by.count }} saved</span>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="d-flex gap-2 flex-wrap">
+                {% if post.is_expired %}
+                    <button class="btn btn-secondary rounded-pill flex-grow-1 fw-bold py-3" disabled>
+                        <i class="bi bi-calendar-x me-2"></i>Deadline Passed
+                    </button>
+                {% elif has_applied %}
+                    <button class="btn btn-success rounded-pill flex-grow-1 fw-bold py-3" disabled>
+                        <i class="bi bi-check-circle-fill me-2"></i>Applied ({{ application.get_status_display }})
+                    </button>
+                {% elif request.user == post.author %}
+                    <a href="{% url 'business_feed:manage_applications' post.id %}" class="btn btn-primary rounded-pill flex-grow-1 fw-bold py-3">
+                        <i class="bi bi-people me-2"></i>View Applications ({{ post.applications_count }})
+                    </a>
+                {% elif post.is_collaboration_open %}
+                    <button class="btn btn-success rounded-pill flex-grow-1 fw-bold py-3" data-bs-toggle="modal" data-bs-target="#applyModal">
+                        <i class="bi bi-send me-2"></i>Apply Now
+                    </button>
+                {% endif %}
+                
+                <button class="btn btn-light rounded-pill px-4 py-3" onclick="toggleSavePost(this, {{ post.id }})" id="saveBtn">
+                    {% if user in post.saved_by.all %}
+                        <i class="bi bi-bookmark-fill text-primary"></i>
+                    {% else %}
+                        <i class="bi bi-bookmark"></i>
+                    {% endif %}
+                </button>
+                <button class="btn btn-light rounded-pill px-4 py-3" onclick="openShareModal('{{ request.build_absolute_uri }}')">
+                    <i class="bi bi-share"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Company Info (if available) -->
+    {% if post.company %}
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+        <div class="card-header bg-white border-0 py-3 px-4">
+            <h6 class="fw-bold mb-0"><i class="bi bi-building me-2"></i>About the Company</h6>
+        </div>
+        <div class="card-body p-4 pt-0">
+            <div class="d-flex align-items-center mb-3">
+                {% if post.company.company_logo %}
+                    <img src="{{ post.company.company_logo.url }}" class="rounded-3 me-3" style="width:60px; height:60px; object-fit:cover;">
+                {% else %}
+                    <div class="bg-success bg-opacity-10 rounded-3 me-3 d-flex align-items-center justify-content-center" style="width:60px; height:60px;">
+                        <i class="bi bi-building text-success fs-4"></i>
+                    </div>
+                {% endif %}
+                <div>
+                    <h6 class="fw-bold mb-0">{{ post.company.company_name }}</h6>
+                    {% if post.company.verified %}
+                        <span class="badge bg-primary rounded-pill"><i class="bi bi-patch-check-fill me-1"></i>Verified</span>
+                    {% endif %}
+                    {% if post.company.industry %}
+                        <small class="text-muted d-block">{{ post.company.industry }}</small>
+                    {% endif %}
+                </div>
+            </div>
+            {% if post.company.description %}
+                <p class="small text-muted mb-2">{{ post.company.description|truncatechars:200 }}</p>
+            {% endif %}
+            <div class="d-flex flex-wrap gap-3 small text-muted">
+                {% if post.company.company_size %}
+                    <span><i class="bi bi-people me-1"></i>{{ post.company.get_company_size_display }}</span>
+                {% endif %}
+                {% if post.company.location %}
+                    <span><i class="bi bi-geo-alt me-1"></i>{{ post.company.location }}</span>
+                {% endif %}
+                {% if post.company.website %}
+                    <a href="{{ post.company.website }}" target="_blank" class="text-primary"><i class="bi bi-globe me-1"></i>Website</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Apply Modal -->
+<div class="modal fade" id="applyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-success">
+                    <i class="bi bi-send me-2"></i>Apply to {{ post.title }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="applicationForm" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-muted">COVER LETTER</label>
+                        <textarea name="cover_letter" class="form-control rounded-4" rows="6" 
+                            placeholder="Introduce yourself and explain why you're a great fit for this opportunity..."></textarea>
+                    </div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">RESUME (PDF)</label>
+                            <input type="file" name="resume" class="form-control rounded-pill" accept=".pdf,.doc,.docx">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">PORTFOLIO URL</label>
+                            <input type="url" name="portfolio_url" class="form-control rounded-pill" placeholder="https://yourportfolio.com">
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-muted">ADDITIONAL NOTES</label>
+                        <textarea name="notes" class="form-control rounded-4" rows="2" 
+                            placeholder="Any additional information you'd like to share..."></textarea>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-success rounded-pill fw-bold py-3" id="submitApplicationBtn">
+                            <i class="bi bi-send me-2"></i>Submit Application
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.bg-gradient-business {
+    background: linear-gradient(135deg, #198754 0%, #20c997 100%);
+}
+.bg-purple {
+    background-color: #6f42c1;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleSavePost(btn, postId) {
+    fetch(`/feed/business/save/${postId}/`)
+    .then(res => res.json())
+    .then(data => {
+        const icon = btn.querySelector('i');
+        if (data.saved) {
+            icon.classList.remove('bi-bookmark');
+            icon.classList.add('bi-bookmark-fill', 'text-primary');
+        } else {
+            icon.classList.remove('bi-bookmark-fill', 'text-primary');
+            icon.classList.add('bi-bookmark');
+        }
+    });
+}
+
+document.getElementById('applicationForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('submitApplicationBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Submitting...';
+    
+    const formData = new FormData(this);
+    
+    fetch('{% url "business_feed:apply" post.id %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+        }
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.status === 'success') {
+            btn.className = 'btn btn-success rounded-pill fw-bold py-3';
+            btn.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>Application Submitted!';
+            setTimeout(() => {
+                location.reload();
+            }, 1500);
+        } else {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-send me-2"></i>Submit Application';
+            alert(data.message || 'Something went wrong. Please try again.');
+        }
+    })
+    .catch(err => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-send me-2"></i>Submit Application';
+        alert('Error submitting application. Please try again.');
+    });
+});
+</script>
+{% endblock %}

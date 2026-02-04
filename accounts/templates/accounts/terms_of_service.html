@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Terms of Service - Mososi{% endblock %}
+
+{% block pagestyle %}
+@import url("{% static 'accounts/css/auth.css' %}");
+body { padding-top: 0 !important; padding-bottom: 0 !important; }
+<style>
+.legal-container {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 20px;
+  background: linear-gradient(180deg, #f8f9fa 0%, #ffffff 100%);
+}
+
+.legal-card {
+  width: 100%;
+  max-width: 800px;
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 32px 24px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  margin-bottom: 24px;
+}
+
+.legal-header {
+  text-align: center;
+  margin-bottom: 32px;
+  padding-bottom: 24px;
+  border-bottom: 2px solid #dfe6e9;
+}
+
+.legal-brand {
+  font-size: 28px;
+  font-weight: 800;
+  background: linear-gradient(135deg, #6C5CE7 0%, #a29bfe 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+}
+
+.legal-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #2d3436;
+  margin-bottom: 8px;
+}
+
+.legal-meta {
+  font-size: 14px;
+  color: #636e72;
+}
+
+.legal-content {
+  color: #2d3436;
+  line-height: 1.8;
+  font-size: 15px;
+}
+
+.legal-content h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #6C5CE7;
+  margin-top: 32px;
+  margin-bottom: 16px;
+}
+
+.legal-content h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #2d3436;
+  margin-top: 24px;
+  margin-bottom: 12px;
+}
+
+.legal-content p {
+  margin-bottom: 16px;
+}
+
+.legal-content ul, .legal-content ol {
+  margin-bottom: 16px;
+  padding-left: 24px;
+}
+
+.legal-content li {
+  margin-bottom: 8px;
+}
+
+.legal-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #6C5CE7;
+  text-decoration: none;
+  font-weight: 600;
+  margin-top: 24px;
+  transition: color 0.2s;
+}
+
+.legal-back-btn:hover {
+  color: #a29bfe;
+}
+
+@media (min-width: 768px) {
+  .legal-card {
+    padding: 40px 48px;
+  }
+  
+  .legal-title {
+    font-size: 28px;
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<body class="auth-page">
+<div class="legal-container">
+  <div class="legal-card">
+    <div class="legal-header">
+      <div class="legal-brand">Mososi</div>
+      <h1 class="legal-title">{{ terms.title }}</h1>
+      <div class="legal-meta">
+        Version {{ terms.version }} · Effective {{ terms.effective_date|date:"F d, Y" }}
+      </div>
+    </div>
+
+    <div class="legal-content">
+      {{ terms.content|safe|linebreaks }}
+    </div>
+
+    <a href="{% url 'accounts:login-view' %}" class="legal-back-btn">
+      <i class="bi bi-arrow-left"></i> Back to Login
+    </a>
+  </div>
+</div>
+</body>
+{% endblock %}
+

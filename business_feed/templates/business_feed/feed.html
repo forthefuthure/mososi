@@ -1,0 +1,368 @@
+{% extends 'base.html' %}
+{% load interaction_tags %}
+{% block title %}Business Network - Mososi{% endblock %}
+
+{% block content %}
+<div class="feed-container">
+    {% include 'includes/feed_nav.html' %}
+
+    <!-- Header Section -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold text-success mb-0">
+            <i class="bi bi-briefcase-fill me-2"></i>Opportunities
+        </h4>
+        <div class="d-flex gap-2">
+            <a href="{% url 'business_feed:my_applications' %}" class="btn btn-light rounded-pill btn-sm px-3 fw-bold text-secondary">
+                <i class="bi bi-file-earmark-person me-1"></i>Applications
+            </a>
+            <a href="{% url 'business_feed:collaborations' %}" class="btn btn-light rounded-pill btn-sm px-3 fw-bold text-secondary">
+                <i class="bi bi-grid-fill me-1"></i>Dashboard
+            </a>
+            <button class="btn btn-success rounded-pill btn-sm px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#createBusinessPostModal">
+                <i class="bi bi-plus-lg me-1"></i>Post
+            </button>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-3">
+            <!-- Quick Filters -->
+            <div class="d-flex gap-2 overflow-auto pb-2 mb-2 flex-nowrap filter-scroll">
+                <a href="{% url 'business_feed:feed' %}" class="btn btn-sm rounded-pill px-3 {% if not current_filters.type %}btn-success{% else %}btn-light{% endif %} text-nowrap">
+                    All
+                </a>
+                <a href="?type=hiring" class="btn btn-sm rounded-pill px-3 {% if current_filters.type == 'hiring' %}btn-success{% else %}btn-light{% endif %} text-nowrap">
+                    <i class="bi bi-person-plus me-1"></i>Hiring
+                </a>
+                <a href="?type=partnership" class="btn btn-sm rounded-pill px-3 {% if current_filters.type == 'partnership' %}btn-success{% else %}btn-light{% endif %} text-nowrap">
+                    <i class="bi bi-people me-1"></i>Partnership
+                </a>
+                <a href="?type=investment" class="btn btn-sm rounded-pill px-3 {% if current_filters.type == 'investment' %}btn-success{% else %}btn-light{% endif %} text-nowrap">
+                    <i class="bi bi-graph-up-arrow me-1"></i>Investment
+                </a>
+                <a href="?type=service" class="btn btn-sm rounded-pill px-3 {% if current_filters.type == 'service' %}btn-success{% else %}btn-light{% endif %} text-nowrap">
+                    <i class="bi bi-gear me-1"></i>Service
+                </a>
+            </div>
+            
+            <!-- Advanced Filters Toggle -->
+            <button class="btn btn-link text-muted small p-0 text-decoration-none" type="button" data-bs-toggle="collapse" data-bs-target="#advancedFilters">
+                <i class="bi bi-sliders me-1"></i>Advanced Filters
+                <i class="bi bi-chevron-down small ms-1"></i>
+            </button>
+            
+            <div class="collapse {% if current_filters.work_type or current_filters.industry or current_filters.location %}show{% endif %}" id="advancedFilters">
+                <form method="GET" class="row g-2 mt-2">
+                    {% if current_filters.type %}
+                        <input type="hidden" name="type" value="{{ current_filters.type }}">
+                    {% endif %}
+                    <div class="col-6 col-md-3">
+                        <select name="work_type" class="form-select form-select-sm rounded-pill">
+                            <option value="">Work Type</option>
+                            <option value="remote" {% if current_filters.work_type == 'remote' %}selected{% endif %}>Remote</option>
+                            <option value="hybrid" {% if current_filters.work_type == 'hybrid' %}selected{% endif %}>Hybrid</option>
+                            <option value="onsite" {% if current_filters.work_type == 'onsite' %}selected{% endif %}>On-site</option>
+                            <option value="flexible" {% if current_filters.work_type == 'flexible' %}selected{% endif %}>Flexible</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <input type="text" name="industry" class="form-control form-control-sm rounded-pill" placeholder="Industry" value="{{ current_filters.industry|default:'' }}">
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <input type="text" name="location" class="form-control form-control-sm rounded-pill" placeholder="Location" value="{{ current_filters.location|default:'' }}">
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <select name="sort" class="form-select form-select-sm rounded-pill">
+                            <option value="newest" {% if current_filters.sort == 'newest' %}selected{% endif %}>Newest</option>
+                            <option value="budget_high" {% if current_filters.sort == 'budget_high' %}selected{% endif %}>Highest Budget</option>
+                            <option value="deadline" {% if current_filters.sort == 'deadline' %}selected{% endif %}>Deadline Soon</option>
+                            <option value="popular" {% if current_filters.sort == 'popular' %}selected{% endif %}>Most Popular</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-success btn-sm rounded-pill px-4">
+                            <i class="bi bi-funnel me-1"></i>Apply Filters
+                        </button>
+                        <a href="{% url 'business_feed:feed' %}" class="btn btn-link btn-sm text-muted">Clear</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Posts Stream -->
+    <div id="business-stream">
+        {% for post in posts %}
+        <div class="card mb-3 border-0 shadow-sm rounded-4 overflow-hidden business-post-card {% if post.is_featured %}featured-post{% endif %}" id="post-{{ post.id }}">
+            <!-- Header Bar with Type Badge -->
+            <div class="card-header-bar d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge type-badge-{{ post.opportunity_type }} rounded-pill px-2 py-1">
+                        {% if post.opportunity_type == 'hiring' %}
+                            <i class="bi bi-person-plus me-1"></i>
+                        {% elif post.opportunity_type == 'partnership' %}
+                            <i class="bi bi-people me-1"></i>
+                        {% elif post.opportunity_type == 'investment' %}
+                            <i class="bi bi-graph-up-arrow me-1"></i>
+                        {% else %}
+                            <i class="bi bi-gear me-1"></i>
+                        {% endif %}
+                        {{ post.get_opportunity_type_display }}
+                    </span>
+                    {% if post.is_featured %}
+                        <span class="badge bg-warning text-dark rounded-pill px-2 py-1">
+                            <i class="bi bi-star-fill"></i>
+                        </span>
+                    {% endif %}
+                    {% if post.is_deadline_soon %}
+                        <span class="badge bg-danger rounded-pill px-2 py-1 small">
+                            <i class="bi bi-clock me-1"></i>Closing Soon
+                        </span>
+                    {% endif %}
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <small class="text-muted">{{ post.created_at|date:"M d" }}</small>
+                    <div class="dropdown">
+                        <button class="btn btn-link text-secondary p-0" data-bs-toggle="dropdown">
+                            <i class="bi bi-three-dots"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-4">
+                            {% if request.user == post.author %}
+                                <li><a class="dropdown-item small fw-bold" href="{% url 'business_feed:edit_post' post.id %}"><i class="bi bi-pencil me-2"></i>Edit</a></li>
+                                <li><a class="dropdown-item small fw-bold" href="{% url 'business_feed:manage_applications' post.id %}"><i class="bi bi-people me-2"></i>Applications</a></li>
+                                <li><a class="dropdown-item text-danger small fw-bold" href="{% url 'business_feed:delete_post' post.id %}" onclick="return confirm('Remove this opportunity?')"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                            {% endif %}
+                            <li><button class="dropdown-item text-danger small fw-bold" onclick="openReportModal('business_feed.businesspost', {{ post.id }})"><i class="bi bi-flag-fill me-2"></i>Report</button></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-3">
+                <!-- Author Info -->
+                <div class="d-flex align-items-center mb-3">
+                    <a href="{% url 'accounts:profile-view' post.author.username %}" class="text-decoration-none">
+                        <img src="{{ post.author.profile.profile_picture.url }}" class="rounded-circle me-2 border" style="width:42px; height:42px; object-fit:cover;">
+                    </a>
+                    <div class="flex-grow-1">
+                        <a href="{% url 'accounts:profile-view' post.author.username %}" class="text-decoration-none">
+                            <h6 class="mb-0 fw-bold text-dark" style="line-height: 1.2;">{{ post.author.get_full_name|default:post.author.username }}</h6>
+                        </a>
+                        <small class="text-muted" style="font-size: 0.75rem;">
+                            @{{ post.author.username }}
+                            {% if post.company %}
+                                &bull; {{ post.company.company_name }}
+                            {% endif %}
+                        </small>
+                    </div>
+                    {% if post.company and post.company.verified %}
+                        <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-2 py-1 small">
+                            <i class="bi bi-patch-check-fill"></i>
+                        </span>
+                    {% endif %}
+                </div>
+
+                <!-- Title & Description -->
+                <a href="{% url 'business_feed:view_post' post.id %}" class="text-decoration-none">
+                    <h5 class="fw-bold text-dark mb-2">{{ post.title }}</h5>
+                </a>
+                <p class="text-secondary small mb-3">{{ post.description|truncatechars:180|urlize_interactions }}</p>
+
+                <!-- Quick Info Pills -->
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    {% if post.work_type %}
+                        <span class="badge bg-light text-secondary rounded-pill px-2 py-1">
+                            <i class="bi bi-geo-alt me-1"></i>{{ post.get_work_type_display }}
+                        </span>
+                    {% endif %}
+                    {% if post.location %}
+                        <span class="badge bg-light text-secondary rounded-pill px-2 py-1">
+                            <i class="bi bi-pin-map me-1"></i>{{ post.location|truncatechars:20 }}
+                        </span>
+                    {% endif %}
+                    {% if post.budget_min or post.budget_max %}
+                        <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2 py-1">
+                            <i class="bi bi-cash me-1"></i>
+                            {% if post.budget_min and post.budget_max %}
+                                {{ post.currency }} {{ post.budget_min|floatformat:0 }}-{{ post.budget_max|floatformat:0 }}
+                            {% elif post.budget_max %}
+                                Up to {{ post.currency }} {{ post.budget_max|floatformat:0 }}
+                            {% elif post.budget_min %}
+                                From {{ post.currency }} {{ post.budget_min|floatformat:0 }}
+                            {% endif %}
+                        </span>
+                    {% endif %}
+                    {% if post.application_deadline %}
+                        <span class="badge {% if post.is_deadline_soon %}bg-danger bg-opacity-10 text-danger{% else %}bg-light text-secondary{% endif %} rounded-pill px-2 py-1">
+                            <i class="bi bi-calendar me-1"></i>{{ post.application_deadline|date:"M d" }}
+                        </span>
+                    {% endif %}
+                    {% if post.industry %}
+                        <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-2 py-1">
+                            <i class="bi bi-building me-1"></i>{{ post.industry }}
+                        </span>
+                    {% endif %}
+                </div>
+
+                <!-- Skills Preview -->
+                {% if post.required_skills %}
+                <div class="d-flex flex-wrap gap-1 mb-3">
+                    {% for skill in post.required_skills|slice:":4" %}
+                        <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-2 py-1 small">{{ skill }}</span>
+                    {% endfor %}
+                    {% if post.required_skills|length > 4 %}
+                        <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-2 py-1 small">+{{ post.required_skills|length|add:"-4" }} more</span>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <!-- Post Image -->
+                {% if post.image %}
+                <a href="{% url 'business_feed:view_post' post.id %}">
+                    <img src="{{ post.image.url }}" class="img-fluid rounded-4 mb-3 w-100" style="max-height: 250px; object-fit: cover;" alt="{{ post.title }}">
+                </a>
+                {% endif %}
+
+                <!-- Stats Row -->
+                <div class="d-flex align-items-center text-muted small mb-3 pt-2 border-top">
+                    <span class="me-3"><i class="bi bi-eye me-1"></i>{{ post.views_count }}</span>
+                    <span class="me-3"><i class="bi bi-file-earmark-person me-1"></i>{{ post.applications_count }} applied</span>
+                    <span><i class="bi bi-bookmark me-1"></i>{{ post.saved_by.count }}</span>
+                    {% if post.positions_available > 1 %}
+                        <span class="ms-auto badge bg-info bg-opacity-10 text-info rounded-pill px-2">{{ post.positions_available }} positions</span>
+                    {% endif %}
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="d-flex gap-2">
+                    {% if request.user == post.author %}
+                        <a href="{% url 'business_feed:manage_applications' post.id %}" class="btn btn-success btn-sm rounded-pill flex-grow-1 fw-bold">
+                            <i class="bi bi-people me-1"></i>View Applications
+                        </a>
+                    {% elif post.is_expired %}
+                        <button class="btn btn-secondary btn-sm rounded-pill flex-grow-1 fw-bold" disabled>
+                            <i class="bi bi-calendar-x me-1"></i>Closed
+                        </button>
+                    {% elif post.is_collaboration_open %}
+                        <a href="{% url 'business_feed:view_post' post.id %}" class="btn btn-success btn-sm rounded-pill flex-grow-1 fw-bold">
+                            <i class="bi bi-send me-1"></i>Apply Now
+                        </a>
+                    {% endif %}
+                    <button class="btn btn-light btn-sm rounded-pill px-3" onclick="toggleSaveFeed(this, {{ post.id }})">
+                        {% if user in post.saved_by.all %}
+                            <i class="bi bi-bookmark-fill text-primary"></i>
+                        {% else %}
+                            <i class="bi bi-bookmark"></i>
+                        {% endif %}
+                    </button>
+                    <button class="btn btn-light btn-sm rounded-pill px-3" onclick="openShareModal('{% url 'business_feed:view_post' post.id %}')">
+                        <i class="bi bi-share"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="text-center py-5">
+            <div class="bg-light rounded-circle mx-auto mb-4 d-flex align-items-center justify-content-center" style="width:100px; height:100px;">
+                <i class="bi bi-briefcase fs-1 text-muted opacity-50"></i>
+            </div>
+            <h5 class="fw-bold text-muted">No Opportunities Found</h5>
+            <p class="text-muted mb-4">Be the first to post an opportunity or adjust your filters.</p>
+            <button class="btn btn-success rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#createBusinessPostModal">
+                <i class="bi bi-plus-lg me-2"></i>Post Opportunity
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if posts.has_other_pages %}
+    <nav class="d-flex justify-content-center mt-4">
+        <ul class="pagination pagination-sm">
+            {% if posts.has_previous %}
+                <li class="page-item">
+                    <a class="page-link rounded-pill me-1" href="?page={{ posts.previous_page_number }}{% if current_filters.type %}&type={{ current_filters.type }}{% endif %}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+            {% endif %}
+            <li class="page-item disabled">
+                <span class="page-link border-0 bg-transparent">{{ posts.number }} of {{ posts.paginator.num_pages }}</span>
+            </li>
+            {% if posts.has_next %}
+                <li class="page-item">
+                    <a class="page-link rounded-pill ms-1" href="?page={{ posts.next_page_number }}{% if current_filters.type %}&type={{ current_filters.type }}{% endif %}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+
+<style>
+.business-post-card {
+    border-left: 4px solid #198754;
+    transition: all 0.2s ease;
+}
+.business-post-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(25, 135, 84, 0.15) !important;
+}
+.business-post-card.featured-post {
+    border-left: 4px solid #ffc107;
+    background: linear-gradient(to right, rgba(255, 193, 7, 0.03) 0%, transparent 100%);
+}
+
+.card-header-bar {
+    background: #f8f9fa;
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+}
+
+.type-badge-hiring { background-color: #d1e7dd; color: #0f5132; }
+.type-badge-partnership { background-color: #cfe2ff; color: #084298; }
+.type-badge-investment { background-color: #f8d7da; color: #842029; }
+.type-badge-service { background-color: #e2e3e5; color: #41464b; }
+
+.filter-scroll {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+.filter-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.page-link {
+    border: none;
+    background: #f8f9fa;
+    color: #198754;
+}
+.page-link:hover {
+    background: #198754;
+    color: white;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleSaveFeed(btn, postId) {
+    fetch(`/feed/business/save/${postId}/`)
+    .then(res => res.json())
+    .then(data => {
+        const icon = btn.querySelector('i');
+        if (data.saved) {
+            icon.classList.remove('bi-bookmark');
+            icon.classList.add('bi-bookmark-fill', 'text-primary');
+        } else {
+            icon.classList.remove('bi-bookmark-fill', 'text-primary');
+            icon.classList.add('bi-bookmark');
+        }
+    });
+}
+</script>
+{% endblock %}

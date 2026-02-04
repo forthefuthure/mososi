@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% block title %}My LinkMates{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <h3 class="mb-3 text-primary">My LinkMates</h3>
+
+  {% if linked_users %}
+    <div class="row g-3">
+      {% for mate in linked_users %}
+        <div class="col-md-6 col-lg-4">
+          <div class="card h-100 shadow-sm border-0 p-2">
+            <div class="card-body d-flex align-items-center justify-content-between">
+              <!-- Profile Picture and Info -->
+              <div class="d-flex align-items-center">
+                {% if mate.profile.profile_picture %}
+                  <img src="{{ mate.profile.profile_picture.url }}" alt="{{ mate.username }}"
+                       class="rounded-circle me-3" style="width:60px; height:60px; object-fit:cover;">
+                {% else %}
+                  <i class="bi bi-person-circle text-secondary fs-1 me-3"></i>
+                {% endif %}
+                <div>
+                  <strong>{{ mate.first_name }} {{ mate.last_name }}</strong><br>
+                  <span class="text-muted small">{{ mate.email }}</span>
+                </div>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="text-end">
+                <a href="{% url 'accounts:profile-view' mate.username %}" class="btn btn-outline-primary btn-sm">
+                  <i class="bi bi-person"></i> Profile
+                </a>
+                <a href="{% url 'connection:unlink' mate.id %}" class="btn btn-outline-danger btn-sm mt-1">
+                  <i class="bi bi-unlink"></i> Unlink
+                </a>
+                <a href="{% url 'connection:chat' mate.username %}" class="btn btn-outline-success btn-sm mt-1">
+                  <i class="bi bi-chat-dots"></i> Message
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="alert alert-warning mt-3">
+      <i class="bi bi-exclamation-circle"></i> You have no LinkMates yet.
+    </div>
+  {% endif %}
+
+  <hr class="my-4">
+
+  <!-- 🧩 Discover More People -->
+  <h4 class="text-primary mb-3"><i class="bi bi-people"></i> Discover More People</h4>
+  <div id="discoverUsers"></div>
+
+  <div id="loadingSpinner" class="text-center my-3" style="display: none;">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p class="text-muted small mt-2">Loading more users...</p>
+  </div>
+
+  <div id="scrollTrigger" class="my-4 text-center text-muted">Scroll to load more...</div>
+</div>
+
+<!-- JS for Infinite Scroll -->
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const discoverDiv = document.getElementById("discoverUsers");
+  const spinner = document.getElementById("loadingSpinner");
+  const scrollTrigger = document.getElementById("scrollTrigger");
+
+  let page = 1;
+  let loading = false;
+  let hasMore = true;
+
+  function fetchUsers() {
+    if (loading || !hasMore) return;
+    loading = true;
+    spinner.style.display = "block";
+
+    fetch(`/connection/search/ajax/?page=${page}`)
+      .then(response => response.json())
+      .then(data => {
+        spinner.style.display = "none";
+        discoverDiv.insertAdjacentHTML("beforeend", data.html);
+        hasMore = data.has_more;
+        if (hasMore) page++;
+        loading = false;
+      })
+      .catch(err => {
+        console.error(err);
+        spinner.style.display = "none";
+        loading = false;
+      });
+  }
+
+  const observer = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting && hasMore && !loading) {
+      fetchUsers();
+    }
+  }, { threshold: 1.0 });
+
+  observer.observe(scrollTrigger);
+  fetchUsers(); // initial load
+});
+</script>
+{% endblock %}
+
+{% block pagestyle %}
+<style>
+.card:hover {
+    transform: translateY(-3px);
+    transition: 0.3s ease;
+}
+img.rounded-circle {
+    border: 2px solid #0d6efd;
+}
+.text-end a {
+    display: block;
+}
+@media (max-width: 768px) {
+    .card-body {
+        flex-direction: column;
+        align-items: flex-start !important;
+    }
+    .text-end {
+        margin-top: 10px;
+        text-align: left !important;
+    }
+}
+</style>
+{% endblock %}

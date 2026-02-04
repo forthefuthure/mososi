@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Sign Up - Mososi{% endblock %}
+
+{% block pagestyle %}
+<style>
+body { padding-top: 0; padding-bottom: 0; background: #fff; }
+.navbar, footer, .bottom-nav { display: none !important; }
+
+.split-container {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* Brand Side (Right on Register for symmetry?) No, keeping Left is standard. */
+.brand-side {
+    flex: 1;
+    background: linear-gradient(135deg, #00b894, #55efc4); /* Greenish/Teal variant for Growth */
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    padding: 40px;
+    position: relative;
+    overflow: hidden;
+}
+
+.brand-side::before {
+    content: '';
+    position: absolute;
+    width: 300%;
+    height: 300%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
+    top: -50%;
+    left: -50%;
+    animation: rotate 25s linear infinite reverse;
+}
+
+@keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+.brand-quote {
+    font-size: 2.5rem;
+    font-weight: 800;
+    margin-bottom: 20px;
+    text-align: center;
+    position: relative;
+    z-index: 1;
+    line-height: 1.2;
+}
+
+/* Form Side */
+.form-side {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    background: #fff;
+}
+
+.register-card {
+    width: 100%;
+    max-width: 450px;
+}
+
+.form-control:focus {
+    border-color: #00b894;
+    box-shadow: 0 0 0 4px rgba(0, 184, 148, 0.1);
+}
+
+/* Gender Button Active State */
+.btn-check:checked + .btn-outline-light {
+    background-color: #00b894 !important;
+    color: white !important;
+    border-color: #00b894 !important;
+}
+
+@media (min-width: 992px) {
+    .brand-side { display: flex; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="split-container">
+    
+    <!-- Brand Visual -->
+    <div class="brand-side">
+        <div class="brand-quote">
+            Join the<br>future of social.
+        </div>
+        <p class="opacity-75 fs-5">Build your network, share your voice.</p>
+    </div>
+
+    <!-- Register Form -->
+    <div class="form-side">
+        <div class="register-card">
+            <div class="text-center mb-4">
+                <h3 class="fw-bold text-dark">Create Account</h3>
+                <p class="text-muted">Start your journey with Mososi today.</p>
+            </div>
+
+            <!-- Error Messages -->
+            {% if field_errors %}
+                <div class="alert alert-danger rounded-4 border-0 shadow-sm mb-4">
+                    <ul class="mb-0 ps-3">
+                    {% for field, error in field_errors.items %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <div class="form-floating">
+                            <input type="text" name="first-name" class="form-control rounded-4 border-0 bg-light" id="firstName" placeholder="First" value="{{ data.first_name }}">
+                            <label for="firstName">First Name</label>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="form-floating">
+                            <input type="text" name="last-name" class="form-control rounded-4 border-0 bg-light" id="lastName" placeholder="Last" value="{{ data.last_name }}">
+                            <label for="lastName">Last Name</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-floating mb-3">
+                    <input type="text" name="username" class="form-control rounded-4 border-0 bg-light" id="username" placeholder="Username" value="{{ data.username }}">
+                    <label for="username">Username</label>
+                </div>
+
+                <div class="form-floating mb-3">
+                    <input type="email" name="email" class="form-control rounded-4 border-0 bg-light" id="email" placeholder="Email" value="{{ data.email }}">
+                    <label for="email">Email Address</label>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <div class="form-floating">
+                            <input type="password" name="password" class="form-control rounded-4 border-0 bg-light" id="password" placeholder="Pass">
+                            <label for="password">Password</label>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="form-floating">
+                            <input type="password" name="confirmpassword" class="form-control rounded-4 border-0 bg-light" id="confirm" placeholder="Confirm">
+                            <label for="confirm">Confirm</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label small fw-bold text-muted ms-1">GENDER</label>
+                    <div class="d-flex gap-2">
+                        <input type="radio" class="btn-check" name="gender" id="male" value="M" autocomplete="off">
+                        <label class="btn btn-outline-light text-dark border-0 bg-light flex-grow-1 rounded-pill" for="male">Male</label>
+
+                        <input type="radio" class="btn-check" name="gender" id="female" value="F" autocomplete="off">
+                        <label class="btn btn-outline-light text-dark border-0 bg-light flex-grow-1 rounded-pill" for="female">Female</label>
+
+                        <input type="radio" class="btn-check" name="gender" id="other" value="none" autocomplete="off" checked>
+                        <label class="btn btn-outline-light text-dark border-0 bg-light flex-grow-1 rounded-pill" for="other">Other</label>
+                    </div>
+                </div>
+
+                <div class="d-grid mb-4">
+                    <button type="submit" class="btn btn-dark btn-lg rounded-pill fw-bold py-3" style="background: #00b894; border:none;">Get Started</button>
+                </div>
+
+                <div class="text-center">
+                    <span class="text-muted small">Already have an account?</span>
+                    <a href="{% url 'accounts:login-view' %}" class="text-decoration-none fw-bold text-dark ms-1">Log in</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

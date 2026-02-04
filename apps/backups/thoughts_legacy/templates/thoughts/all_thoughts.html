@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Thoughts - {{ post.title }}{% endblock %}
+{% load static %}
+{% block pagestyle %}
+<style>
+.container {
+    max-width: 800px;  /* Centered, not full width */
+    padding: 20px;
+}
+
+.thought-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+    padding: 15px;
+    margin-bottom: 15px;
+    border-radius: 12px;
+    background-color: #f8f9fa;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.thought-content {
+    flex-grow: 1;
+    word-break: break-word;
+}
+
+.profile-pic {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    object-fit: cover;
+    cursor: pointer;
+    border: 2px solid #0d6efd;
+    flex-shrink: 0;
+}
+
+.delete-btn {
+    margin-left: 10px;
+    align-self: start;
+}
+
+.input-group {
+    gap: 5px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-3">Thoughts on: "{{ post.title }}"</h2>
+    <p class="text-muted mb-4">by {{ post.user.get_full_name }}</p>
+
+    <!-- Add new Thought -->
+    <form action="{% url 'thoughts:add-thought' post.id %}" method="post" class="mb-4">
+        {% csrf_token %}
+        <div class="input-group">
+            <input type="text" name="thought-content" class="form-control" placeholder="Share your thought..." required>
+            <button class="btn btn-primary" type="submit">Post</button>
+        </div>
+    </form>
+
+    <!-- List of thoughts -->
+    {% for thought in page_obj %}
+    <div class="card thought-card">
+        <!-- Profile Picture -->
+        <a href="{% url 'connection:chat' thought.user.username %}">
+            {% if thought.user.profile.profile_picture %}
+                <img src="{{ thought.user.profile.profile_picture.url }}" alt="{{ thought.user.get_full_name }}" class="profile-pic">
+            {% else %}
+                <img src="{% static 'images/default_avatar.jpg' %}" alt="{{ thought.user.get_full_name }}" class="profile-pic">
+            {% endif %}
+        </a>
+
+        <!-- Thought Content -->
+        <div class="thought-content">
+            <strong>{{ thought.user.get_full_name }}</strong>
+            <span class="text-muted"> • {{ thought.created_at|timesince }} ago</span>
+            <p>{{ thought.content }}</p>
+        </div>
+
+        <!-- Delete Button -->
+        {% if thought.user == request.user or post.user == request.user %}
+        <div class="delete-btn">
+            <a href="{% url 'thoughts:delete-thought' thought.id %}" class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-trash-fill"></i>
+            </a>
+        </div>
+        {% endif %}
+    </div>
+    {% empty %}
+    <p class="text-muted">No thoughts yet. Be the first to share!</p>
+    {% endfor %}
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <nav aria-label="Thought pagination">
+        <ul class="pagination justify-content-center mt-3">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+            </li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">Previous</span></li>
+            {% endif %}
+
+            <li class="page-item disabled">
+                <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            </li>
+
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a>
+            </li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">Next</span></li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

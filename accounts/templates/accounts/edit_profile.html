@@ -1,0 +1,411 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Edit Profile{% endblock %}
+
+{% block pagestyle %}
+<style>
+/* Edit Profile Container */
+.edit-profile-container {
+    max-width: 700px;
+    margin: 0 auto;
+    padding-bottom: 120px; /* Extra space for floating button */
+}
+
+/* Photo Section */
+.photo-edit-card {
+    background: #fff;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.edit-cover-wrapper {
+    position: relative;
+    height: 180px;
+    background: #f1f2f6;
+    cursor: pointer;
+}
+
+.edit-cover-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.9;
+    transition: opacity 0.2s;
+}
+
+.edit-cover-wrapper:hover .edit-cover-img {
+    opacity: 0.7;
+}
+
+.edit-cover-overlay {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #fff;
+    background: rgba(0,0,0,0.4);
+    padding: 8px 16px;
+    border-radius: 30px;
+    font-size: 0.9rem;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.edit-cover-wrapper:hover .edit-cover-overlay {
+    opacity: 1;
+}
+
+.edit-avatar-wrapper {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    margin: -60px auto 10px;
+    cursor: pointer;
+}
+
+.edit-avatar-img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 4px solid #fff;
+    object-fit: cover;
+    background: #fff;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+.edit-avatar-badge {
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+    background: var(--primary-color);
+    color: white;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #fff;
+}
+
+/* Accordion Customization */
+.accordion-item {
+    border: none;
+    background: transparent;
+    margin-bottom: 10px;
+}
+
+.accordion-button {
+    background: #fff;
+    border-radius: 20px !important; /* Force rounded corners */
+    box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    font-weight: 700;
+    color: var(--text-primary);
+    padding: 20px;
+}
+
+.accordion-button:not(.collapsed) {
+    background: #fff;
+    color: var(--primary-color);
+    box-shadow: 0 4px 12px rgba(108, 92, 231, 0.1);
+}
+
+.accordion-button:focus {
+    box-shadow: none;
+    border-color: rgba(0,0,0,0.1);
+}
+
+.accordion-body {
+    background: #fff;
+    border-radius: 0 0 20px 20px;
+    margin-top: -10px; /* Overlap nicely */
+    padding-top: 20px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.03);
+}
+
+/* Sticky Save Button - Positioned ABOVE bottom nav */
+.sticky-footer {
+    position: fixed;
+    bottom: 80px; /* Above nav bar (60px) + padding (20px) */
+    left: 0;
+    width: 100%;
+    z-index: 2001; /* Above nav bar (2000) */
+    pointer-events: none; /* Let clicks pass through area */
+    display: flex;
+    justify-content: center;
+}
+
+.sticky-footer button {
+    pointer-events: auto; /* Re-enable button clicks */
+    width: 90%;
+    max-width: 400px;
+    box-shadow: 0 4px 20px rgba(108, 92, 231, 0.4);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="edit-profile-container">
+    <form id="profileForm" method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <!-- Header & Strength -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold mb-0">Edit Profile</h4>
+            <div class="text-end">
+                <small class="text-muted fw-bold d-block mb-1">Profile Strength</small>
+                <div class="progress" style="height: 6px; width: 100px;">
+                  <div class="progress-bar bg-success rounded-pill" role="progressbar" style="width: 75%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 📸 Photo Section -->
+        <div class="photo-edit-card">
+            <div class="edit-cover-wrapper" onclick="document.getElementById('coverPhotoInput').click()">
+                <img id="coverPreview" src="{% if profile.cover_photo %}{{ profile.cover_photo.url }}{% else %}{% static 'images/default_cover.jpg' %}{% endif %}" class="edit-cover-img">
+                <div class="edit-cover-overlay"><i class="bi bi-camera"></i> Change Cover</div>
+                <input type="file" id="coverPhotoInput" name="cover_photo" accept="image/*" hidden>
+            </div>
+            
+            <div class="edit-avatar-wrapper" onclick="document.getElementById('profilePictureInput').click()">
+                <img id="profilePreview" src="{% if profile.profile_picture %}{{ profile.profile_picture.url }}{% else %}{% static 'images/default_profile.png' %}{% endif %}" class="edit-avatar-img">
+                <div class="edit-avatar-badge"><i class="bi bi-pencil-fill" style="font-size: 0.8rem;"></i></div>
+                <input type="file" id="profilePictureInput" name="profile_picture" accept="image/*" hidden>
+            </div>
+            <p class="text-muted small mb-3">Tap images to edit</p>
+        </div>
+
+        <!-- Accordion Form -->
+        <div class="accordion" id="editProfileAccordion">
+            
+            <!-- 🆔 Basic Info (Open by default) -->
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#basicInfo" aria-expanded="true">
+                        <i class="bi bi-person-lines-fill me-2 fs-5 text-primary"></i> Identity
+                    </button>
+                </h2>
+                <div id="basicInfo" class="accordion-collapse collapse show" data-bs-parent="#editProfileAccordion">
+                    <div class="accordion-body pb-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="firstName" name="first_name" value="{{ user.first_name }}" placeholder="First Name" required>
+                                    <label for="firstName">First Name</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="lastName" name="last_name" value="{{ user.last_name }}" placeholder="Last Name" required>
+                                    <label for="lastName">Last Name</label>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-floating">
+                                    <textarea class="form-control" placeholder="Bio" id="bioInput" name="bios" style="height: 100px">{{ profile.bios|default:'' }}</textarea>
+                                    <label for="bioInput">Bio</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 📍 Details -->
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#detailsInfo">
+                        <i class="bi bi-info-circle-fill me-2 fs-5 text-info"></i> Details
+                    </button>
+                </h2>
+                <div id="detailsInfo" class="accordion-collapse collapse" data-bs-parent="#editProfileAccordion">
+                    <div class="accordion-body pb-4">
+                        
+                        <div class="mb-3">
+                            <label class="form-label text-muted small fw-bold">LOCATION</label>
+                            <div class="input-group">
+                                <input type="text" id="locationInput" name="location" value="{{ profile.location|default:'' }}" class="form-control" placeholder="City, Country">
+                                <button type="button" id="detectLocationBtn" class="btn btn-outline-primary"><i class="bi bi-geo-alt-fill"></i> Detect</button>
+                            </div>
+                            <input type="hidden" name="continent" id="continentInput">
+                            <input type="hidden" name="country" id="countryInput">
+                            <input type="hidden" name="state" id="stateInput">
+                            <input type="hidden" name="city" id="cityInput">
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="occupation" name="occupation" value="{{ profile.occupation|default:'' }}" placeholder="Occupation">
+                                    <label for="occupation">Occupation</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <select class="form-select" id="gender" name="gender">
+                                        <option value="M" {% if profile.gender == "M" %}selected{% endif %}>Male</option>
+                                        <option value="F" {% if profile.gender == "F" %}selected{% endif %}>Female</option>
+                                        <option value="none" {% if profile.gender == "none" %}selected{% endif %}>Prefer not to say</option>
+                                    </select>
+                                    <label for="gender">Gender</label>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                 <label class="form-label text-muted small fw-bold">PHONE</label>
+                                 <div class="input-group">
+                                    <select id="countryCode" class="form-select" style="max-width: 120px;">
+                                       {% include 'partials/country_codes.html' %}
+                                    </select>
+                                    <input type="tel" id="phoneNumber" class="form-control" placeholder="Phone Number">
+                                 </div>
+                                 <input type="hidden" name="phone" id="combinedPhone">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label text-muted small fw-bold">WEBSITE</label>
+                                <div class="input-group mb-2">
+                                    <span class="input-group-text"><i class="bi bi-link-45deg"></i></span>
+                                    <input type="url" name="website" class="form-control" placeholder="https://example.com" value="{{ profile.website }}">
+                                </div>
+                                <input type="text" name="website_name" class="form-control" placeholder="Label (e.g. Portfolio)" value="{{ profile.website_name }}">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 🔗 Socials -->
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#socialInfo">
+                        <i class="bi bi-share-fill me-2 fs-5 text-secondary"></i> Social Links
+                    </button>
+                </h2>
+                <div id="socialInfo" class="accordion-collapse collapse" data-bs-parent="#editProfileAccordion">
+                    <div class="accordion-body pb-4">
+                        <div class="input-group mb-3">
+                            <span class="input-group-text text-primary"><i class="bi bi-facebook"></i></span>
+                            <input type="url" name="facebook" class="form-control" placeholder="Facebook URL" value="{{ profile.facebook|default:'' }}">
+                        </div>
+                        <div class="input-group mb-3">
+                            <span class="input-group-text text-danger"><i class="bi bi-instagram"></i></span>
+                            <input type="url" name="instagram" class="form-control" placeholder="Instagram URL" value="{{ profile.instagram|default:'' }}">
+                        </div>
+                        <div class="input-group mb-3">
+                            <span class="input-group-text text-dark"><i class="bi bi-twitter-x"></i></span>
+                            <input type="url" name="twitter" class="form-control" placeholder="Twitter/X URL" value="{{ profile.twitter|default:'' }}">
+                        </div>
+                         <div class="input-group mb-3">
+                            <span class="input-group-text text-primary"><i class="bi bi-linkedin"></i></span>
+                            <input type="url" name="linkedin" class="form-control" placeholder="LinkedIn URL" value="{{ profile.linkedin|default:'' }}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Sticky Footer -->
+        <div class="sticky-footer">
+            <button type="submit" class="btn btn-primary py-3 rounded-pill fw-bold fs-5">
+                Save Changes
+            </button>
+        </div>
+
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const profileInput = document.getElementById("profilePictureInput"),
+        profilePreview = document.getElementById("profilePreview"),
+        coverInput = document.getElementById("coverPhotoInput"),
+        coverPreview = document.getElementById("coverPreview"),
+        form = document.getElementById("profileForm"),
+        codeSelect = document.getElementById("countryCode"),
+        numberInput = document.getElementById("phoneNumber"),
+        combinedPhone = document.getElementById("combinedPhone");
+
+  // Image Previews
+  profileInput.addEventListener("change", e => {
+    if (e.target.files[0]) profilePreview.src = URL.createObjectURL(e.target.files[0]);
+  });
+  coverInput.addEventListener("change", e => {
+    if (e.target.files[0]) coverPreview.src = URL.createObjectURL(e.target.files[0]);
+  });
+
+  // Location Detection
+  document.getElementById("detectLocationBtn").addEventListener("click", function () {
+      const btn = this;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Detecting...';
+
+      if (!navigator.geolocation) {
+          alert("Geolocation not supported.");
+          resetBtn(); return;
+      }
+
+      navigator.geolocation.getCurrentPosition(async pos => {
+          try {
+              const { latitude, longitude } = pos.coords;
+              const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`);
+              const data = await res.json();
+              const addr = data.address || {};
+
+              const city = addr.city || addr.town || addr.village || "";
+              const district = addr.county || addr.suburb || addr.state || "";
+              const country = addr.country || "";
+              
+              // Simple full string for display
+              const fullLocation = [city, country].filter(Boolean).join(", ");
+
+              document.getElementById("locationInput").value = fullLocation;
+              // Hidden fields
+              document.getElementById("countryInput").value = country;
+              document.getElementById("cityInput").value = city;
+              document.getElementById("stateInput").value = district;
+
+          } catch (err) {
+              console.error(err);
+              alert("Could not detect location.");
+          } finally { resetBtn(); }
+      }, () => { alert("Permission denied."); resetBtn(); });
+
+      function resetBtn() {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-geo-alt-fill"></i> Detect';
+      }
+  });
+
+  // Phone Handling
+  function formatPhone(num) { return num.replace(/\D/g,"").replace(/\B(?=(\d{3})+(?!\d))/g," "); }
+  
+  // Initialize Phone
+  let savedPhone = `{{ profile.phone|default:'' }}`.trim().replace(/^0+/,"").replace(/\s/g, "");
+  if (savedPhone) {
+      let foundCode = false;
+      for (let opt of codeSelect.options) {
+          if (savedPhone.startsWith(opt.value.replace('+',''))) {
+              codeSelect.value = opt.value;
+              numberInput.value = formatPhone(savedPhone.substring(opt.value.length - 1));
+              foundCode = true;
+              break;
+          }
+      }
+      if (!foundCode) numberInput.value = formatPhone(savedPhone);
+  }
+
+  // Update on Submit
+  form.addEventListener("submit", () => {
+      combinedPhone.value = codeSelect.value + numberInput.value.replace(/\D/g, "");
+  });
+});
+</script>
+{% endblock %}

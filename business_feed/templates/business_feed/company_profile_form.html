@@ -1,0 +1,214 @@
+{% extends 'base.html' %}
+{% block title %}Company Profile - Mososi Business{% endblock %}
+
+{% block content %}
+<div class="container py-3" style="max-width: 600px;">
+    <!-- Header -->
+    <div class="mb-4 d-flex align-items-center justify-content-between">
+        <a href="{% url 'business_feed:feed' %}" class="btn btn-light rounded-pill btn-sm fw-bold text-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
+        <h4 class="fw-bold mb-0"><i class="bi bi-building me-2 text-success"></i>Company Profile</h4>
+        <div style="width: 60px;"></div>
+    </div>
+
+    <!-- Company Header Preview -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
+        <div class="bg-gradient-business p-4 text-white">
+            <div class="d-flex align-items-center">
+                <div class="position-relative me-4">
+                    {% if company.company_logo %}
+                        <img src="{{ company.company_logo.url }}" id="logoPreview" 
+                             class="rounded-4 bg-white p-1" style="width:80px; height:80px; object-fit:cover;">
+                    {% else %}
+                        <div id="logoPreview" class="bg-white bg-opacity-25 rounded-4 d-flex align-items-center justify-content-center" 
+                             style="width:80px; height:80px;">
+                            <i class="bi bi-building text-white fs-2"></i>
+                        </div>
+                    {% endif %}
+                    <label class="position-absolute bottom-0 end-0 bg-white rounded-circle p-1 shadow-sm cursor-pointer" 
+                           style="width:28px; height:28px; display:flex; align-items:center; justify-content:center;">
+                        <i class="bi bi-camera text-success small"></i>
+                        <input type="file" id="logoInput" name="company_logo" form="companyForm" accept="image/*" hidden>
+                    </label>
+                </div>
+                <div>
+                    <h4 class="fw-bold mb-1" id="namePreview">{{ company.company_name|default:"Your Company" }}</h4>
+                    {% if company.verified %}
+                        <span class="badge bg-white text-success rounded-pill px-2 py-1 small">
+                            <i class="bi bi-patch-check-fill me-1"></i>Verified
+                        </span>
+                    {% endif %}
+                    <p class="mb-0 opacity-75 small mt-1" id="industryPreview">{{ company.industry|default:"Industry" }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form Card -->
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+            <form method="POST" enctype="multipart/form-data" id="companyForm">
+                {% csrf_token %}
+                
+                <!-- Basic Info -->
+                <div class="mb-4">
+                    <h6 class="fw-bold text-muted mb-3"><i class="bi bi-info-circle me-2"></i>Basic Information</h6>
+                    
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">COMPANY NAME *</label>
+                        <input type="text" name="company_name" class="form-control rounded-pill" 
+                               value="{{ company.company_name }}" required
+                               placeholder="e.g., Acme Corporation"
+                               oninput="document.getElementById('namePreview').textContent = this.value || 'Your Company'">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">DESCRIPTION</label>
+                        <textarea name="description" class="form-control rounded-4" rows="4" 
+                                  placeholder="Tell people about your company, mission, and what you do...">{{ company.description }}</textarea>
+                    </div>
+                    
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">INDUSTRY</label>
+                            <input type="text" name="industry" class="form-control rounded-pill" 
+                                   value="{{ company.industry }}"
+                                   placeholder="e.g., Technology, Healthcare"
+                                   oninput="document.getElementById('industryPreview').textContent = this.value || 'Industry'">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">COMPANY SIZE</label>
+                            <select name="company_size" class="form-select rounded-pill">
+                                <option value="">Select size</option>
+                                <option value="1-10" {% if company.company_size == '1-10' %}selected{% endif %}>1-10 employees</option>
+                                <option value="11-50" {% if company.company_size == '11-50' %}selected{% endif %}>11-50 employees</option>
+                                <option value="51-200" {% if company.company_size == '51-200' %}selected{% endif %}>51-200 employees</option>
+                                <option value="201-500" {% if company.company_size == '201-500' %}selected{% endif %}>201-500 employees</option>
+                                <option value="501-1000" {% if company.company_size == '501-1000' %}selected{% endif %}>501-1000 employees</option>
+                                <option value="1000+" {% if company.company_size == '1000+' %}selected{% endif %}>1000+ employees</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contact Info -->
+                <div class="mb-4">
+                    <h6 class="fw-bold text-muted mb-3"><i class="bi bi-globe me-2"></i>Contact & Location</h6>
+                    
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">WEBSITE</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0 rounded-start-pill">
+                                <i class="bi bi-link-45deg text-muted"></i>
+                            </span>
+                            <input type="url" name="website" class="form-control border-0 bg-light rounded-end-pill" 
+                                   value="{{ company.website }}"
+                                   placeholder="https://yourcompany.com">
+                        </div>
+                    </div>
+                    
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">LOCATION</label>
+                            <input type="text" name="location" class="form-control rounded-pill" 
+                                   value="{{ company.location }}"
+                                   placeholder="City, State">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">COUNTRY</label>
+                            <input type="text" name="country" class="form-control rounded-pill" 
+                                   value="{{ company.country }}"
+                                   placeholder="Country">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats -->
+                {% if company.id %}
+                <div class="bg-light rounded-4 p-4 mb-4">
+                    <h6 class="fw-bold text-muted mb-3"><i class="bi bi-graph-up me-2"></i>Company Stats</h6>
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <h4 class="fw-bold text-primary mb-0">{{ company.posts.count }}</h4>
+                            <small class="text-muted">Opportunities</small>
+                        </div>
+                        <div class="col-4">
+                            <h4 class="fw-bold text-success mb-0">{{ company.followers.count }}</h4>
+                            <small class="text-muted">Followers</small>
+                        </div>
+                        <div class="col-4">
+                            <h4 class="fw-bold text-info mb-0">
+                                {% with total=0 %}
+                                    {% for post in company.posts.all %}
+                                        {{ post.applications_count|add:total }}
+                                    {% endfor %}
+                                {% endwith %}
+                            </h4>
+                            <small class="text-muted">Applications</small>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Actions -->
+                <div class="d-flex gap-2 justify-content-end">
+                    <a href="{% url 'business_feed:feed' %}" class="btn btn-light rounded-pill fw-bold px-4">Cancel</a>
+                    <button type="submit" class="btn btn-success rounded-pill fw-bold px-4">
+                        <i class="bi bi-check-circle me-2"></i>Save Profile
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tips Card -->
+    <div class="card border-0 shadow-sm rounded-4 mt-4 bg-light">
+        <div class="card-body p-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-lightbulb me-2 text-warning"></i>Tips for a Great Company Profile</h6>
+            <ul class="mb-0 small text-muted ps-3">
+                <li class="mb-2">Upload a professional company logo to build trust</li>
+                <li class="mb-2">Write a compelling description that highlights your mission</li>
+                <li class="mb-2">Include your website so candidates can learn more</li>
+                <li>Keep your location updated to attract local talent</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<style>
+.bg-gradient-business {
+    background: linear-gradient(135deg, #198754 0%, #20c997 100%);
+}
+.cursor-pointer {
+    cursor: pointer;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Logo preview
+document.getElementById('logoInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const preview = document.getElementById('logoPreview');
+            if (preview.tagName === 'IMG') {
+                preview.src = e.target.result;
+            } else {
+                // Replace div with img
+                const img = document.createElement('img');
+                img.id = 'logoPreview';
+                img.src = e.target.result;
+                img.className = 'rounded-4 bg-white p-1';
+                img.style.cssText = 'width:80px; height:80px; object-fit:cover;';
+                preview.parentNode.replaceChild(img, preview);
+            }
+        }
+        reader.readAsDataURL(file);
+    }
+});
+</script>
+{% endblock %}

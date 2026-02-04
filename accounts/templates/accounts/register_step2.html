@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Create Account – Step 2{% endblock %}
+
+{% block pagestyle %}
+@import url("{% static 'accounts/css/auth.css' %}");
+body { padding-top: 0 !important; padding-bottom: 0 !important; }
+{% endblock %}
+
+{% block content %}
+<body class="auth-page">
+<div class="auth-container">
+  <div class="auth-card">
+    <!-- Header -->
+    <div class="auth-header">
+      <div class="auth-logo">
+        <i class="bi bi-shield-lock"></i>
+      </div>
+      <div class="auth-brand-name">Mososi</div>
+      <h1 class="auth-title">Account Details</h1>
+      <p class="auth-subtitle">Step 2 · Username & password</p>
+    </div>
+
+    <!-- Step Indicator -->
+    <div class="auth-step-indicator">
+      <div class="auth-step-dot active"></div>
+      <div class="auth-step-dot active"></div>
+      <span class="auth-step-label">Identity · Account</span>
+    </div>
+
+    <!-- Form -->
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      <!-- Username -->
+      <div class="auth-form-group">
+        <label for="{{ form.username.id_for_label }}" class="auth-form-label">Username</label>
+        {{ form.username }}
+        <div class="username-status"></div>
+        {% if form.username.errors %}
+          <span class="auth-error">{{ form.username.errors.0 }}</span>
+        {% endif %}
+        <span class="auth-help-text">3–30 characters. Letters, numbers, dot, dash, underscore. No spaces.</span>
+      </div>
+
+      <!-- Email -->
+      <div class="auth-form-group">
+        <label for="{{ form.email.id_for_label }}" class="auth-form-label">Email Address</label>
+        {{ form.email }}
+        {% if form.email.errors %}
+          <span class="auth-error">{{ form.email.errors.0 }}</span>
+        {% endif %}
+      </div>
+
+      <!-- Password -->
+      <div class="auth-form-group">
+        <label for="{{ form.password1.id_for_label }}" class="auth-form-label">Password</label>
+        <div class="auth-password-wrapper">
+          {{ form.password1 }}
+          <button type="button" 
+                  class="auth-password-toggle"
+                  data-toggle-password="{{ form.password1.id_for_label }}">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+        {% if form.password1.errors %}
+          <span class="auth-error">{{ form.password1.errors.0 }}</span>
+        {% endif %}
+      </div>
+
+      <!-- Confirm Password -->
+      <div class="auth-form-group">
+        <label for="{{ form.password2.id_for_label }}" class="auth-form-label">Confirm Password</label>
+        <div class="auth-password-wrapper">
+          {{ form.password2 }}
+          <button type="button" 
+                  class="auth-password-toggle"
+                  data-toggle-password="{{ form.password2.id_for_label }}">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+        {% if form.password2.errors %}
+          <span class="auth-error">{{ form.password2.errors.0 }}</span>
+        {% endif %}
+      </div>
+
+      <!-- Non-field errors -->
+      {% if form.non_field_errors %}
+        <div class="auth-error-list">
+          <ul>
+            {% for error in form.non_field_errors %}
+              <li>{{ error }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
+      <!-- Terms -->
+      <div class="auth-help-text" style="margin-bottom: 20px;">
+        By creating an account, you agree to our 
+        <a href="{% url 'accounts:terms-of-service' %}" target="_blank" class="auth-link">Terms</a> and 
+        <a href="{% url 'accounts:privacy-policy' %}" target="_blank" class="auth-link">Privacy Policy</a>.
+      </div>
+
+      <!-- Submit Button -->
+      <button type="submit" class="auth-btn auth-btn-primary">
+        Create Account
+        <i class="bi bi-check-circle"></i>
+      </button>
+
+      <!-- Sign In Link -->
+      <div class="auth-link-container">
+        <span class="auth-link-text">Already have an account?</span>
+        <a href="{% url 'accounts:login-view' %}" class="auth-link">Sign in</a>
+      </div>
+    </form>
+  </div>
+</div>
+</body>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'accounts/js/auth.js' %}"></script>
+{% endblock %}
+

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Edit Post - MySocial{% endblock %}
+
+{% block pagestyle %}
+<style>
+    .edit-post-card {
+        margin-top: 30px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    <div class="card edit-post-card">
+        <div class="card-body">
+            <h3 class="card-title mb-3">Edit Post</h3>
+
+            <form action="{% url 'posts:edit-post-view-save' post_to_be_edited.id %}" method="post">
+                {% csrf_token %}
+                
+                <!-- Post Title -->
+                <div class="mb-3">
+                    <label for="post-title" class="form-label">Title</label>
+                    <input type="text" name="post-edited-title" id="post-title" class="form-control" 
+                           value="{{ post_to_be_edited.title }}" required>
+                </div>
+
+                <!-- Post Content -->
+                <div class="mb-3">
+                    <label for="post-content" class="form-label">Content</label>
+                    <textarea name="post-edited-content" id="post-content" class="form-control" rows="5" required>{{ post_to_be_edited.content }}</textarea>
+                </div>
+
+                <!-- Buttons -->
+                <button type="submit" class="btn btn-success">Save Changes</button>
+                <a href="{% url 'posts:post-display-view' post_to_be_edited.id %}" class="btn btn-secondary ms-2">Cancel</a>
+            </form>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

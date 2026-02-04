@@ -1,0 +1,56 @@
+{% for u in users %}
+  {% if not u.is_superuser %}
+  <div class="card h-100 border-0 shadow-sm user-card mb-3">
+    <div class="card-body d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center">
+        {% if u.profile.profile_picture %}
+          <img src="{{ u.profile.profile_picture.url }}" alt="{{ u.username }}" class="rounded-circle me-3 user-pic">
+        {% else %}
+          <i class="bi bi-person-circle text-secondary fs-1 me-3"></i>
+        {% endif %}
+        <div>
+          <strong>{{ u.username }}</strong><br>
+          <small class="text-muted">{{ u.email|default:"No email" }}</small><br>
+          <!-- 🔗 Direct Profile Link -->
+          <a href="{% url 'accounts:profile-view' username=u.username %}" class="view-profile-btn">
+            <i class="bi bi-person-lines-fill"></i> View Profile
+          </a>
+        </div>
+      </div>
+
+      <div class="text-end action-btns">
+        {% if u == request.user %}
+          <span class="badge bg-secondary">You</span>
+        {% else %}
+          {% if u.link_status == None %}
+            <a href="{% url 'connection:send_link' u.id %}" class="btn btn-outline-success btn-sm">
+              <i class="bi bi-person-plus"></i>
+            </a>
+          {% elif u.link_status == 'pending' %}
+            {% if u.link_is_sender %}
+              <a href="{% url 'connection:cancel_link' u.id %}" class="btn btn-outline-warning btn-sm">
+                <i class="bi bi-x-circle"></i>
+              </a>
+            {% else %}
+              <a href="{% url 'connection:accept_link' u.id %}" class="btn btn-outline-success btn-sm">
+                <i class="bi bi-check-circle"></i>
+              </a>
+            {% endif %}
+          {% elif u.link_status == 'accepted' %}
+            <a href="{% url 'connection:chat' u.username %}" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-chat-dots"></i>
+            </a>
+            <a href="{% url 'connection:unlink' u.id %}" class="btn btn-outline-danger btn-sm mt-1">
+              <i class="bi bi-unlink"></i>
+            </a>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+{% empty %}
+  <div class="alert alert-warning text-center mt-3">
+    <i class="bi bi-exclamation-circle"></i> No users found.
+  </div>
+{% endfor %}

@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Messages{% endblock %}
+
+{% block pagestyle %}
+<style>
+/* Messages Container */
+.messages-container {
+    max-width: 700px;
+    margin: 0 auto;
+    padding-bottom: 80px;
+}
+
+/* Message Item */
+.message-item {
+    display: flex;
+    align-items: center;
+    padding: 16px;
+    background: #fff;
+    border-bottom: 1px solid rgba(0,0,0,0.03);
+    transition: background 0.2s;
+    text-decoration: none !important;
+    position: relative;
+    cursor: pointer;
+}
+
+.message-item:hover {
+    background: #f8f9fa;
+}
+
+.message-item:first-child {
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+}
+
+.message-item:last-child {
+    border-bottom: none;
+    border-bottom-left-radius: 16px;
+    border-bottom-right-radius: 16px;
+}
+
+/* Avatar */
+.msg-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin-right: 16px;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+/* Content */
+.msg-content {
+    flex-grow: 1;
+    min-width: 0; /* Text truncation fix */
+}
+
+.msg-name {
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.msg-preview {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+}
+
+.msg-preview.unread {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+/* Meta (Time + Badge) */
+.msg-meta {
+    text-align: right;
+    margin-left: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.msg-time {
+    font-size: 0.75rem;
+    color: #999;
+}
+
+.msg-badge {
+    background: var(--accent-color);
+    color: white;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 12px;
+    min-width: 20px;
+    text-align: center;
+}
+
+/* Actions */
+.msg-actions {
+    margin-left: 10px;
+    opacity: 0; /* Hidden by default on desktop */
+    transition: opacity 0.2s;
+}
+
+.message-item:hover .msg-actions {
+    opacity: 1;
+}
+
+/* Mobile: always show actions or use swipe (simplified to always show delete icon for now) */
+@media (max-width: 768px) {
+    .msg-actions { opacity: 1; }
+}
+
+.btn-delete {
+    color: #ff6b6b;
+    background: rgba(255, 107, 107, 0.1);
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+.btn-delete:hover {
+    background: #ff6b6b;
+    color: white;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="messages-container">
+    <div class="d-flex justify-content-between align-items-center mb-3 px-2">
+        <h4 class="fw-bold">Messages</h4>
+        <button class="btn btn-light rounded-circle" onclick="window.location.reload()"><i class="bi bi-arrow-clockwise"></i></button>
+    </div>
+
+    <div class="card border-0 shadow-sm" style="border-radius: 16px;" id="messagesList">
+        {% for chat in chat_users %}
+        <div class="message-item" id="chat-row-{{ chat.user.username }}" onclick="window.location.href='{% url 'connection:chat' chat.user.username %}'">
+            <!-- Avatar -->
+            {% if chat.user.profile.profile_picture %}
+                <img src="{{ chat.user.profile.profile_picture.url }}" class="msg-avatar" alt="{{ chat.user.username }}">
+            {% else %}
+                <img src="{% static 'images/default-avatar.png' %}" class="msg-avatar" alt="{{ chat.user.username }}">
+            {% endif %}
+
+            <!-- Content -->
+            <div class="msg-content">
+                <div class="msg-name">
+                    {{ chat.user.get_full_name|default:chat.user.username }}
+                </div>
+                <p class="msg-preview {% if chat.unread_count > 0 %}unread{% endif %}">
+                    {% if chat.user == chat.last_message.sender %}
+                        {{ chat.last_message.content }}
+                    {% else %}
+                        <span class="text-muted">You: {{ chat.last_message.content }}</span>
+                    {% endif %}
+                </p>
+            </div>
+
+            <!-- Meta -->
+            <div class="msg-meta">
+                <span class="msg-time">{{ chat.last_message.created_at|date:"h:i A" }}</span>
+                {% if chat.unread_count > 0 %}
+                    <span class="msg-badge">{{ chat.unread_count }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Actions -->
+            <div class="msg-actions" onclick="event.stopPropagation();">
+                <a href="{% url 'connection:delete_chat' chat.user.id %}" class="btn-delete" onclick="return confirm('Delete this conversation?');">
+                    <i class="bi bi-trash"></i>
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <div class="text-center py-5">
+            <i class="bi bi-chat-square-dots fs-1 text-muted mb-3"></i>
+            <p class="text-muted">No messages yet.</p>
+            <a href="{% url 'connection:search_users' %}" class="btn btn-primary rounded-pill">Start a Chat</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Create Account – Step 1{% endblock %}
+
+{% block pagestyle %}
+@import url("{% static 'accounts/css/auth.css' %}");
+body { padding-top: 0 !important; padding-bottom: 0 !important; }
+{% endblock %}
+
+{% block content %}
+<body class="auth-page">
+<div class="auth-container">
+  <div class="auth-card">
+    <!-- Header -->
+    <div class="auth-header">
+      <div class="auth-logo">
+        <i class="bi bi-broadcast-pin"></i>
+      </div>
+      <div class="auth-brand-name">Mososi</div>
+      <h1 class="auth-title">Create Account</h1>
+      <p class="auth-subtitle">Step 1 · Tell us who you are</p>
+    </div>
+
+    <!-- Step Indicator -->
+    <div class="auth-step-indicator">
+      <div class="auth-step-dot active"></div>
+      <div class="auth-step-dot"></div>
+      <span class="auth-step-label">Identity · Account</span>
+    </div>
+
+    <!-- Form -->
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      <!-- First Name -->
+      <div class="auth-form-group">
+        <label for="{{ form.first_name.id_for_label }}" class="auth-form-label">First Name</label>
+        {{ form.first_name }}
+        {% if form.first_name.errors %}
+          <span class="auth-error">{{ form.first_name.errors.0 }}</span>
+        {% endif %}
+      </div>
+
+      <!-- Last Name -->
+      <div class="auth-form-group">
+        <label for="{{ form.last_name.id_for_label }}" class="auth-form-label">Last Name</label>
+        {{ form.last_name }}
+        {% if form.last_name.errors %}
+          <span class="auth-error">{{ form.last_name.errors.0 }}</span>
+        {% endif %}
+      </div>
+
+      <!-- Date of Birth -->
+      <div class="auth-form-group">
+        <label for="{{ form.birth_date.id_for_label }}" class="auth-form-label">Date of Birth</label>
+        {{ form.birth_date }}
+        {% if form.birth_date.errors %}
+          <span class="auth-error">{{ form.birth_date.errors.0 }}</span>
+        {% endif %}
+        <span class="auth-help-text">You must be at least {{ min_age|default:13 }} years old</span>
+      </div>
+
+      <!-- Country -->
+      <div class="auth-form-group">
+        <label for="{{ form.country.id_for_label }}" class="auth-form-label">Country</label>
+        {{ form.country }}
+        {% if form.country.errors %}
+          <span class="auth-error">{{ form.country.errors.0 }}</span>
+        {% endif %}
+      </div>
+
+      <!-- Non-field errors -->
+      {% if form.non_field_errors %}
+        <div class="auth-error-list">
+          <ul>
+            {% for error in form.non_field_errors %}
+              <li>{{ error }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
+      <!-- Submit Button -->
+      <button type="submit" class="auth-btn auth-btn-primary">
+        Continue
+        <i class="bi bi-arrow-right"></i>
+      </button>
+
+      <!-- Sign In Link -->
+      <div class="auth-link-container">
+        <span class="auth-link-text">Already have an account?</span>
+        <a href="{% url 'accounts:login-view' %}" class="auth-link">Sign in</a>
+      </div>
+    </form>
+  </div>
+</div>
+</body>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'accounts/js/auth.js' %}"></script>
+{% endblock %}
+

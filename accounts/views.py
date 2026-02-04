@@ -1,0 +1,570 @@
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.models import User
+from django.contrib.auth import login, logout, authenticate
+from django.contrib.auth.decorators import login_required
+from . import models
+from django.db.models import Q
+from django.contrib import messages
+from django.conf import settings
+from datetime import date
+from django.http import JsonResponse
+from django.views.decorators.http import require_http_methods
+from django.views.decorators.csrf import csrf_exempt
+import re
+from .forms import RegistrationStep1Form, RegistrationStep2Form, create_user_and_profile, get_reserved_usernames
+
+
+def register_view(request):
+    """
+    Backwards-compatible entry point. Redirects to step 1 of the new flow.
+    """
+    return redirect("accounts:register-step1")
+
+
+def register_step1_view(request):
+    """
+    Step 1: Basic identity (first name, last name, birth date, country).
+    """
+    if request.user.is_authenticated:
+        return redirect("accounts:profile-view", username=request.user.username)
+
+    session_data = request.session.get("registration_step1", {})
+    min_age = getattr(settings, "MINIMUM_REGISTRATION_AGE", 13)
+
+    # Convert date string back to date object for initial data
+    initial = {}
+    if session_data:
+        initial = session_data.copy()
+        if 'birth_date' in initial and isinstance(initial['birth_date'], str):
+            try:
+                initial['birth_date'] = date.fromisoformat(initial['birth_date'])
+            except (ValueError, TypeError):
+                initial.pop('birth_date', None)
+
+    if request.method == "POST":
+        form = RegistrationStep1Form(request.POST)
+        if form.is_valid():
+            # Convert date object to string for session storage
+            session_data = form.cleaned_data.copy()
+            if 'birth_date' in session_data and isinstance(session_data['birth_date'], date):
+                session_data['birth_date'] = session_data['birth_date'].isoformat()
+            request.session["registration_step1"] = session_data
+            return redirect("accounts:register-step2")
+    else:
+        form = RegistrationStep1Form(initial=initial)
+
+    return render(request, "accounts/register_step1.html", {
+        "form": form,
+        "min_age": min_age,
+        "today": date.today(),
+    })
+
+
+def register_step2_view(request):
+    """
+    Step 2: Account credentials (username, email, password).
+    """
+    if request.user.is_authenticated:
+        return redirect("accounts:profile-view", username=request.user.username)
+
+    step1_data = request.session.get("registration_step1")
+    if not step1_data:
+        return redirect("accounts:register-step1")
+
+    # Convert date string back to date object for create_user_and_profile
+    step1_data_processed = step1_data.copy()
+    if 'birth_date' in step1_data_processed and isinstance(step1_data_processed['birth_date'], str):
+        try:
+            step1_data_processed['birth_date'] = date.fromisoformat(step1_data_processed['birth_date'])
+        except (ValueError, TypeError):
+            # If date is invalid, redirect back to step 1
+            request.session.pop("registration_step1", None)
+            messages.error(request, "Invalid date. Please try again.")
+            return redirect("accounts:register-step1")
+
+    if request.method == "POST":
+        form = RegistrationStep2Form(request.POST)
+        if form.is_valid():
+            # Create user + profile
+            user = create_user_and_profile(step1_data_processed, form.cleaned_data)
+            # Clear session data for registration
+            request.session.pop("registration_step1", None)
+            messages.success(request, "Account created successfully! You can now log in.")
+            return redirect("accounts:login-view")
+    else:
+        form = RegistrationStep2Form()
+
+    return render(request, "accounts/register_step2.html", {"form": form})
+
+
+
+
+
+
+
+
+
+@require_http_methods(["GET"])
+def check_username_availability(request):
+    """
+    AJAX endpoint to check username availability in real-time.
+    Returns JSON with availability status and validation messages.
+    """
+    username = request.GET.get('username', '').strip()
+    
+    if not username:
+        return JsonResponse({
+            'available': False,
+            'message': 'Please enter a username',
+            'valid': False
+        })
+    
+    # Check length
+    if len(username) < 3:
+        return JsonResponse({
+            'available': False,
+            'message': 'Username must be at least 3 characters',
+            'valid': False
+        })
+    
+    if len(username) > 30:
+        return JsonResponse({
+            'available': False,
+            'message': 'Username must be 30 characters or less',
+            'valid': False
+        })
+    
+    # Check for spaces
+    if " " in username:
+        return JsonResponse({
+            'available': False,
+            'message': 'Username cannot contain spaces',
+            'valid': False
+        })
+    
+    # Check format (letters, numbers, dot, dash, underscore only)
+    if not re.match(r"^[a-zA-Z0-9._-]+$", username):
+        return JsonResponse({
+            'available': False,
+            'message': 'Use only letters, numbers, dot, dash, underscore',
+            'valid': False
+        })
+    
+    # Check reserved usernames
+    reserved = get_reserved_usernames()
+    if username.lower() in reserved:
+        return JsonResponse({
+            'available': False,
+            'message': 'This username is reserved',
+            'valid': True
+        })
+    
+    # Check if username already exists (case-insensitive)
+    if User.objects.filter(username__iexact=username).exists():
+        return JsonResponse({
+            'available': False,
+            'message': 'This username is already taken',
+            'valid': True
+        })
+    
+    # Username is available!
+    return JsonResponse({
+        'available': True,
+        'message': 'Username is available',
+        'valid': True
+    })
+
+
+def login_view(request):
+    # Clear any lingering messages
+    list(messages.get_messages(request))
+
+    # Redirect if already logged in
+    if request.user.is_authenticated:
+        return redirect("accounts:profile-view", username=request.user.username)
+
+    if request.method == "POST":
+        username_or_email = request.POST.get("username_or_email")  # match your input name
+        password = request.POST.get("password")
+
+        # Check for empty fields first
+        if not username_or_email:
+            messages.error(request, "Username or email cannot be empty.")
+            return redirect("accounts:login-view")
+
+        if not password:
+            messages.error(request, "Password cannot be empty.")
+            return redirect("accounts:login-view")
+
+        # Try authenticating as username first
+        user = authenticate(request, username=username_or_email, password=password)
+
+        # If username login fails, try email login
+        if user is None:
+            try:
+                user_obj = User.objects.get(email=username_or_email)
+                user = authenticate(request, username=user_obj.username, password=password)
+            except User.DoesNotExist:
+                user = None
+
+        # If email login fails, try phone number
+        if user is None:
+            try:
+                from .models import Profile
+                
+                # Normalize phone number
+                normalized_phone = re.sub(r'[^\d+]', '', username_or_email)
+                
+                # Try to find profile with this phone
+                profile = Profile.objects.filter(phone=normalized_phone).select_related('user').first()
+                
+                if profile:
+                    user = authenticate(request, username=profile.user.username, password=password)
+            except Exception:
+                user = None
+
+        # Check result
+        if user is not None:
+            login(request, user)
+            return redirect("accounts:profile-view", username=user.username)
+        else:
+            messages.error(request, "Invalid credentials. Please check your username/email/phone and password.")
+            return redirect("accounts:login-view")
+
+    # GET request
+    return render(request, "accounts/login.html")
+
+
+def terms_of_service_view(request):
+    """Display the active Terms of Service."""
+    terms = models.TermsOfService.get_active()
+    if not terms:
+        messages.warning(request, "Terms of Service are not yet available.")
+        return redirect("accounts:login-view")
+    
+    context = {
+        'terms': terms,
+        'title': terms.title,
+    }
+    return render(request, "accounts/terms_of_service.html", context)
+
+
+def privacy_policy_view(request):
+    """Display the active Privacy Policy."""
+    policy = models.PrivacyPolicy.get_active()
+    if not policy:
+        messages.warning(request, "Privacy Policy is not yet available.")
+        return redirect("accounts:login-view")
+    
+    context = {
+        'policy': policy,
+        'title': policy.title,
+    }
+    return render(request, "accounts/privacy_policy.html", context)
+
+
+
+
+
+
+
+@login_required(login_url="accounts:login-view")
+def logout_view(request):
+    logout(request)
+    # Clear any lingering messages
+    list(messages.get_messages(request))  # iterate to clear
+    return redirect("accounts:login-view")
+
+
+from connection.models import Link
+from normal_feed.models import NormalPost
+
+from django.shortcuts import render, get_object_or_404
+from django.contrib.auth.models import User
+from django.contrib.auth.decorators import login_required
+from connection.models import Link  # adjust to your app name
+from .models import Profile
+
+@login_required
+def profile_view(request, username):
+    target_user = get_object_or_404(User, username=username)
+    user_profile = get_object_or_404(Profile, user=target_user)
+
+    # Get connections for both sides
+    connections = Link.objects.filter(status='accepted')
+    linked_users = [
+        conn.receiver for conn in connections if conn.sender == target_user
+    ] + [
+        conn.sender for conn in connections if conn.receiver == target_user
+    ]
+
+    # Determine link status between logged-in user and target_user
+    try:
+        link = Link.objects.get(
+            (Q(sender=request.user, receiver=target_user) | Q(sender=target_user, receiver=request.user))
+        )
+        if link.status == 'accepted':
+            link_status = 'accepted'
+        elif link.status == 'pending':
+            link_status = 'pending'
+        link_is_sender = (link.sender == request.user)
+    except Link.DoesNotExist:
+        link_status = None
+        link_is_sender = False
+
+    # People You May Know logic
+    # exclude logged-in user, current profile, and already linked users
+    all_users = User.objects.exclude(id__in=[request.user.id, target_user.id])
+    known_ids = [u.id for u in linked_users]
+    people_you_may_know = all_users.exclude(id__in=known_ids)[:10]  # limit for performance
+    
+    # Get user's posts from NORMAL FEED
+    user_posts = NormalPost.objects.filter(author=target_user).order_by('-created_at')
+
+    context = {
+        'target_user': target_user,
+        'user_profile': user_profile,
+        'linked_users': linked_users,
+        'people_you_may_know': people_you_may_know,
+        'link_status': link_status,
+        'link_is_sender': link_is_sender,
+        'posts': user_posts,
+    }
+    return render(request, 'accounts/profile.html', context)
+
+
+
+
+
+
+# def sample_view(request):
+#     return render(request,"home.html")
+# Create your views here.
+
+
+
+
+@login_required(login_url="accounts:login-view")
+def edit_profile_view(request):
+    user = request.user
+    profile = user.profile
+
+    if request.method == "POST":
+        field_errors = {}
+
+        # Collect form data
+        first_name = request.POST.get("first_name", "").strip()
+        last_name = request.POST.get("last_name", "").strip()
+        email = request.POST.get("email", "").strip()
+        gender = request.POST.get("gender")
+        bios = request.POST.get("bios", "").strip()
+        location = request.POST.get("location", "").strip()
+        occupation = request.POST.get("occupation", "").strip()
+        birth_date = request.POST.get("birth_date", None)
+        website = request.POST.get("website", "").strip()
+        phone = request.POST.get("phone", "").strip()
+        facebook = request.POST.get("facebook", "").strip()
+        instagram = request.POST.get("instagram", "").strip()
+        twitter = request.POST.get("twitter", "").strip()
+        linkedin = request.POST.get("linkedin", "").strip()
+        profile_picture = request.FILES.get("profile_picture")
+        cover_photo = request.FILES.get("cover_photo")
+        website_name = request.POST.get("website_name", "").strip()
+
+        # Validate email uniqueness
+        if email and User.objects.filter(email=email).exclude(pk=user.pk).exists():
+            field_errors['email'] = "This email is already in use."
+
+        # Validate first and last name
+        if not first_name:
+            field_errors['first_name'] = "Please enter your first name."
+        if not last_name:
+            field_errors['last_name'] = "Please enter your last name."
+
+        # If errors exist, render form with errors
+        if field_errors:
+            for msg in field_errors.values():
+                messages.error(request, msg)
+            return render(request, "accounts/edit_profile.html", {
+                "user": user,
+                "profile": profile,
+                "data": request.POST  # preserve entered data
+            })
+
+        # Update built-in user info
+        user.first_name = first_name
+        user.last_name = last_name
+        user.email = email
+        user.save()
+        
+
+        # Update profile info
+        profile.gender = gender
+        profile.bios = bios
+        profile.location = location
+        profile.occupation = occupation
+        profile.website = website
+        profile.website_name = website_name
+        profile.phone = phone
+        profile.facebook = facebook
+        profile.instagram = instagram
+        profile.twitter = twitter
+        profile.linkedin = linkedin
+        if birth_date:
+            profile.birth_date = birth_date
+        if profile_picture:
+            profile.profile_picture = profile_picture
+        if cover_photo:
+            profile.cover_photo = cover_photo
+        profile.save()
+
+        messages.success(request, "✅ Your profile has been updated successfully!")
+        return redirect("accounts:profile-view", username=user.username)
+
+    # GET request
+    return render(request, "accounts/edit_profile.html", {
+        "user": user,
+        "profile": profile
+    })
+
+
+
+from django.shortcuts import redirect, render
+
+
+
+def splash_view(request):
+    if request.user.is_authenticated:
+        return redirect('normal_feed:feed')  # logged-in users go to normal feed
+    return render(request, "splash.html")
+
+
+
+# accounts/views.py
+from django.shortcuts import render
+
+def custom_404_view(request, exception):
+    return render(request, "404.html", status=404)
+
+
+
+
+from django.core.paginator import Paginator
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render
+from connection.models import Link
+from django.contrib.auth.models import User
+
+from django.http import JsonResponse
+from django.urls import reverse
+
+# accounts/views.py
+def get_mutual_friends_count(user1, user2):
+    """Helper to calculate mutual friend count between two users."""
+    # Get user1's friends
+    user1_friends = User.objects.filter(
+        Q(received_links__sender=user1, received_links__status="accepted") |
+        Q(sent_links__receiver=user1, sent_links__status="accepted")
+    ).values_list('id', flat=True)
+
+    # Get user2's friends
+    user2_friends = User.objects.filter(
+        Q(received_links__sender=user2, received_links__status="accepted") |
+        Q(sent_links__receiver=user2, sent_links__status="accepted")
+    ).values_list('id', flat=True)
+
+    # Calculate intersection
+    mutual_count = len(set(user1_friends).intersection(set(user2_friends)))
+    return mutual_count
+
+@login_required
+def load_linked_friends(request, username):
+    page = int(request.GET.get("page", 1))
+    target_user = get_object_or_404(User, username=username)
+
+    linked_users = User.objects.filter(
+        received_links__sender=target_user, received_links__status="accepted"
+    ) | User.objects.filter(
+        sent_links__receiver=target_user, sent_links__status="accepted"
+    )
+    linked_users = linked_users.distinct().order_by('username')  # Fix UnorderedObjectListWarning
+
+    paginator = Paginator(linked_users, 10)
+    page_obj = paginator.get_page(page)
+
+    data = []
+    for friend in page_obj:
+        # Safe profile access
+        try:
+            profile_pic = friend.profile.profile_picture.url if friend.profile.profile_picture else '/static/images/default_avatar.jpg'
+        except Profile.DoesNotExist:
+            profile_pic = '/static/images/default_avatar.jpg'
+        
+        # Calculate mutuals with the *logged-in user* (request.user)
+        mutual_count = get_mutual_friends_count(request.user, friend)
+
+        data.append({
+            'username': friend.username,
+            'full_name': friend.get_full_name() or friend.username,
+            'profile_picture': profile_pic,
+            'profile_url': reverse('accounts:profile-view', args=[friend.username]),
+            'chat_url': reverse('connection:chat', args=[friend.username]),
+            'mutual_count': mutual_count
+        })
+
+    return JsonResponse({
+        'friends': data,
+        'has_next': page_obj.has_next(),
+        'next_page_number': page_obj.next_page_number() if page_obj.has_next() else None
+    })
+
+
+@login_required
+def load_people_you_may_know(request):
+    """AJAX: Load paginated suggestions with randomization for 'coolness'"""
+    page = int(request.GET.get("page", 1))
+    user = request.user
+
+    # Get IDs of all connected users
+    linked_users = User.objects.filter(
+        received_links__sender=user, received_links__status="accepted"
+    ) | User.objects.filter(
+        sent_links__receiver=user, sent_links__status="accepted"
+    )
+    linked_ids = list(linked_users.values_list("id", flat=True))
+    
+    # Exclude self and already connected users
+    excluded_ids = linked_ids + [user.id]
+
+    # Improvement: Randomize suggestions to keep it fresh
+    people_you_may_know = User.objects.exclude(id__in=excluded_ids).order_by('?')
+
+    paginator = Paginator(people_you_may_know, 10)
+    page_obj = paginator.get_page(page)
+
+    data = []
+    for suggested in page_obj:
+        # Safe profile access
+        try:
+            profile_pic = suggested.profile.profile_picture.url if suggested.profile.profile_picture else '/static/images/default_avatar.jpg'
+        except Profile.DoesNotExist:
+            profile_pic = '/static/images/default_avatar.jpg'
+        
+        # Calculate mutuals
+        mutual_count = get_mutual_friends_count(user, suggested)
+
+        data.append({
+            'id': suggested.id,
+            'username': suggested.username,
+            'full_name': suggested.get_full_name() or suggested.username,
+            'profile_picture': profile_pic,
+            'profile_url': reverse('accounts:profile-view', args=[suggested.username]),
+            'connect_url': reverse('connection:send_link', args=[suggested.id]),
+            'mutual_count': mutual_count
+        })
+
+    return JsonResponse({
+        'suggestions': data,
+        'has_next': page_obj.has_next(),
+        'next_page_number': page_obj.next_page_number() if page_obj.has_next() else None
+    })

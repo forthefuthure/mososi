@@ -1,0 +1,378 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Business Dashboard - Mososi{% endblock %}
+
+{% block content %}
+<div class="container py-3" style="max-width: 700px;">
+    <!-- Header with Stats -->
+    <div class="mb-4">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <a href="{% url 'business_feed:feed' %}" class="btn btn-light rounded-pill btn-sm fw-bold text-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Feed
+            </a>
+            <h5 class="fw-bold mb-0"><i class="bi bi-grid-fill me-2 text-success"></i>Business Hub</h5>
+            <a href="{% url 'business_feed:company_profile' %}" class="btn btn-light rounded-pill btn-sm" title="Company Profile">
+                <i class="bi bi-building"></i>
+            </a>
+        </div>
+        
+        <!-- Quick Stats Row -->
+        <div class="row g-2 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm rounded-4 h-100 text-center p-3">
+                    <div class="bg-warning bg-opacity-10 rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center" style="width:40px; height:40px;">
+                        <i class="bi bi-inbox text-warning"></i>
+                    </div>
+                    <h4 class="fw-bold mb-0">{{ received|length }}</h4>
+                    <small class="text-muted">Received</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm rounded-4 h-100 text-center p-3">
+                    <div class="bg-info bg-opacity-10 rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center" style="width:40px; height:40px;">
+                        <i class="bi bi-send text-info"></i>
+                    </div>
+                    <h4 class="fw-bold mb-0">{{ sent|length }}</h4>
+                    <small class="text-muted">Sent</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm rounded-4 h-100 text-center p-3">
+                    <div class="bg-success bg-opacity-10 rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center" style="width:40px; height:40px;">
+                        <i class="bi bi-people text-success"></i>
+                    </div>
+                    <h4 class="fw-bold mb-0">{{ accepted|length }}</h4>
+                    <small class="text-muted">Connected</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm rounded-4 h-100 text-center p-3">
+                    <div class="bg-primary bg-opacity-10 rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center" style="width:40px; height:40px;">
+                        <i class="bi bi-bookmark text-primary"></i>
+                    </div>
+                    <h4 class="fw-bold mb-0">{{ saved_posts|length }}</h4>
+                    <small class="text-muted">Saved</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="d-flex gap-2 mb-4 overflow-auto pb-2">
+        <a href="{% url 'business_feed:my_applications' %}" class="btn btn-outline-success btn-sm rounded-pill px-3 text-nowrap">
+            <i class="bi bi-file-earmark-person me-1"></i>My Applications
+        </a>
+        <a href="{% url 'business_feed:company_profile' %}" class="btn btn-outline-success btn-sm rounded-pill px-3 text-nowrap">
+            <i class="bi bi-building me-1"></i>Company Profile
+        </a>
+        <button class="btn btn-success btn-sm rounded-pill px-3 text-nowrap" data-bs-toggle="modal" data-bs-target="#createBusinessPostModal">
+            <i class="bi bi-plus-lg me-1"></i>Post Opportunity
+        </button>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-pills mb-4 gap-2 flex-nowrap overflow-auto" id="collabTabs" role="tablist">
+        <li class="nav-item">
+            <button class="btn btn-sm rounded-pill px-3 active position-relative" id="received-tab" data-bs-toggle="pill" data-bs-target="#received">
+                <i class="bi bi-inbox me-1"></i>Received
+                {% if received %}
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem;">
+                        {{ received|length }}
+                    </span>
+                {% endif %}
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="btn btn-sm rounded-pill px-3" id="sent-tab" data-bs-toggle="pill" data-bs-target="#sent">
+                <i class="bi bi-send me-1"></i>Sent
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="btn btn-sm rounded-pill px-3" id="accepted-tab" data-bs-toggle="pill" data-bs-target="#accepted">
+                <i class="bi bi-people me-1"></i>Connections
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="btn btn-sm rounded-pill px-3" id="saved-tab" data-bs-toggle="pill" data-bs-target="#saved">
+                <i class="bi bi-bookmark me-1"></i>Saved
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="collabTabsContent">
+        
+        <!-- RECEIVED REQUESTS -->
+        <div class="tab-pane fade show active" id="received">
+            {% for req in received %}
+            <div class="card border-0 shadow-sm rounded-4 mb-3 overflow-hidden">
+                <div class="card-body p-3">
+                    <div class="d-flex align-items-center">
+                        <a href="{% url 'accounts:profile-view' req.sender.username %}" class="text-decoration-none">
+                            <img src="{{ req.sender.profile.profile_picture.url }}" class="rounded-circle me-3 border border-2 border-warning" style="width:50px; height:50px; object-fit:cover;">
+                        </a>
+                        <div class="flex-grow-1">
+                            <a href="{% url 'accounts:profile-view' req.sender.username %}" class="text-decoration-none">
+                                <h6 class="fw-bold mb-0 text-dark">{{ req.sender.get_full_name|default:req.sender.username }}</h6>
+                            </a>
+                            <small class="text-muted">@{{ req.sender.username }}</small>
+                            <div class="mt-1">
+                                <small class="text-muted"><i class="bi bi-clock me-1"></i>{{ req.created_at|timesince }} ago</small>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'connection:accept_link' req.sender.id %}" class="btn btn-success btn-sm rounded-pill px-3">
+                                <i class="bi bi-check-lg me-1"></i>Accept
+                            </a>
+                            <a href="{% url 'connection:reject_link' req.sender.id %}" class="btn btn-light btn-sm rounded-pill">
+                                <i class="bi bi-x-lg"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="text-center py-5">
+                <div class="bg-light rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width:80px; height:80px;">
+                    <i class="bi bi-inbox fs-2 text-muted opacity-50"></i>
+                </div>
+                <h6 class="fw-bold text-muted">No Pending Requests</h6>
+                <p class="text-muted small mb-0">Collaboration requests will appear here</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- SENT REQUESTS -->
+        <div class="tab-pane fade" id="sent">
+            {% for req in sent %}
+            <div class="card border-0 shadow-sm rounded-4 mb-3 overflow-hidden">
+                <div class="card-body p-3">
+                    <div class="d-flex align-items-center">
+                        <a href="{% url 'accounts:profile-view' req.receiver.username %}" class="text-decoration-none">
+                            <img src="{{ req.receiver.profile.profile_picture.url }}" class="rounded-circle me-3" style="width:50px; height:50px; object-fit:cover;">
+                        </a>
+                        <div class="flex-grow-1">
+                            <a href="{% url 'accounts:profile-view' req.receiver.username %}" class="text-decoration-none">
+                                <h6 class="fw-bold mb-0 text-dark">{{ req.receiver.get_full_name|default:req.receiver.username }}</h6>
+                            </a>
+                            <small class="text-muted">@{{ req.receiver.username }}</small>
+                            <div class="mt-1">
+                                <small class="text-muted"><i class="bi bi-clock me-1"></i>Sent {{ req.created_at|timesince }} ago</small>
+                            </div>
+                        </div>
+                        <span class="badge bg-warning bg-opacity-10 text-warning rounded-pill px-3 py-2">
+                            <i class="bi bi-hourglass-split me-1"></i>Pending
+                        </span>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="text-center py-5">
+                <div class="bg-light rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width:80px; height:80px;">
+                    <i class="bi bi-send fs-2 text-muted opacity-50"></i>
+                </div>
+                <h6 class="fw-bold text-muted">No Sent Requests</h6>
+                <p class="text-muted small mb-3">Start collaborating by applying to opportunities</p>
+                <a href="{% url 'business_feed:feed' %}" class="btn btn-success btn-sm rounded-pill px-4">
+                    Browse Opportunities
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- ACCEPTED / CONNECTIONS -->
+        <div class="tab-pane fade" id="accepted">
+            {% for collab in accepted %}
+                {% if collab.sender == request.user %}
+                    {% with partner=collab.receiver %}
+                    <div class="card border-0 shadow-sm rounded-4 mb-3 overflow-hidden">
+                        <div class="card-body p-3">
+                            <div class="d-flex align-items-center">
+                                <a href="{% url 'accounts:profile-view' partner.username %}" class="text-decoration-none position-relative">
+                                    <img src="{{ partner.profile.profile_picture.url }}" class="rounded-circle me-3 border border-2 border-success" style="width:50px; height:50px; object-fit:cover;">
+                                    <span class="position-absolute bottom-0 end-0 bg-success rounded-circle border border-2 border-white" style="width:14px; height:14px;"></span>
+                                </a>
+                                <div class="flex-grow-1">
+                                    <a href="{% url 'accounts:profile-view' partner.username %}" class="text-decoration-none">
+                                        <h6 class="fw-bold mb-0 text-dark">{{ partner.get_full_name|default:partner.username }}</h6>
+                                    </a>
+                                    <small class="text-muted">@{{ partner.username }}</small>
+                                    <div class="mt-1">
+                                        <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2 py-1 small">
+                                            <i class="bi bi-check-circle me-1"></i>Connected
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <a href="{% url 'connection:chat' partner.username %}" class="btn btn-primary btn-sm rounded-pill px-3">
+                                        <i class="bi bi-chat-dots me-1"></i>Message
+                                    </a>
+                                    <a href="{% url 'accounts:profile-view' partner.username %}" class="btn btn-light btn-sm rounded-circle">
+                                        <i class="bi bi-person"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endwith %}
+                {% else %}
+                    {% with partner=collab.sender %}
+                    <div class="card border-0 shadow-sm rounded-4 mb-3 overflow-hidden">
+                        <div class="card-body p-3">
+                            <div class="d-flex align-items-center">
+                                <a href="{% url 'accounts:profile-view' partner.username %}" class="text-decoration-none position-relative">
+                                    <img src="{{ partner.profile.profile_picture.url }}" class="rounded-circle me-3 border border-2 border-success" style="width:50px; height:50px; object-fit:cover;">
+                                    <span class="position-absolute bottom-0 end-0 bg-success rounded-circle border border-2 border-white" style="width:14px; height:14px;"></span>
+                                </a>
+                                <div class="flex-grow-1">
+                                    <a href="{% url 'accounts:profile-view' partner.username %}" class="text-decoration-none">
+                                        <h6 class="fw-bold mb-0 text-dark">{{ partner.get_full_name|default:partner.username }}</h6>
+                                    </a>
+                                    <small class="text-muted">@{{ partner.username }}</small>
+                                    <div class="mt-1">
+                                        <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2 py-1 small">
+                                            <i class="bi bi-check-circle me-1"></i>Connected
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <a href="{% url 'connection:chat' partner.username %}" class="btn btn-primary btn-sm rounded-pill px-3">
+                                        <i class="bi bi-chat-dots me-1"></i>Message
+                                    </a>
+                                    <a href="{% url 'accounts:profile-view' partner.username %}" class="btn btn-light btn-sm rounded-circle">
+                                        <i class="bi bi-person"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endwith %}
+                {% endif %}
+            {% empty %}
+            <div class="text-center py-5">
+                <div class="bg-light rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width:80px; height:80px;">
+                    <i class="bi bi-people fs-2 text-muted opacity-50"></i>
+                </div>
+                <h6 class="fw-bold text-muted">No Connections Yet</h6>
+                <p class="text-muted small mb-3">Build your business network by connecting with others</p>
+                <a href="{% url 'business_feed:feed' %}" class="btn btn-success btn-sm rounded-pill px-4">
+                    Find Opportunities
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- SAVED POSTS -->
+        <div class="tab-pane fade" id="saved">
+            {% for post in saved_posts %}
+            <div class="card border-0 shadow-sm rounded-4 mb-3 overflow-hidden saved-post-card">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div class="flex-grow-1">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="badge type-badge-{{ post.opportunity_type }} rounded-pill px-2 py-1 small">
+                                    {{ post.get_opportunity_type_display }}
+                                </span>
+                                {% if post.is_deadline_soon %}
+                                    <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-2 py-1 small">
+                                        <i class="bi bi-clock me-1"></i>Closing Soon
+                                    </span>
+                                {% endif %}
+                            </div>
+                            <a href="{% url 'business_feed:view_post' post.id %}" class="text-decoration-none">
+                                <h6 class="fw-bold mb-1 text-dark">{{ post.title }}</h6>
+                            </a>
+                            <p class="text-muted small mb-2">{{ post.description|truncatechars:100 }}</p>
+                            
+                            <!-- Quick Info -->
+                            <div class="d-flex flex-wrap gap-2 small">
+                                {% if post.work_type %}
+                                    <span class="text-muted"><i class="bi bi-geo-alt me-1"></i>{{ post.get_work_type_display }}</span>
+                                {% endif %}
+                                {% if post.budget_max %}
+                                    <span class="text-success"><i class="bi bi-cash me-1"></i>{{ post.currency }} {{ post.budget_max|floatformat:0 }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <button class="btn btn-light btn-sm rounded-circle text-danger" onclick="toggleSave(event, this, {{ post.id }})" title="Remove from saved">
+                            <i class="bi bi-bookmark-fill"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- Author & Actions -->
+                    <div class="d-flex align-items-center justify-content-between mt-3 pt-2 border-top">
+                        <div class="d-flex align-items-center">
+                            <img src="{{ post.author.profile.profile_picture.url }}" class="rounded-circle me-2" style="width:28px; height:28px; object-fit:cover;">
+                            <small class="text-muted">{{ post.author.get_full_name|default:post.author.username }}</small>
+                        </div>
+                        {% if not post.is_expired and post.is_collaboration_open %}
+                            <a href="{% url 'business_feed:view_post' post.id %}" class="btn btn-success btn-sm rounded-pill px-3">
+                                <i class="bi bi-send me-1"></i>Apply
+                            </a>
+                        {% elif post.is_expired %}
+                            <span class="badge bg-secondary rounded-pill">Closed</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="text-center py-5">
+                <div class="bg-light rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width:80px; height:80px;">
+                    <i class="bi bi-bookmark fs-2 text-muted opacity-50"></i>
+                </div>
+                <h6 class="fw-bold text-muted">No Saved Opportunities</h6>
+                <p class="text-muted small mb-3">Save opportunities to review them later</p>
+                <a href="{% url 'business_feed:feed' %}" class="btn btn-success btn-sm rounded-pill px-4">
+                    Browse Opportunities
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<style>
+#collabTabs .nav-item .btn {
+    border: 1px solid rgba(0,0,0,0.05);
+    background: #fff;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+#collabTabs .nav-item .btn.active {
+    background: #198754 !important;
+    color: #fff !important;
+    border-color: #198754;
+}
+
+.type-badge-hiring { background-color: #d1e7dd; color: #0f5132; }
+.type-badge-partnership { background-color: #cfe2ff; color: #084298; }
+.type-badge-investment { background-color: #f8d7da; color: #842029; }
+.type-badge-service { background-color: #e2e3e5; color: #41464b; }
+
+.saved-post-card {
+    transition: all 0.2s ease;
+    border-left: 3px solid #198754;
+}
+.saved-post-card:hover {
+    transform: translateY(-2px);
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleSave(e, btn, postId) {
+    e.preventDefault();
+    fetch(`/feed/business/save/${postId}/`)
+    .then(res => res.json())
+    .then(data => {
+        if (!data.saved) {
+            // Animate removal
+            const card = btn.closest('.saved-post-card');
+            card.style.transform = 'translateX(100%)';
+            card.style.opacity = '0';
+            setTimeout(() => card.remove(), 300);
+        }
+    });
+}
+</script>
+{% endblock %}

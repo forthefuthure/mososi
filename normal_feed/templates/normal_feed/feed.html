@@ -1,0 +1,747 @@
+{% extends 'base.html' %}
+{% load static interaction_tags %}
+{% block title %}Home - Mososi{% endblock %}
+
+{% block content %}
+<div class="feed-container">
+    {% include 'includes/feed_nav.html' %}
+
+    <div class="row g-4">
+        <!-- Main Feed Column -->
+        <div class="col-12 col-lg-8">
+            
+            <!-- Create Post Card -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4" id="create-post-card">
+                <div class="card-body p-3">
+                    <div class="d-flex gap-3 align-items-start">
+                        <img src="{% if user.profile.profile_picture %}{{ user.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                             class="rounded-circle border" style="width: 48px; height: 48px; object-fit: cover;">
+                        <div class="flex-grow-1">
+                            <div class="bg-light rounded-4 p-3 cursor-pointer hover-bg-secondary" 
+                                 onclick="document.getElementById('postContent').focus(); document.getElementById('create-post-expanded').classList.remove('d-none');">
+                                <span class="text-muted">What's on your mind, {{ user.first_name|default:user.username }}?</span>
+                            </div>
+                            
+                            <!-- Expanded Create Post Form -->
+                            <div id="create-post-expanded" class="d-none mt-3">
+                                <form action="{% url 'normal_feed:create_post' %}" method="POST" enctype="multipart/form-data" id="createPostForm">
+                                    {% csrf_token %}
+                                    <div class="position-relative">
+                                        <textarea name="content" id="postContent" class="form-control border-0 bg-transparent fs-5" 
+                                                  rows="3" placeholder="Share your thoughts..." style="resize: none;"></textarea>
+                                        
+                                        <!-- Autocomplete Dropdown -->
+                                        <div id="autocomplete-dropdown" class="autocomplete-dropdown d-none" style="top: 100%; margin-top: 4px;">
+                                            <div class="autocomplete-header" id="autocomplete-header">Suggestions</div>
+                                            <div id="autocomplete-results"></div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Image Preview -->
+                                    <div id="imagePreview" class="d-none mb-3 position-relative">
+                                        <img src="" class="img-fluid rounded-4" style="max-height: 300px; object-fit: cover; width: 100%;">
+                                        <button type="button" class="btn btn-dark btn-sm rounded-circle position-absolute top-0 end-0 m-2" 
+                                                onclick="removeImage()">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </div>
+                                    
+                                    <!-- Feeling/Location Row -->
+                                    <div class="d-flex flex-wrap gap-2 mb-3" id="post-extras">
+                                        <div id="feeling-display" class="d-none">
+                                            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2">
+                                                <span id="feeling-emoji"></span> Feeling <span id="feeling-text"></span>
+                                                <i class="bi bi-x-lg ms-2 cursor-pointer" onclick="clearFeeling()"></i>
+                                            </span>
+                                        </div>
+                                        <div id="location-display" class="d-none">
+                                            <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-3 py-2">
+                                                <i class="bi bi-geo-alt-fill me-1"></i> <span id="location-text"></span>
+                                                <i class="bi bi-x-lg ms-2 cursor-pointer" onclick="clearLocation()"></i>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    
+                                    <input type="hidden" name="feeling" id="feelingInput">
+                                    <input type="hidden" name="location" id="locationInput">
+                                    
+                                    <hr class="my-2">
+                                    
+                                    <!-- Action Buttons -->
+                                    <div class="d-flex align-items-center justify-content-between">
+                                        <div class="d-flex gap-1">
+                                            <label class="btn btn-light btn-sm rounded-pill px-3" style="cursor: pointer;">
+                                                <i class="bi bi-image text-success"></i>
+                                                <span class="d-none d-md-inline ms-1">Photo</span>
+                                                <input type="file" name="image" accept="image/*" class="d-none" onchange="previewImage(this)">
+                                            </label>
+                                            <button type="button" class="btn btn-light btn-sm rounded-pill px-3" data-bs-toggle="dropdown">
+                                                <i class="bi bi-emoji-smile text-warning"></i>
+                                                <span class="d-none d-md-inline ms-1">Feeling</span>
+                                            </button>
+                                            <ul class="dropdown-menu border-0 shadow rounded-4 p-2" style="min-width: 200px;">
+                                                <li><a class="dropdown-item rounded-3 py-2" href="#" onclick="setFeeling('happy', '😊')">😊 Happy</a></li>
+                                                <li><a class="dropdown-item rounded-3 py-2" href="#" onclick="setFeeling('excited', '🎉')">🎉 Excited</a></li>
+                                                <li><a class="dropdown-item rounded-3 py-2" href="#" onclick="setFeeling('grateful', '🙏')">🙏 Grateful</a></li>
+                                                <li><a class="dropdown-item rounded-3 py-2" href="#" onclick="setFeeling('blessed', '✨')">✨ Blessed</a></li>
+                                                <li><a class="dropdown-item rounded-3 py-2" href="#" onclick="setFeeling('loved', '❤️')">❤️ Loved</a></li>
+                                                <li><a class="dropdown-item rounded-3 py-2" href="#" onclick="setFeeling('motivated', '💪')">💪 Motivated</a></li>
+                                                <li><a class="dropdown-item rounded-3 py-2" href="#" onclick="setFeeling('thoughtful', '🤔')">🤔 Thoughtful</a></li>
+                                                <li><a class="dropdown-item rounded-3 py-2" href="#" onclick="setFeeling('relaxed', '😌')">😌 Relaxed</a></li>
+                                            </ul>
+                                            <button type="button" class="btn btn-light btn-sm rounded-pill px-3" onclick="promptLocation()">
+                                                <i class="bi bi-geo-alt text-danger"></i>
+                                                <span class="d-none d-md-inline ms-1">Location</span>
+                                            </button>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">
+                                            <i class="bi bi-send-fill me-1"></i> Post
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feed Layers -->
+            <div class="d-flex gap-2 mb-4 overflow-auto pb-2 feed-layers" style="scrollbar-width: none;">
+                <a href="?layer=fresh" class="btn btn-sm rounded-pill px-4 shadow-sm {% if active_layer == 'fresh' %}btn-primary{% else %}btn-light text-secondary{% endif %}">
+                    <i class="bi bi-clock me-1"></i>Fresh
+                </a>
+                <a href="?layer=active" class="btn btn-sm rounded-pill px-4 shadow-sm {% if active_layer == 'active' %}btn-primary{% else %}btn-light text-secondary{% endif %}">
+                    <i class="bi bi-fire me-1"></i>Active
+                </a>
+                <a href="?layer=evergreen" class="btn btn-sm rounded-pill px-4 shadow-sm {% if active_layer == 'evergreen' %}btn-primary{% else %}btn-light text-secondary{% endif %}">
+                    <i class="bi bi-star me-1"></i>Top
+                </a>
+                <a href="?layer=following" class="btn btn-sm rounded-pill px-4 shadow-sm {% if active_layer == 'following' %}btn-primary{% else %}btn-light text-secondary{% endif %}">
+                    <i class="bi bi-people me-1"></i>Following
+                </a>
+            </div>
+
+            <!-- Posts Stream -->
+            <div id="posts-stream">
+                {% include 'normal_feed/partials/posts_partial.html' %}
+            </div>
+
+            <!-- Loading Indicator -->
+            <div id="loading-indicator" class="text-center py-4 d-none">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="text-muted mt-2 mb-0">Loading more posts...</p>
+            </div>
+
+            <!-- End of Feed Message -->
+            <div id="end-of-feed" class="text-center py-4 d-none">
+                <div class="bg-light rounded-4 p-4">
+                    <i class="bi bi-check-circle-fill text-success fs-1"></i>
+                    <p class="text-muted mt-2 mb-0">You're all caught up!</p>
+                </div>
+            </div>
+
+            {% if not posts %}
+            <!-- Empty State -->
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body text-center py-5">
+                    <div class="empty-state-icon mx-auto mb-3">
+                        <i class="bi bi-newspaper fs-1 text-primary opacity-50"></i>
+                    </div>
+                    <h5 class="fw-bold">No Posts Yet</h5>
+                    <p class="text-muted mb-4">
+                        {% if active_layer == 'following' %}
+                            Follow more people to see their posts here!
+                        {% else %}
+                            Be the first to share something with the community!
+                        {% endif %}
+                    </p>
+                    <button class="btn btn-primary rounded-pill px-4" onclick="document.getElementById('postContent').focus(); document.getElementById('create-post-expanded').classList.remove('d-none');">
+                        <i class="bi bi-plus-lg me-2"></i>Create Post
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar (Desktop Only) -->
+        <div class="col-lg-4 d-none d-lg-block">
+            <div class="sticky-top" style="top: 80px;">
+                
+                <!-- Trending Hashtags -->
+                <div class="card border-0 shadow-sm rounded-4 mb-4 trending-sidebar-widget">
+                    <div class="card-body p-3">
+                        <h6 class="fw-bold mb-3 text-muted small text-uppercase">
+                            <i class="bi bi-fire text-danger me-1"></i>Trending
+                        </h6>
+                        <div id="trending-tags-list">
+                            <!-- Loaded via JS or template tag -->
+                            {% load interaction_tags %}
+                            {% trending_hashtags 5 as top_tags %}
+                            {% for tag in top_tags %}
+                            <a href="{% url 'interactions:hashtag' tag.name %}" class="trending-item">
+                                <span class="tag-name">#{{ tag.name }}</span>
+                                <span class="post-count">{{ tag.usage_count }} posts</span>
+                            </a>
+                            {% empty %}
+                            <p class="text-muted small mb-0">No trending hashtags yet</p>
+                            {% endfor %}
+                        </div>
+                        <a href="{% url 'interactions:trending' %}" class="btn btn-light btn-sm rounded-pill w-100 mt-3">
+                            <i class="bi bi-arrow-right me-1"></i>See all trending
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-body p-3">
+                        <h6 class="fw-bold mb-3 text-muted small text-uppercase">Quick Actions</h6>
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'normal_feed:bookmarked_posts' %}" class="btn btn-light rounded-3 text-start d-flex align-items-center gap-2">
+                                <i class="bi bi-bookmark-fill text-primary"></i> Saved Posts
+                            </a>
+                            <a href="{% url 'accounts:profile-view' user.username %}" class="btn btn-light rounded-3 text-start d-flex align-items-center gap-2">
+                                <i class="bi bi-person-fill text-info"></i> My Profile
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Who to Follow -->
+                {% if suggested_users %}
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-body p-3">
+                        <h6 class="fw-bold mb-3 text-muted small text-uppercase">Who to Follow</h6>
+                        {% for suggested in suggested_users %}
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <a href="{% url 'accounts:profile-view' suggested.username %}">
+                                    <img src="{% if suggested.profile.profile_picture %}{{ suggested.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                                         class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
+                                </a>
+                                <div>
+                                    <a href="{% url 'accounts:profile-view' suggested.username %}" class="fw-bold text-dark text-decoration-none small d-block">
+                                        {{ suggested.get_full_name|default:suggested.username }}
+                                    </a>
+                                    <span class="text-muted x-small">@{{ suggested.username }}</span>
+                                </div>
+                            </div>
+                            <a href="{% url 'accounts:profile-view' suggested.username %}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                Follow
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Feed Layers Info -->
+                <div class="card border-0 shadow-sm rounded-4">
+                    <div class="card-body p-3">
+                        <h6 class="fw-bold mb-3 text-muted small text-uppercase">Feed Layers</h6>
+                        <p class="small text-muted mb-2">
+                            <i class="bi bi-clock me-2 text-primary"></i><strong>Fresh:</strong> Latest posts
+                        </p>
+                        <p class="small text-muted mb-2">
+                            <i class="bi bi-fire me-2 text-danger"></i><strong>Active:</strong> Recent activity
+                        </p>
+                        <p class="small text-muted mb-2">
+                            <i class="bi bi-star me-2 text-warning"></i><strong>Top:</strong> Most engaging
+                        </p>
+                        <p class="small text-muted mb-0">
+                            <i class="bi bi-people me-2 text-success"></i><strong>Following:</strong> Your network
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Share Modal -->
+<div class="modal fade" id="shareModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-0">
+                <h6 class="modal-title fw-bold">Share Post</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-light rounded-3 text-start" onclick="copyPostLink()">
+                        <i class="bi bi-link-45deg me-2"></i>Copy Link
+                    </button>
+                    <button class="btn btn-light rounded-3 text-start" onclick="shareToWhatsApp()">
+                        <i class="bi bi-whatsapp me-2 text-success"></i>WhatsApp
+                    </button>
+                    <button class="btn btn-light rounded-3 text-start" onclick="shareToTwitter()">
+                        <i class="bi bi-twitter-x me-2"></i>Twitter/X
+                    </button>
+                    <button class="btn btn-light rounded-3 text-start" onclick="shareToFacebook()">
+                        <i class="bi bi-facebook me-2 text-primary"></i>Facebook
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<input type="hidden" id="shareUrl" value="">
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// === INFINITE SCROLL ===
+let currentPage = 1;
+let isLoading = false;
+let hasMore = {{ page_obj.has_next|yesno:"true,false" }};
+const activeLayer = '{{ active_layer }}';
+
+function loadMorePosts() {
+    if (isLoading || !hasMore) return;
+    
+    isLoading = true;
+    currentPage++;
+    
+    document.getElementById('loading-indicator').classList.remove('d-none');
+    
+    fetch(`?page=${currentPage}&layer=${activeLayer}`, {
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById('loading-indicator').classList.add('d-none');
+        
+        if (data.html.trim()) {
+            document.getElementById('posts-stream').insertAdjacentHTML('beforeend', data.html);
+        }
+        
+        hasMore = data.has_next;
+        isLoading = false;
+        
+        if (!hasMore) {
+            document.getElementById('end-of-feed').classList.remove('d-none');
+        }
+    })
+    .catch(err => {
+        console.error('Error loading posts:', err);
+        isLoading = false;
+        document.getElementById('loading-indicator').classList.add('d-none');
+    });
+}
+
+// Scroll event listener with throttling
+let scrollTimeout;
+window.addEventListener('scroll', function() {
+    if (scrollTimeout) return;
+    
+    scrollTimeout = setTimeout(function() {
+        scrollTimeout = null;
+        
+        const scrollPosition = window.innerHeight + window.scrollY;
+        const threshold = document.documentElement.scrollHeight - 500;
+        
+        if (scrollPosition >= threshold) {
+            loadMorePosts();
+        }
+    }, 100);
+});
+
+// === CREATE POST FUNCTIONS ===
+function previewImage(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const preview = document.getElementById('imagePreview');
+            preview.querySelector('img').src = e.target.result;
+            preview.classList.remove('d-none');
+        };
+        reader.readAsDataURL(input.files[0]);
+        document.getElementById('create-post-expanded').classList.remove('d-none');
+    }
+}
+
+function removeImage() {
+    document.getElementById('imagePreview').classList.add('d-none');
+    document.querySelector('input[name="image"]').value = '';
+}
+
+function setFeeling(feeling, emoji) {
+    document.getElementById('feelingInput').value = feeling;
+    document.getElementById('feeling-emoji').textContent = emoji;
+    document.getElementById('feeling-text').textContent = feeling;
+    document.getElementById('feeling-display').classList.remove('d-none');
+}
+
+function clearFeeling() {
+    document.getElementById('feelingInput').value = '';
+    document.getElementById('feeling-display').classList.add('d-none');
+}
+
+function promptLocation() {
+    const location = prompt('Where are you?');
+    if (location) {
+        document.getElementById('locationInput').value = location;
+        document.getElementById('location-text').textContent = location;
+        document.getElementById('location-display').classList.remove('d-none');
+    }
+}
+
+function clearLocation() {
+    document.getElementById('locationInput').value = '';
+    document.getElementById('location-display').classList.add('d-none');
+}
+
+// === LIKE FUNCTIONS ===
+function toggleLike(btn, postId) {
+    fetch(`/feed/normal/like/${postId}/`)
+        .then(res => res.json())
+        .then(data => {
+            const icon = btn.querySelector('i');
+            const text = btn.querySelector('span');
+            if (data.liked) {
+                icon.className = 'bi bi-heart-fill text-danger';
+                if (text) text.textContent = 'Liked';
+                btn.dataset.liked = 'true';
+            } else {
+                icon.className = 'bi bi-heart';
+                if (text) text.textContent = 'Like';
+                btn.dataset.liked = 'false';
+            }
+        });
+}
+
+// === COMMENT FUNCTIONS ===
+function toggleComments(postId) {
+    const section = document.getElementById(`comments-${postId}`);
+    section.classList.toggle('d-none');
+    if (!section.classList.contains('d-none')) {
+        section.querySelector('input[name="text"]').focus();
+    }
+}
+
+function submitComment(e, form, postId) {
+    e.preventDefault();
+    const formData = new FormData(form);
+    
+    fetch(`/feed/normal/comment/${postId}/`, {
+        method: 'POST',
+        body: formData,
+        headers: {'X-Requested-With': 'XMLHttpRequest'}
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.status === 'ok') {
+            const commentsList = form.closest('.comments-section').querySelector('.comments-list');
+            const newComment = document.createElement('div');
+            newComment.className = 'comment-item mb-3';
+            newComment.innerHTML = `
+                <div class="d-flex gap-2">
+                    <img src="${data.avatar}" class="rounded-circle" style="width: 32px; height: 32px; object-fit: cover;">
+                    <div class="flex-grow-1">
+                        <div class="bg-light rounded-4 px-3 py-2">
+                            <span class="fw-bold text-dark small">${data.full_name}</span>
+                            <p class="mb-0 small">${data.text}</p>
+                        </div>
+                        <div class="d-flex align-items-center gap-3 ms-2 mt-1" style="font-size: 0.75rem;">
+                            <span class="text-muted">Just now</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            const emptyState = commentsList.querySelector('.text-center.text-muted');
+            if (emptyState) emptyState.remove();
+            
+            commentsList.insertBefore(newComment, commentsList.firstChild);
+            form.reset();
+            cancelReply(form);
+        }
+    });
+}
+
+function prepareReply(postId, commentId, username) {
+    const section = document.getElementById(`comments-${postId}`);
+    const indicator = section.querySelector('.reply-indicator');
+    const parentInput = section.querySelector('.parent-id-input');
+    const input = section.querySelector('input[name="text"]');
+    
+    indicator.classList.remove('d-none');
+    indicator.querySelector('.reply-to-user').textContent = '@' + username;
+    parentInput.value = commentId;
+    input.focus();
+}
+
+function cancelReply(elem) {
+    const section = elem.closest('.comments-section') || elem.closest('form').parentElement;
+    const indicator = section.querySelector('.reply-indicator');
+    const parentInput = section.querySelector('.parent-id-input');
+    
+    if (indicator) indicator.classList.add('d-none');
+    if (parentInput) parentInput.value = '';
+}
+
+function toggleCommentLike(btn, commentId) {
+    fetch(`/feed/normal/comment/like/${commentId}/`)
+        .then(res => res.json())
+        .then(data => {
+            const icon = btn.querySelector('i');
+            const text = btn.querySelector('span');
+            
+            if (data.liked) {
+                icon.className = 'bi bi-heart-fill text-danger';
+            } else {
+                icon.className = 'bi bi-heart';
+            }
+            text.textContent = data.total_likes > 0 ? data.total_likes : 'Like';
+        });
+}
+
+function deleteComment(commentId) {
+    if (confirm('Delete this comment?')) {
+        fetch(`/feed/normal/comment/delete/${commentId}/`, {
+            headers: {'X-Requested-With': 'XMLHttpRequest'}
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'deleted') {
+                document.getElementById(`comment-${commentId}`).remove();
+            }
+        });
+    }
+}
+
+// === BOOKMARK FUNCTION ===
+function toggleBookmark(postId, btn) {
+    fetch(`/feed/normal/bookmark/${postId}/`)
+        .then(res => res.json())
+        .then(data => {
+            const icon = btn.querySelector('i');
+            const text = btn.querySelector('span');
+            
+            if (data.bookmarked) {
+                icon.className = 'bi bi-bookmark-fill text-primary me-2';
+                text.textContent = 'Saved';
+            } else {
+                icon.className = 'bi bi-bookmark me-2';
+                text.textContent = 'Save Post';
+            }
+        });
+}
+
+// === SHARE FUNCTIONS ===
+let currentShareUrl = '';
+
+function openShareModal(postId, url) {
+    currentShareUrl = window.location.origin + url;
+    document.getElementById('shareUrl').value = currentShareUrl;
+    new bootstrap.Modal(document.getElementById('shareModal')).show();
+}
+
+function copyPostLink() {
+    navigator.clipboard.writeText(currentShareUrl);
+    alert('Link copied to clipboard!');
+    bootstrap.Modal.getInstance(document.getElementById('shareModal')).hide();
+}
+
+function shareToWhatsApp() {
+    window.open(`https://wa.me/?text=${encodeURIComponent(currentShareUrl)}`, '_blank');
+}
+
+function shareToTwitter() {
+    window.open(`https://twitter.com/intent/tweet?url=${encodeURIComponent(currentShareUrl)}`, '_blank');
+}
+
+function shareToFacebook() {
+    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(currentShareUrl)}`, '_blank');
+}
+
+// === IMAGE VIEWER ===
+function openImageViewer(url) {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.9);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:pointer;';
+    overlay.innerHTML = `<img src="${url}" style="max-width:90%;max-height:90%;object-fit:contain;">`;
+    overlay.onclick = () => overlay.remove();
+    document.body.appendChild(overlay);
+}
+
+// === AUTOCOMPLETE FOR @ MENTIONS AND # HASHTAGS ===
+const postContent = document.getElementById('postContent');
+const autocompleteDropdown = document.getElementById('autocomplete-dropdown');
+const autocompleteResults = document.getElementById('autocomplete-results');
+const autocompleteHeader = document.getElementById('autocomplete-header');
+
+let autocompleteActive = false;
+let autocompleteType = null; // 'mention' or 'tag'
+let autocompleteStart = 0;
+let autocompleteSelectedIndex = 0;
+let autocompleteItems = [];
+let debounceTimer = null;
+
+postContent.addEventListener('input', function(e) {
+    const text = this.value;
+    const cursorPos = this.selectionStart;
+    
+    // Find the word being typed (look backwards from cursor)
+    let wordStart = cursorPos - 1;
+    while (wordStart >= 0 && !/\s/.test(text[wordStart])) {
+        wordStart--;
+    }
+    wordStart++;
+    
+    const currentWord = text.substring(wordStart, cursorPos);
+    
+    // Check if we're typing a mention (@) or hashtag (#)
+    if (currentWord.startsWith('@') && currentWord.length >= 1) {
+        autocompleteActive = true;
+        autocompleteType = 'mention';
+        autocompleteStart = wordStart;
+        autocompleteHeader.textContent = 'People';
+        debouncedSearch(currentWord.substring(1), 'mention');
+    } else if (currentWord.startsWith('#') && currentWord.length >= 1) {
+        autocompleteActive = true;
+        autocompleteType = 'tag';
+        autocompleteStart = wordStart;
+        autocompleteHeader.textContent = 'Hashtags';
+        debouncedSearch(currentWord.substring(1), 'tag');
+    } else {
+        hideAutocomplete();
+    }
+});
+
+function debouncedSearch(term, type) {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+        fetchAutocomplete(term, type);
+    }, 150);
+}
+
+function fetchAutocomplete(term, type) {
+    fetch(`/interactions/search/?term=${encodeURIComponent(term)}&type=${type}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.results && data.results.length > 0) {
+                autocompleteItems = data.results;
+                renderAutocompleteResults(data.results, type);
+                showAutocomplete();
+            } else {
+                hideAutocomplete();
+            }
+        })
+        .catch(() => hideAutocomplete());
+}
+
+function renderAutocompleteResults(results, type) {
+    autocompleteResults.innerHTML = '';
+    autocompleteSelectedIndex = 0;
+    
+    results.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'autocomplete-item' + (index === 0 ? ' active' : '');
+        div.dataset.index = index;
+        
+        if (type === 'mention') {
+            div.innerHTML = `
+                <img src="${item.avatar}" class="avatar" alt="">
+                <div class="info">
+                    <div class="name">${item.text}</div>
+                    <div class="username">@${item.id}</div>
+                </div>
+            `;
+        } else {
+            div.innerHTML = `
+                <div class="tag-icon">#</div>
+                <div class="info">
+                    <div class="name">${item.text}</div>
+                    <div class="count">${item.count || 0} posts</div>
+                </div>
+            `;
+        }
+        
+        div.addEventListener('click', () => selectAutocompleteItem(index));
+        div.addEventListener('mouseenter', () => {
+            document.querySelectorAll('.autocomplete-item').forEach(el => el.classList.remove('active'));
+            div.classList.add('active');
+            autocompleteSelectedIndex = index;
+        });
+        
+        autocompleteResults.appendChild(div);
+    });
+}
+
+function showAutocomplete() {
+    autocompleteDropdown.classList.remove('d-none');
+}
+
+function hideAutocomplete() {
+    autocompleteDropdown.classList.add('d-none');
+    autocompleteActive = false;
+    autocompleteItems = [];
+}
+
+function selectAutocompleteItem(index) {
+    const item = autocompleteItems[index];
+    if (!item) return;
+    
+    const text = postContent.value;
+    const cursorPos = postContent.selectionStart;
+    
+    // Find the end of the current word
+    let wordEnd = cursorPos;
+    while (wordEnd < text.length && !/\s/.test(text[wordEnd])) {
+        wordEnd++;
+    }
+    
+    // Build the replacement text
+    const prefix = autocompleteType === 'mention' ? '@' : '#';
+    const replacement = prefix + item.id + ' ';
+    
+    // Replace the current word with the selected item
+    const newText = text.substring(0, autocompleteStart) + replacement + text.substring(wordEnd);
+    postContent.value = newText;
+    
+    // Move cursor after the inserted text
+    const newCursorPos = autocompleteStart + replacement.length;
+    postContent.setSelectionRange(newCursorPos, newCursorPos);
+    postContent.focus();
+    
+    hideAutocomplete();
+}
+
+// Keyboard navigation for autocomplete
+postContent.addEventListener('keydown', function(e) {
+    if (!autocompleteActive || autocompleteItems.length === 0) return;
+    
+    const items = document.querySelectorAll('.autocomplete-item');
+    
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        items[autocompleteSelectedIndex].classList.remove('active');
+        autocompleteSelectedIndex = (autocompleteSelectedIndex + 1) % autocompleteItems.length;
+        items[autocompleteSelectedIndex].classList.add('active');
+        items[autocompleteSelectedIndex].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        items[autocompleteSelectedIndex].classList.remove('active');
+        autocompleteSelectedIndex = (autocompleteSelectedIndex - 1 + autocompleteItems.length) % autocompleteItems.length;
+        items[autocompleteSelectedIndex].classList.add('active');
+        items[autocompleteSelectedIndex].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' && autocompleteActive) {
+        e.preventDefault();
+        selectAutocompleteItem(autocompleteSelectedIndex);
+    } else if (e.key === 'Escape') {
+        hideAutocomplete();
+    }
+});
+
+// Hide autocomplete when clicking outside
+document.addEventListener('click', function(e) {
+    if (!postContent.contains(e.target) && !autocompleteDropdown.contains(e.target)) {
+        hideAutocomplete();
+    }
+});
+</script>
+{% endblock %}

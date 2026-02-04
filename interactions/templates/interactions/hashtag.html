@@ -1,0 +1,348 @@
+{% extends 'base.html' %}
+{% load static interaction_tags humanize %}
+
+{% block title %}#{{ tag.name }} - Mososi{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row g-4">
+        <!-- Main Content -->
+        <div class="col-12 col-lg-8">
+            
+            <!-- Hashtag Header Card -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4 hashtag-header-card">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-start justify-content-between">
+                        <div>
+                            <div class="d-flex align-items-center gap-3 mb-3">
+                                <div class="hashtag-icon-wrapper">
+                                    <i class="bi bi-hash fs-2 text-primary"></i>
+                                </div>
+                                <div>
+                                    <h1 class="h3 fw-bold mb-0">#{{ tag.name }}</h1>
+                                    <p class="text-muted mb-0">
+                                        <span class="fw-semibold text-dark">{{ tag.usage_count|intcomma }}</span> post{{ tag.usage_count|pluralize }}
+                                    </p>
+                                </div>
+                            </div>
+                            <p class="text-muted mb-0">
+                                <i class="bi bi-clock me-1"></i>
+                                First used {{ tag.created_at|naturaltime }}
+                            </p>
+                        </div>
+                        <button class="btn btn-outline-primary rounded-pill px-4 follow-hashtag-btn" 
+                                data-tag="{{ tag.name }}"
+                                onclick="toggleFollowTag('{{ tag.name }}', this)">
+                            <i class="bi bi-plus-lg me-1"></i>
+                            <span>Follow</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Posts with this hashtag -->
+            <div class="mb-3 d-flex align-items-center justify-content-between">
+                <h5 class="fw-bold mb-0">Posts</h5>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-light rounded-pill px-3" type="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-funnel me-1"></i>
+                        {{ sort|default:"Recent" }}
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end border-0 shadow rounded-4">
+                        <li><a class="dropdown-item rounded-3" href="?sort=recent"><i class="bi bi-clock me-2"></i>Recent</a></li>
+                        <li><a class="dropdown-item rounded-3" href="?sort=popular"><i class="bi bi-fire me-2"></i>Popular</a></li>
+                        <li><a class="dropdown-item rounded-3" href="?sort=top"><i class="bi bi-star me-2"></i>Top of all time</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            {% if posts %}
+                <div id="posts-list">
+                {% for post in posts %}
+                    <div class="card border-0 shadow-sm rounded-4 mb-4 post-card">
+                        <div class="card-body p-3">
+                            <!-- Post Header -->
+                            <div class="d-flex align-items-start gap-3 mb-3">
+                                <a href="{% url 'accounts:profile-view' post.author.username %}">
+                                    <img src="{% if post.author.profile.profile_picture %}{{ post.author.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                                         class="rounded-circle" style="width: 48px; height: 48px; object-fit: cover;">
+                                </a>
+                                <div class="flex-grow-1">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <a href="{% url 'accounts:profile-view' post.author.username %}" class="fw-bold text-dark text-decoration-none">
+                                            {{ post.author.get_full_name|default:post.author.username }}
+                                        </a>
+                                        {% if post.author.profile.is_verified %}
+                                        <i class="bi bi-patch-check-fill text-primary"></i>
+                                        {% endif %}
+                                    </div>
+                                    <div class="text-muted small">
+                                        @{{ post.author.username }} &bull; {{ post.created_at|naturaltime }}
+                                        {% if post.location %}<span class="ms-1"><i class="bi bi-geo-alt-fill text-danger"></i> {{ post.location }}</span>{% endif %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Post Content -->
+                            <div class="post-content mb-3">
+                                <p class="mb-0" style="white-space: pre-line;">{{ post.content|urlize_interactions }}</p>
+                            </div>
+
+                            {% if post.image %}
+                            <div class="post-image mb-3">
+                                <img src="{{ post.image.url }}" class="img-fluid rounded-4 w-100 cursor-pointer" 
+                                     style="max-height: 500px; object-fit: cover;"
+                                     onclick="openImageViewer('{{ post.image.url }}')">
+                            </div>
+                            {% endif %}
+
+                            <!-- Post Actions -->
+                            <div class="d-flex align-items-center justify-content-between border-top pt-3">
+                                <button class="btn btn-sm btn-light rounded-pill px-3 reaction-btn" 
+                                        onclick="toggleLike(this, {{ post.id }})"
+                                        data-liked="{{ post.is_liked|yesno:'true,false' }}">
+                                    <i class="bi {% if post.is_liked %}bi-heart-fill text-danger{% else %}bi-heart{% endif %} me-1"></i>
+                                    <span>{{ post.total_likes }}</span>
+                                </button>
+                                <a href="{% url 'normal_feed:post_detail' post.id %}" class="btn btn-sm btn-light rounded-pill px-3">
+                                    <i class="bi bi-chat me-1"></i>
+                                    <span>{{ post.total_comments }}</span>
+                                </a>
+                                <button class="btn btn-sm btn-light rounded-pill px-3" onclick="openShareModal({{ post.id }}, '{% url 'normal_feed:post_detail' post.id %}')">
+                                    <i class="bi bi-share me-1"></i>
+                                    <span>Share</span>
+                                </button>
+                                <button class="btn btn-sm btn-light rounded-pill px-3" onclick="toggleBookmark({{ post.id }}, this)">
+                                    <i class="bi {% if post.is_bookmarked %}bi-bookmark-fill text-primary{% else %}bi-bookmark{% endif %} me-1"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+                </div>
+
+                <!-- Pagination -->
+                {% if page_obj.has_other_pages %}
+                <nav aria-label="Page navigation" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link rounded-3 border-0" href="?page={{ page_obj.previous_page_number }}&sort={{ sort }}">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% for num in page_obj.paginator.page_range %}
+                            {% if page_obj.number == num %}
+                            <li class="page-item active"><span class="page-link rounded-3 border-0">{{ num }}</span></li>
+                            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <li class="page-item"><a class="page-link rounded-3 border-0" href="?page={{ num }}&sort={{ sort }}">{{ num }}</a></li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link rounded-3 border-0" href="?page={{ page_obj.next_page_number }}&sort={{ sort }}">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+            {% else %}
+                <!-- Empty State -->
+                <div class="card border-0 shadow-sm rounded-4">
+                    <div class="card-body text-center py-5">
+                        <div class="empty-state-icon mx-auto mb-3">
+                            <i class="bi bi-hash fs-1 text-muted opacity-50"></i>
+                        </div>
+                        <h5 class="fw-bold">No posts yet</h5>
+                        <p class="text-muted mb-4">Be the first to use #{{ tag.name }}!</p>
+                        <a href="{% url 'normal_feed:feed' %}" class="btn btn-primary rounded-pill px-4">
+                            <i class="bi bi-plus-lg me-2"></i>Create Post
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4 d-none d-lg-block">
+            <div class="sticky-top" style="top: 80px;">
+                
+                <!-- Related Hashtags -->
+                {% if related_tags %}
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-body p-3">
+                        <h6 class="fw-bold mb-3 text-muted small text-uppercase">Related Hashtags</h6>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for rtag in related_tags %}
+                            <a href="{% url 'interactions:hashtag' rtag.name %}" 
+                               class="badge bg-light text-dark text-decoration-none rounded-pill px-3 py-2 hashtag-badge">
+                                #{{ rtag.name }}
+                                <span class="text-muted ms-1 small">{{ rtag.usage_count|intcomma }}</span>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Trending Hashtags -->
+                {% if trending_tags %}
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-body p-3">
+                        <h6 class="fw-bold mb-3 text-muted small text-uppercase">
+                            <i class="bi bi-fire text-danger me-1"></i>Trending Now
+                        </h6>
+                        {% for ttag in trending_tags %}
+                        <a href="{% url 'interactions:hashtag' ttag.name %}" 
+                           class="d-flex align-items-center justify-content-between py-2 text-decoration-none trending-tag-item {% if tag.name == ttag.name %}active{% endif %}">
+                            <div>
+                                <span class="text-muted small me-2">{{ forloop.counter }}</span>
+                                <span class="fw-semibold text-dark">#{{ ttag.name }}</span>
+                            </div>
+                            <span class="text-muted small">{{ ttag.usage_count|intcomma }} posts</span>
+                        </a>
+                        {% endfor %}
+                        <a href="{% url 'interactions:trending' %}" class="btn btn-light btn-sm rounded-pill w-100 mt-2">
+                            See all trending
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Quick Actions -->
+                <div class="card border-0 shadow-sm rounded-4">
+                    <div class="card-body p-3">
+                        <h6 class="fw-bold mb-3 text-muted small text-uppercase">Quick Actions</h6>
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'normal_feed:feed' %}" class="btn btn-light rounded-3 text-start d-flex align-items-center gap-2">
+                                <i class="bi bi-house-fill text-primary"></i> Home Feed
+                            </a>
+                            <a href="{% url 'interactions:trending' %}" class="btn btn-light rounded-3 text-start d-flex align-items-center gap-2">
+                                <i class="bi bi-fire text-danger"></i> Trending Tags
+                            </a>
+                            <a href="{% url 'search_app:explore' %}" class="btn btn-light rounded-3 text-start d-flex align-items-center gap-2">
+                                <i class="bi bi-search text-info"></i> Explore
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Share Modal -->
+<div class="modal fade" id="shareModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-0">
+                <h6 class="modal-title fw-bold">Share Post</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-light rounded-3 text-start" onclick="copyPostLink()">
+                        <i class="bi bi-link-45deg me-2"></i>Copy Link
+                    </button>
+                    <button class="btn btn-light rounded-3 text-start" onclick="shareToWhatsApp()">
+                        <i class="bi bi-whatsapp me-2 text-success"></i>WhatsApp
+                    </button>
+                    <button class="btn btn-light rounded-3 text-start" onclick="shareToTwitter()">
+                        <i class="bi bi-twitter-x me-2"></i>Twitter/X
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentShareUrl = '';
+
+function toggleLike(btn, postId) {
+    fetch(`/feed/normal/like/${postId}/`)
+        .then(res => res.json())
+        .then(data => {
+            const icon = btn.querySelector('i');
+            const text = btn.querySelector('span');
+            if (data.liked) {
+                icon.className = 'bi bi-heart-fill text-danger me-1';
+            } else {
+                icon.className = 'bi bi-heart me-1';
+            }
+            text.textContent = data.total_likes || '';
+        });
+}
+
+function toggleBookmark(postId, btn) {
+    fetch(`/feed/normal/bookmark/${postId}/`)
+        .then(res => res.json())
+        .then(data => {
+            const icon = btn.querySelector('i');
+            if (data.bookmarked) {
+                icon.className = 'bi bi-bookmark-fill text-primary me-1';
+            } else {
+                icon.className = 'bi bi-bookmark me-1';
+            }
+        });
+}
+
+function openShareModal(postId, url) {
+    currentShareUrl = window.location.origin + url;
+    new bootstrap.Modal(document.getElementById('shareModal')).show();
+}
+
+function copyPostLink() {
+    navigator.clipboard.writeText(currentShareUrl);
+    alert('Link copied!');
+    bootstrap.Modal.getInstance(document.getElementById('shareModal')).hide();
+}
+
+function shareToWhatsApp() {
+    window.open(`https://wa.me/?text=${encodeURIComponent(currentShareUrl)}`, '_blank');
+}
+
+function shareToTwitter() {
+    window.open(`https://twitter.com/intent/tweet?url=${encodeURIComponent(currentShareUrl)}`, '_blank');
+}
+
+function openImageViewer(url) {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.9);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:pointer;';
+    overlay.innerHTML = `<img src="${url}" style="max-width:90%;max-height:90%;object-fit:contain;">`;
+    overlay.onclick = () => overlay.remove();
+    document.body.appendChild(overlay);
+}
+
+function toggleFollowTag(tagName, btn) {
+    fetch(`/interactions/follow-tag/${tagName}/`)
+        .then(res => res.json())
+        .then(data => {
+            const icon = btn.querySelector('i');
+            const text = btn.querySelector('span');
+            if (data.following) {
+                btn.classList.remove('btn-outline-primary');
+                btn.classList.add('btn-primary');
+                icon.className = 'bi bi-check-lg me-1';
+                text.textContent = 'Following';
+            } else {
+                btn.classList.remove('btn-primary');
+                btn.classList.add('btn-outline-primary');
+                icon.className = 'bi bi-plus-lg me-1';
+                text.textContent = 'Follow';
+            }
+        })
+        .catch(() => {
+            // Follow tag feature not yet implemented
+            alert('Follow hashtag feature coming soon!');
+        });
+}
+</script>
+{% endblock %}

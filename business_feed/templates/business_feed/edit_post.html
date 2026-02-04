@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% block title %}Edit Opportunity - {{ post.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-3" style="max-width: 700px;">
+    <!-- Header -->
+    <div class="mb-4 d-flex align-items-center justify-content-between">
+        <a href="{% url 'business_feed:feed' %}" class="btn btn-light rounded-pill btn-sm fw-bold text-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Cancel
+        </a>
+        <h5 class="fw-bold mb-0"><i class="bi bi-pencil me-2 text-success"></i>Edit Opportunity</h5>
+        <div style="width: 70px;"></div>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        <!-- Basic Info Card -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-white border-0 py-3 px-4">
+                <h6 class="fw-bold mb-0 text-success"><i class="bi bi-info-circle me-2"></i>Basic Information</h6>
+            </div>
+            <div class="card-body p-4 pt-0">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-muted">TITLE *</label>
+                    <input type="text" name="title" class="form-control rounded-pill" value="{{ post.title }}" required placeholder="e.g., Senior Developer Needed">
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-muted">DESCRIPTION *</label>
+                    <textarea name="description" class="form-control rounded-4" rows="5" required placeholder="Describe the opportunity in detail...">{{ post.description }}</textarea>
+                </div>
+                
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-muted">OPPORTUNITY TYPE</label>
+                        <select name="opportunity_type" class="form-select rounded-pill">
+                            <option value="partnership" {% if post.opportunity_type == 'partnership' %}selected{% endif %}>Partnership</option>
+                            <option value="investment" {% if post.opportunity_type == 'investment' %}selected{% endif %}>Investment</option>
+                            <option value="hiring" {% if post.opportunity_type == 'hiring' %}selected{% endif %}>Hiring</option>
+                            <option value="service" {% if post.opportunity_type == 'service' %}selected{% endif %}>Service Offering</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-muted">INDUSTRY</label>
+                        <input type="text" name="industry" class="form-control rounded-pill" value="{{ post.industry }}" placeholder="e.g., Technology, Finance">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Compensation Card -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-white border-0 py-3 px-4">
+                <h6 class="fw-bold mb-0 text-success"><i class="bi bi-cash-stack me-2"></i>Compensation</h6>
+            </div>
+            <div class="card-body p-4 pt-0">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold text-muted">CURRENCY</label>
+                        <select name="currency" class="form-select rounded-pill">
+                            <option value="USD" {% if post.currency == 'USD' %}selected{% endif %}>USD ($)</option>
+                            <option value="EUR" {% if post.currency == 'EUR' %}selected{% endif %}>EUR</option>
+                            <option value="GBP" {% if post.currency == 'GBP' %}selected{% endif %}>GBP</option>
+                            <option value="NGN" {% if post.currency == 'NGN' %}selected{% endif %}>NGN</option>
+                            <option value="KES" {% if post.currency == 'KES' %}selected{% endif %}>KES</option>
+                            <option value="ZAR" {% if post.currency == 'ZAR' %}selected{% endif %}>ZAR</option>
+                            <option value="INR" {% if post.currency == 'INR' %}selected{% endif %}>INR</option>
+                            <option value="CNY" {% if post.currency == 'CNY' %}selected{% endif %}>CNY</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold text-muted">MINIMUM BUDGET</label>
+                        <input type="number" name="budget_min" class="form-control rounded-pill" value="{{ post.budget_min|default:'' }}" placeholder="e.g., 1000" step="0.01">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold text-muted">MAXIMUM BUDGET</label>
+                        <input type="number" name="budget_max" class="form-control rounded-pill" value="{{ post.budget_max|default:'' }}" placeholder="e.g., 5000" step="0.01">
+                    </div>
+                </div>
+                
+                <div class="mt-3">
+                    <label class="form-label small fw-bold text-muted">BENEFITS</label>
+                    <textarea name="benefits" class="form-control rounded-4" rows="3" placeholder="e.g., Remote work, Health insurance, Stock options...">{{ post.benefits }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Location & Work Type Card -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-white border-0 py-3 px-4">
+                <h6 class="fw-bold mb-0 text-success"><i class="bi bi-geo-alt me-2"></i>Location & Work Type</h6>
+            </div>
+            <div class="card-body p-4 pt-0">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-muted">WORK TYPE</label>
+                        <select name="work_type" class="form-select rounded-pill">
+                            <option value="">Not specified</option>
+                            <option value="remote" {% if post.work_type == 'remote' %}selected{% endif %}>Remote</option>
+                            <option value="hybrid" {% if post.work_type == 'hybrid' %}selected{% endif %}>Hybrid</option>
+                            <option value="onsite" {% if post.work_type == 'onsite' %}selected{% endif %}>On-site</option>
+                            <option value="flexible" {% if post.work_type == 'flexible' %}selected{% endif %}>Flexible</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-muted">LOCATION</label>
+                        <input type="text" name="location" class="form-control rounded-pill" value="{{ post.location }}" placeholder="e.g., New York, Remote">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Requirements Card -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-white border-0 py-3 px-4">
+                <h6 class="fw-bold mb-0 text-success"><i class="bi bi-tools me-2"></i>Requirements</h6>
+            </div>
+            <div class="card-body p-4 pt-0">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-muted">REQUIRED SKILLS</label>
+                    <input type="text" name="required_skills" class="form-control rounded-pill" 
+                           value="{% for skill in post.required_skills %}{{ skill }}{% if not forloop.last %}, {% endif %}{% endfor %}" 
+                           placeholder="Python, JavaScript, Project Management (comma separated)">
+                    <small class="text-muted">Separate skills with commas</small>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-muted">PREFERRED QUALIFICATIONS</label>
+                    <textarea name="preferred_qualifications" class="form-control rounded-4" rows="3" placeholder="e.g., 5+ years experience, MBA preferred...">{{ post.preferred_qualifications }}</textarea>
+                </div>
+                
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-muted">POSITIONS AVAILABLE</label>
+                        <input type="number" name="positions_available" class="form-control rounded-pill" value="{{ post.positions_available }}" min="1">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-muted">TIMELINE</label>
+                        <input type="text" name="timeline" class="form-control rounded-pill" value="{{ post.timeline }}" placeholder="e.g., 3 months, Immediate">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Deadline & Visibility Card -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-white border-0 py-3 px-4">
+                <h6 class="fw-bold mb-0 text-success"><i class="bi bi-calendar-event me-2"></i>Deadline & Visibility</h6>
+            </div>
+            <div class="card-body p-4 pt-0">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-muted">APPLICATION DEADLINE</label>
+                        <input type="datetime-local" name="application_deadline" class="form-control rounded-pill" 
+                               value="{% if post.application_deadline %}{{ post.application_deadline|date:'Y-m-d\TH:i' }}{% endif %}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-muted">STATUS</label>
+                        <div class="form-check form-switch mt-2">
+                            <input class="form-check-input" type="checkbox" name="is_collaboration_open" id="isOpen" {% if post.is_collaboration_open %}checked{% endif %}>
+                            <label class="form-check-label" for="isOpen">Accepting Applications</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Current Image -->
+                {% if post.image %}
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-muted">CURRENT IMAGE</label>
+                    <div class="position-relative d-inline-block">
+                        <img src="{{ post.image.url }}" class="rounded-4" style="max-width: 200px; max-height: 150px; object-fit: cover;">
+                    </div>
+                </div>
+                {% endif %}
+                
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-muted">{% if post.image %}REPLACE{% else %}ADD{% endif %} IMAGE</label>
+                    <input type="file" name="image" class="form-control rounded-pill" accept="image/*">
+                </div>
+            </div>
+        </div>
+
+        <!-- Submit Section -->
+        <div class="d-flex gap-3 justify-content-end">
+            <a href="{% url 'business_feed:view_post' post.id %}" class="btn btn-light rounded-pill fw-bold px-4">
+                <i class="bi bi-x-circle me-1"></i>Cancel
+            </a>
+            <button type="submit" class="btn btn-success rounded-pill fw-bold px-4">
+                <i class="bi bi-check-circle me-1"></i>Save Changes
+            </button>
+        </div>
+    </form>
+</div>
+
+<style>
+.form-check-input:checked {
+    background-color: #198754;
+    border-color: #198754;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,424 @@
+{% extends 'base.html' %}
+{% load static interaction_tags %}
+{% block title %}Post by {{ post.author.username }} - Mososi{% endblock %}
+
+{% block content %}
+<div class="container py-3" style="max-width: 650px;">
+    <!-- Back Header -->
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <a href="{% url 'normal_feed:feed' %}" class="btn btn-light rounded-pill btn-sm fw-bold text-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
+        <span class="fw-bold">Post</span>
+        <div style="width: 70px;"></div>
+    </div>
+
+    <!-- Main Post Card -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <!-- Header -->
+        <div class="p-3 d-flex align-items-start justify-content-between">
+            <div class="d-flex align-items-center gap-3 cursor-pointer" onclick="window.location.href='{% url 'accounts:profile-view' post.author.username %}'">
+                <img src="{% if post.author.profile.profile_picture %}{{ post.author.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                     class="rounded-circle border" style="width:48px; height:48px; object-fit:cover;">
+                <div>
+                    <h6 class="mb-0 fw-bold">{{ post.author.get_full_name|default:post.author.username }}</h6>
+                    <div class="d-flex align-items-center gap-2 text-muted small">
+                        <span>@{{ post.author.username }}</span>
+                        <span>&middot;</span>
+                        <span>{{ post.created_at|timesince }} ago</span>
+                    </div>
+                    {% if post.feeling or post.location %}
+                    <div class="d-flex align-items-center gap-2 text-muted small mt-1">
+                        {% if post.feeling %}
+                            <span>
+                                {% if post.feeling == 'happy' %}😊{% elif post.feeling == 'excited' %}🎉{% elif post.feeling == 'grateful' %}🙏{% elif post.feeling == 'blessed' %}✨{% elif post.feeling == 'loved' %}❤️{% elif post.feeling == 'motivated' %}💪{% elif post.feeling == 'thoughtful' %}🤔{% elif post.feeling == 'relaxed' %}😌{% else %}😊{% endif %}
+                                Feeling {{ post.feeling }}
+                            </span>
+                        {% endif %}
+                        {% if post.location %}
+                            <span><i class="bi bi-geo-alt-fill text-danger"></i> {{ post.location }}</span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Options Menu -->
+            <div class="dropdown">
+                <button class="btn btn-light btn-sm rounded-circle" data-bs-toggle="dropdown">
+                    <i class="bi bi-three-dots"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-4">
+                    <li>
+                        <button class="dropdown-item py-2" onclick="toggleBookmark({{ post.id }}, this)">
+                            <i class="bi {% if request.user in post.bookmarked_by.all %}bi-bookmark-fill text-primary{% else %}bi-bookmark{% endif %} me-2"></i>
+                            {% if request.user in post.bookmarked_by.all %}Saved{% else %}Save Post{% endif %}
+                        </button>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    {% if request.user == post.author %}
+                        <li><a class="dropdown-item py-2" href="{% url 'normal_feed:edit_post' post.id %}"><i class="bi bi-pencil me-2"></i>Edit</a></li>
+                        <li><a class="dropdown-item py-2 text-danger" href="{% url 'normal_feed:delete_post' post.id %}" onclick="return confirm('Delete post?')"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                    {% else %}
+                        <li><button class="dropdown-item py-2 text-danger" onclick="openReportModal('normal_feed.normalpost', {{ post.id }})"><i class="bi bi-flag-fill me-2"></i>Report</button></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div class="px-3 pb-3">
+            {% if post.content %}
+                <p class="mb-0 fs-5" style="white-space: pre-wrap; line-height: 1.6;">{{ post.content|urlize_interactions }}</p>
+            {% endif %}
+        </div>
+        
+        <!-- Image -->
+        {% if post.image %}
+            <div class="post-image-container">
+                <img src="{{ post.image.url }}" class="img-fluid w-100" style="max-height: 500px; object-fit: cover; cursor: pointer;" 
+                     onclick="openImageViewer('{{ post.image.url }}')">
+            </div>
+        {% endif %}
+
+        <!-- Engagement Stats -->
+        <div class="px-3 py-2 border-top d-flex justify-content-between text-muted small">
+            <div class="d-flex align-items-center gap-1">
+                {% if post.total_likes > 0 %}
+                    <span class="reaction-icons">❤️</span>
+                    <span class="ms-1 fw-bold">{{ post.total_likes }}</span>
+                {% endif %}
+            </div>
+            <div class="d-flex gap-3">
+                <span>{{ post.comments.count }} comment{{ post.comments.count|pluralize }}</span>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="px-3 py-2 border-top d-flex justify-content-around">
+            <!-- Like with Reaction Picker -->
+            <div class="position-relative reaction-wrapper flex-grow-1">
+                <button class="btn btn-light w-100 rounded-pill like-btn d-flex align-items-center justify-content-center gap-2" 
+                        onclick="toggleLike(this, {{ post.id }})"
+                        onmouseenter="showReactionPicker(this)">
+                    <i class="bi {% if request.user in post.likes.all %}bi-heart-fill text-danger{% else %}bi-heart{% endif %}"></i>
+                    <span>{% if request.user in post.likes.all %}Liked{% else %}Like{% endif %}</span>
+                </button>
+                <div class="reaction-picker d-none position-absolute bottom-100 start-50 translate-middle-x mb-2 bg-white rounded-pill shadow-lg p-2 d-flex gap-1"
+                     onmouseleave="hideReactionPicker(this)">
+                    <button class="btn btn-sm reaction-option" onclick="setReaction({{ post.id }}, 'like', this)" title="Like">👍</button>
+                    <button class="btn btn-sm reaction-option" onclick="setReaction({{ post.id }}, 'love', this)" title="Love">❤️</button>
+                    <button class="btn btn-sm reaction-option" onclick="setReaction({{ post.id }}, 'haha', this)" title="Haha">😂</button>
+                    <button class="btn btn-sm reaction-option" onclick="setReaction({{ post.id }}, 'wow', this)" title="Wow">😮</button>
+                    <button class="btn btn-sm reaction-option" onclick="setReaction({{ post.id }}, 'sad', this)" title="Sad">😢</button>
+                    <button class="btn btn-sm reaction-option" onclick="setReaction({{ post.id }}, 'angry', this)" title="Angry">😠</button>
+                </div>
+            </div>
+            
+            <button class="btn btn-light flex-grow-1 rounded-pill d-flex align-items-center justify-content-center gap-2" 
+                    onclick="document.getElementById('comment-input').focus()">
+                <i class="bi bi-chat"></i>
+                <span>Comment</span>
+            </button>
+            
+            <button class="btn btn-light flex-grow-1 rounded-pill d-flex align-items-center justify-content-center gap-2" 
+                    onclick="openShareModal()">
+                <i class="bi bi-share"></i>
+                <span>Share</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Comments Section -->
+    <div class="mb-3 d-flex align-items-center justify-content-between">
+        <h6 class="fw-bold mb-0">{{ post.comments.count }} Comment{{ post.comments.count|pluralize }}</h6>
+        <div class="dropdown">
+            <button class="btn btn-sm btn-light rounded-pill" data-bs-toggle="dropdown">
+                <i class="bi bi-sort-down me-1"></i>Sort
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-3">
+                <li><a class="dropdown-item small" href="?sort=newest">Newest first</a></li>
+                <li><a class="dropdown-item small" href="?sort=oldest">Oldest first</a></li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="comments-container mb-5 pb-5">
+        {% for comment in post.comments.all %}
+            {% if not comment.parent %}
+            <div class="comment-thread mb-3" id="comment-{{ comment.id }}">
+                <div class="d-flex gap-2">
+                    <a href="{% url 'accounts:profile-view' comment.author.username %}">
+                        <img src="{% if comment.author.profile.profile_picture %}{{ comment.author.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                             class="rounded-circle" style="width:36px; height:36px; object-fit:cover;">
+                    </a>
+                    <div class="flex-grow-1">
+                        <div class="bg-white p-3 rounded-4 shadow-sm position-relative">
+                            <a href="{% url 'accounts:profile-view' comment.author.username %}" class="fw-bold text-dark text-decoration-none">
+                                {{ comment.author.get_full_name|default:comment.author.username }}
+                            </a>
+                            <p class="mb-0 mt-1">{{ comment.text|urlize_interactions }}</p>
+                            
+                            {% if request.user == comment.author or request.user == post.author %}
+                            <button class="btn btn-link btn-sm p-0 text-danger position-absolute top-0 end-0 me-2 mt-2 opacity-50" 
+                                    onclick="deleteComment({{ comment.id }})">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Comment Actions -->
+                        <div class="d-flex align-items-center gap-3 mt-1 ms-2" style="font-size: 0.8rem;">
+                            <span class="text-muted">{{ comment.created_at|timesince }}</span>
+                            
+                            <button class="btn btn-link btn-sm p-0 text-decoration-none d-flex align-items-center gap-1 text-secondary fw-bold" 
+                                    onclick="toggleCommentLike(this, {{ comment.id }})">
+                                <i class="bi {% if request.user in comment.likes.all %}bi-heart-fill text-danger{% else %}bi-heart{% endif %}"></i>
+                                <span>{% if comment.total_likes > 0 %}{{ comment.total_likes }}{% else %}Like{% endif %}</span>
+                            </button>
+
+                            <button class="btn btn-link btn-sm p-0 text-decoration-none text-secondary fw-bold" 
+                                    onclick="prepareReply({{ comment.id }}, '{{ comment.author.username }}')">
+                                <i class="bi bi-reply-fill me-1"></i>Reply
+                            </button>
+                        </div>
+
+                        <!-- Replies -->
+                        {% if comment.replies.count > 0 %}
+                        <div class="replies ms-4 mt-3 ps-3 border-start border-2" id="replies-{{ comment.id }}">
+                            {% for reply in comment.replies.all %}
+                            <div class="d-flex gap-2 mb-2" id="comment-{{ reply.id }}">
+                                <a href="{% url 'accounts:profile-view' reply.author.username %}">
+                                    <img src="{% if reply.author.profile.profile_picture %}{{ reply.author.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                                         class="rounded-circle" style="width:28px; height:28px; object-fit:cover;">
+                                </a>
+                                <div class="flex-grow-1">
+                                    <div class="bg-white p-2 rounded-3 shadow-sm position-relative">
+                                        <a href="{% url 'accounts:profile-view' reply.author.username %}" class="fw-bold text-dark text-decoration-none small">
+                                            {{ reply.author.get_full_name|default:reply.author.username }}
+                                        </a>
+                                        <p class="mb-0 small">{{ reply.text|urlize_interactions }}</p>
+                                        {% if request.user == reply.author or request.user == post.author %}
+                                        <button class="btn btn-link btn-sm p-0 text-danger position-absolute top-0 end-0 me-1 mt-1 opacity-50" onclick="deleteComment({{ reply.id }})"><i class="bi bi-x-lg" style="font-size: 0.7rem;"></i></button>
+                                        {% endif %}
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2 mt-1 ms-1" style="font-size: 0.7rem;">
+                                        <span class="text-muted">{{ reply.created_at|timesince }}</span>
+                                        <button class="btn btn-link btn-sm p-0 text-decoration-none text-secondary fw-bold" 
+                                                onclick="toggleCommentLike(this, {{ reply.id }})">
+                                            <i class="bi {% if request.user in reply.likes.all %}bi-heart-fill text-danger{% else %}bi-heart{% endif %}"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        {% empty %}
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-chat-square-text fs-1 opacity-25"></i>
+                <p class="mt-2">No comments yet. Be the first to share your thoughts!</p>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Sticky Comment Input -->
+    <div class="fixed-bottom bg-white border-top p-3 shadow-lg" style="z-index: 3000; max-width: 650px; margin: 0 auto; left:0; right:0;">
+        <div id="reply-indicator" class="small text-primary mb-2 d-none">
+            <i class="bi bi-reply-fill me-1"></i>
+            Replying to <span id="reply-user" class="fw-bold"></span>
+            <button class="btn btn-link btn-sm p-0 text-danger ms-2" onclick="cancelReply()">
+                <i class="bi bi-x-circle"></i>
+            </button>
+        </div>
+        <form onsubmit="submitComment(event, this)" class="d-flex gap-2 align-items-center">
+            {% csrf_token %}
+            <input type="hidden" name="parent_id" id="parent-id">
+            <img src="{% if user.profile.profile_picture %}{{ user.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                 class="rounded-circle" style="width:40px; height:40px; object-fit:cover;">
+            <div class="flex-grow-1 position-relative">
+                <input type="text" name="text" id="comment-input" class="form-control rounded-pill bg-light border-0 px-4 py-2" 
+                       placeholder="Write a comment..." required>
+            </div>
+            <button type="submit" class="btn btn-primary rounded-circle" style="width:44px; height:44px;">
+                <i class="bi bi-send-fill"></i>
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Share Modal -->
+<div class="modal fade" id="shareModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-0">
+                <h6 class="modal-title fw-bold">Share Post</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-light rounded-3 text-start" onclick="copyPostLink()">
+                        <i class="bi bi-link-45deg me-2"></i>Copy Link
+                    </button>
+                    <button class="btn btn-light rounded-3 text-start" onclick="shareToWhatsApp()">
+                        <i class="bi bi-whatsapp me-2 text-success"></i>WhatsApp
+                    </button>
+                    <button class="btn btn-light rounded-3 text-start" onclick="shareToTwitter()">
+                        <i class="bi bi-twitter-x me-2"></i>Twitter/X
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const postId = {{ post.id }};
+const shareUrl = window.location.href;
+
+// Like Functions
+function toggleLike(btn, postId) {
+    fetch(`/feed/normal/like/${postId}/`).then(res=>res.json()).then(data=>{
+        const icon = btn.querySelector('i');
+        const text = btn.querySelector('span');
+        if(data.liked) { 
+            icon.className = "bi bi-heart-fill text-danger"; 
+            text.textContent = 'Liked';
+        } else { 
+            icon.className = "bi bi-heart"; 
+            text.textContent = 'Like';
+        }
+    });
+}
+
+let reactionTimeout;
+function showReactionPicker(btn) {
+    const picker = btn.nextElementSibling;
+    clearTimeout(reactionTimeout);
+    picker.classList.remove('d-none');
+}
+
+function hideReactionPicker(picker) {
+    reactionTimeout = setTimeout(() => {
+        picker.classList.add('d-none');
+    }, 300);
+}
+
+function setReaction(postId, reactionType, btn) {
+    const formData = new FormData();
+    formData.append('reaction_type', reactionType);
+    formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+    
+    fetch(`/feed/normal/react/${postId}/`, {
+        method: 'POST',
+        body: formData
+    }).then(res => res.json()).then(data => {
+        btn.closest('.reaction-picker').classList.add('d-none');
+        location.reload();
+    });
+}
+
+// Comment Functions
+function toggleCommentLike(btn, commentId) {
+    fetch(`/feed/normal/comment/like/${commentId}/`).then(res=>res.json()).then(data=>{
+        const icon = btn.querySelector('i');
+        const text = btn.querySelector('span');
+        
+        if (data.total_likes > 0) text.textContent = data.total_likes;
+        else text.textContent = 'Like';
+
+        if(data.liked) {
+            icon.classList.replace('bi-heart', 'bi-heart-fill');
+            icon.classList.add('text-danger');
+        } else {
+            icon.classList.replace('bi-heart-fill', 'bi-heart');
+            icon.classList.remove('text-danger');
+        }
+    });
+}
+
+function prepareReply(commentId, username) {
+    document.getElementById('reply-indicator').classList.remove('d-none');
+    document.getElementById('reply-user').textContent = '@' + username;
+    document.getElementById('parent-id').value = commentId;
+    document.getElementById('comment-input').focus();
+}
+
+function cancelReply() {
+    document.getElementById('reply-indicator').classList.add('d-none');
+    document.getElementById('parent-id').value = '';
+}
+
+function deleteComment(id) {
+    if(confirm('Delete this comment?')) {
+        fetch(`/feed/normal/comment/delete/${id}/`, {
+            headers: {'X-Requested-With': 'XMLHttpRequest'}
+        }).then(() => {
+            document.getElementById(`comment-${id}`).remove();
+        });
+    }
+}
+
+function submitComment(e, form) {
+    e.preventDefault();
+    const formData = new FormData(form);
+    fetch(`/feed/normal/comment/${postId}/`, {
+        method: 'POST', 
+        body: formData,
+        headers: {'X-Requested-With': 'XMLHttpRequest'}
+    }).then(res => res.json()).then(data => {
+        if(data.status === 'ok') window.location.reload();
+    });
+}
+
+// Bookmark
+function toggleBookmark(postId, btn) {
+    fetch(`/feed/normal/bookmark/${postId}/`)
+        .then(res => res.json())
+        .then(data => {
+            const icon = btn.querySelector('i');
+            if (data.bookmarked) {
+                icon.className = 'bi bi-bookmark-fill text-primary me-2';
+                btn.innerHTML = '<i class="bi bi-bookmark-fill text-primary me-2"></i>Saved';
+            } else {
+                icon.className = 'bi bi-bookmark me-2';
+                btn.innerHTML = '<i class="bi bi-bookmark me-2"></i>Save Post';
+            }
+        });
+}
+
+// Share Functions
+function openShareModal() {
+    new bootstrap.Modal(document.getElementById('shareModal')).show();
+}
+
+function copyPostLink() {
+    navigator.clipboard.writeText(shareUrl);
+    alert('Link copied!');
+    bootstrap.Modal.getInstance(document.getElementById('shareModal')).hide();
+}
+
+function shareToWhatsApp() {
+    window.open(`https://wa.me/?text=${encodeURIComponent(shareUrl)}`, '_blank');
+}
+
+function shareToTwitter() {
+    window.open(`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}`, '_blank');
+}
+
+// Image Viewer
+function openImageViewer(url) {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.9);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:pointer;';
+    overlay.innerHTML = `<img src="${url}" style="max-width:90%;max-height:90%;object-fit:contain;">`;
+    overlay.onclick = () => overlay.remove();
+    document.body.appendChild(overlay);
+}
+</script>
+{% endblock %}

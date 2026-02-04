@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ post_to_be_displayed.title }} - MySocial{% endblock %}
+
+{% block pagestyle %}
+<style>
+.post-card, .thought-card {
+    border-radius: 12px;
+    overflow: hidden;
+}
+.thought-card {
+    margin-bottom: 15px;
+    display: flex;
+    align-items: start;
+    gap: 12px;
+    padding: 10px;
+    background-color: #f8f9fa;
+}
+.thought-card .thought-content {
+    flex-grow: 1;
+}
+.profile-pic {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    cursor: pointer;
+    border: 2px solid #0d6efd;
+}
+.hover-shadow:hover {
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  transition: all 0.3s;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card mb-4 shadow-sm post-card">
+    <div class="card-body">
+        <h4>{{ post_to_be_displayed.title }}</h4>
+        <p>{{ post_to_be_displayed.content }}</p>
+        <span class="badge bg-secondary">by {{ post_to_be_displayed.user.get_full_name }}</span>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        {% if request.user == post_to_be_displayed.user %}
+        <div>
+            <a href="{% url 'posts:edit-post-view' post_to_be_displayed.id %}" class="btn btn-sm btn-outline-warning me-1">
+                <i class="bi bi-pencil-fill"></i> Edit
+            </a>
+            <a href="{% url 'posts:delete-post-view' post_to_be_displayed.id %}" class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-trash-fill"></i> Delete
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Thoughts Form -->
+<div class="card mb-3 shadow-sm">
+    <div class="card-body">
+        <form action="{% url 'thoughts:add-thought' post_to_be_displayed.id %}" method="post">
+            {% csrf_token %}
+            <div class="input-group">
+                <input type="text" name="thought-content" class="form-control" placeholder="Share your thought..." required>
+                <button class="btn btn-outline-primary" type="submit"><i class="bi bi-send-fill"></i> Post</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Thoughts List -->
+<h5 class="mb-3">Thoughts</h5>
+{% for thought in page_obj %}
+<div class="card thought-card shadow-sm">
+    <!-- Profile Picture -->
+    <a href="{% url 'connection:chat' thought.user.username %}">
+        {% if thought.user.profile.profile_picture %}
+            <img src="{{ thought.user.profile.profile_picture.url }}" alt="{{ thought.user.get_full_name }}" class="profile-pic">
+        {% else %}
+            <img src="{% static 'images/default_avatar.jpg' %}" alt="{{ thought.user.get_full_name }}" class="profile-pic">
+        {% endif %}
+    </a>
+
+    <div class="thought-content">
+        <strong>{{ thought.user.get_full_name }}</strong> 
+        <span class="text-muted"> • {{ thought.created_at|timesince }} ago</span>
+        <p>{{ thought.content }}</p>
+    </div>
+
+    <div>
+        {% if thought.user == request.user or post_to_be_displayed.user == request.user %}
+        <a href="{% url 'thoughts:delete-thought' thought.id %}" class="btn btn-sm btn-outline-danger">
+            <i class="bi bi-trash-fill"></i>
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% empty %}
+<p class="text-muted">No thoughts yet. Be the first to share!</p>
+{% endfor %}
+
+<!-- Pagination Controls -->
+{% if page_obj.has_other_pages %}
+<nav aria-label="Thought pagination">
+  <ul class="pagination justify-content-center mt-3 pagination-sm">
+    {% if page_obj.has_previous %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+      </li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">Previous</span></li>
+    {% endif %}
+
+    <li class="page-item disabled">
+      <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    </li>
+
+    {% if page_obj.has_next %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a>
+      </li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">Next</span></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

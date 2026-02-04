@@ -1,0 +1,76 @@
+  <!-- Report Content Modal -->
+  <div class="modal fade" id="reportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg rounded-4">
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title fw-bold text-danger">Report Content</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form id="reportForm" onsubmit="submitReport(event)">
+            {% csrf_token %}
+            <input type="hidden" name="content_type" id="reportContentType">
+            <input type="hidden" name="object_id" id="reportObjectId">
+            
+            <div class="mb-3">
+                <label class="form-label fw-bold small text-muted">Reason</label>
+                <select name="reason" class="form-select rounded-pill" required>
+                    <option value="" selected disabled>Select a reason...</option>
+                    <option value="spam">Spam or Misleading</option>
+                    <option value="harassment">Harassment or Bullying</option>
+                    <option value="hate_speech">Hate Speech</option>
+                    <option value="violence">Violence or Physical Harm</option>
+                    <option value="nudity">Nudity or Sexual Content</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold small text-muted">Details (Optional)</label>
+                <textarea name="description" class="form-control rounded-4" rows="3" placeholder="Provide more context..."></textarea>
+            </div>
+            <div class="d-grid">
+                <button type="submit" class="btn btn-danger rounded-pill fw-bold">Submit Report</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openReportModal(contentType, objectId) {
+        document.getElementById('reportContentType').value = contentType;
+        document.getElementById('reportObjectId').value = objectId;
+        new bootstrap.Modal(document.getElementById('reportModal')).show();
+    }
+
+    function submitReport(e) {
+        e.preventDefault();
+        const form = e.target;
+        const formData = new FormData(form);
+        const btn = form.querySelector('button[type="submit"]');
+        
+        btn.disabled = true;
+        btn.textContent = 'Submitting...';
+
+        fetch('/moderation/submit/', {
+            method: 'POST',
+            body: formData,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                alert('Report submitted. Thank you for keeping Mososi safe.');
+                bootstrap.Modal.getInstance(document.getElementById('reportModal')).hide();
+                form.reset();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .finally(() => {
+            btn.disabled = false;
+            btn.textContent = 'Submit Report';
+        });
+    }
+  </script>

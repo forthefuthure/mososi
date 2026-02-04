@@ -1,0 +1,935 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ session.title }} - LIVE{% endblock %}
+
+{% block pagestyle %}
+<style>
+/* Fullscreen Dark Mode Override */
+body { background-color: #000; padding-top: 0 !important; padding-bottom: 0 !important; overflow: hidden; }
+.navbar, footer, .bottom-nav { display: none !important; }
+.live-room { position: relative; width: 100vw; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+.live-header { position: absolute; top: 0; left: 0; width: 100%; padding: 20px; z-index: 100; display: flex; justify-content: space-between; align-items: flex-start; background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent); }
+.main-stage { 
+    position: absolute; 
+    top: 0; 
+    left: 0; 
+    width: 100%; 
+    height: 100%; 
+    background: #111; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    overflow: hidden; 
+    z-index: 1;
+}
+.main-stage video { 
+    width: 100%; 
+    height: 100%; 
+    object-fit: contain; 
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+/* Camera Grid (Strictly Director Only) */
+.collab-grid { position: absolute; bottom: 100px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 50; max-height: 60vh; overflow-y: auto; scrollbar-width: none; }
+.cam-slot { width: 120px; height: 160px; background: #222; border-radius: 12px; border: 2px solid rgba(255,255,255,0.2); overflow: hidden; position: relative; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
+.cam-slot.active-feed { border-color: #ff4757; box-shadow: 0 0 15px rgba(255, 71, 87, 0.5); transform: scale(1.05); }
+.cam-slot video { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.cam-placeholder { color: rgba(255,255,255,0.3); text-align: center; font-size: 0.7rem; }
+.cam-label { position: absolute; bottom: 0; left: 0; width: 100%; background: rgba(0,0,0,0.5); color: #fff; font-size: 0.6rem; padding: 2px; text-align: center; }
+
+/* Chat Overlay */
+.live-chat-overlay { position: absolute; bottom: 80px; left: 0; width: 100%; max-width: 400px; height: 35vh; background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 100%); z-index: 40; padding: 20px; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
+.live-chat-overlay > * { pointer-events: auto; }
+.chat-messages { overflow-y: auto; max-height: 80%; scrollbar-width: none; display: flex; flex-direction: column; gap: 5px; }
+.live-msg { color: #fff; font-size: 0.85rem; text-shadow: 0 1px 2px #000; animation: fadeIn 0.3s ease; }
+.live-msg b { color: #ffdd59; margin-right: 5px; }
+
+/* On Air Indicator */
+.on-air-banner { position: absolute; top: 80px; left: 50%; transform: translateX(-50%); background: #ff4757; color: #fff; padding: 10px 30px; border-radius: 50px; font-weight: 900; letter-spacing: 2px; z-index: 200; display: none; box-shadow: 0 0 20px rgba(255, 71, 87, 0.6); animation: pulse 1.5s infinite; }
+@keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+.live-controls { position: absolute; bottom: 20px; right: 20px; left: 20px; display: flex; justify-content: space-between; align-items: center; z-index: 100; }
+@media (min-width: 768px) { .live-controls { left: auto; width: auto; gap: 15px; } }
+.control-btn { width: 45px; height: 45px; border-radius: 50%; border: none; background: rgba(255,255,255,0.2); backdrop-filter: blur(10px); color: white; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.3s; }
+.control-btn:hover { background: rgba(255,255,255,0.3); transform: scale(1.1); }
+.control-btn.end-stream { background: #ff4757; }
+.control-btn.muted { background: rgba(255, 71, 87, 0.8); }
+
+/* Mute Button - Mobile First */
+.mute-button { 
+    position: absolute; 
+    bottom: 80px; 
+    right: 20px; 
+    z-index: 100; 
+}
+.mute-button .btn { 
+    border-radius: 25px; 
+    padding: 8px 12px; 
+    font-weight: 600; 
+    backdrop-filter: blur(10px); 
+    transition: all 0.3s; 
+    position: relative; 
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+.mute-button .btn.muted { background: rgba(255, 71, 87, 0.9); border-color: #ff4757; }
+.mute-button .btn:not(.muted) { background: rgba(40, 167, 69, 0.9); border-color: #28a745; }
+.mute-button .btn:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+.mute-button .btn:active { transform: scale(0.95); }
+
+/* Volume Control - Mobile First */
+.volume-control-container { 
+    position: absolute; 
+    bottom: 100%; 
+    right: 0; 
+    margin-bottom: 8px; 
+    background: rgba(0,0,0,0.95); 
+    backdrop-filter: blur(10px); 
+    border-radius: 12px; 
+    padding: 12px; 
+    min-width: 140px; 
+    max-width: 200px;
+    display: none; 
+    z-index: 200; 
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5); 
+}
+.volume-control-container.show { display: block; animation: slideUp 0.3s ease; }
+@keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.volume-slider-container { display: flex; align-items: center; gap: 8px; }
+.volume-slider { flex: 1; height: 6px; background: rgba(255,255,255,0.2); border-radius: 3px; outline: none; -webkit-appearance: none; appearance: none; }
+.volume-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; background: #fff; border-radius: 50%; cursor: pointer; }
+.volume-slider::-moz-range-thumb { width: 16px; height: 16px; background: #fff; border-radius: 50%; cursor: pointer; border: none; }
+.volume-value { color: white; font-size: 0.75rem; font-weight: 600; min-width: 35px; text-align: right; }
+
+/* Mobile Responsive */
+@media (min-width: 768px) {
+    .mute-button { 
+        top: 20px; 
+        bottom: auto; 
+        right: 120px; 
+    }
+    .volume-control-container { 
+        top: 100%; 
+        bottom: auto; 
+        margin-top: 8px; 
+        margin-bottom: 0; 
+    }
+    .mute-button .btn { 
+        padding: 8px 16px; 
+        font-size: 0.9rem;
+    }
+}
+
+/* Audio Level Indicator - Hidden on mobile, shown on desktop */
+.audio-level-indicator { display: none; align-items: center; gap: 4px; margin-left: 8px; }
+.audio-bar { width: 3px; height: 12px; background: rgba(255,255,255,0.3); border-radius: 2px; transition: all 0.1s; }
+.audio-bar.active { background: #28a745; }
+.audio-bar:nth-child(1) { animation-delay: 0s; }
+.audio-bar:nth-child(2) { animation-delay: 0.1s; }
+.audio-bar:nth-child(3) { animation-delay: 0.2s; }
+@keyframes audioPulse { 0%, 100% { height: 8px; opacity: 0.5; } 50% { height: 16px; opacity: 1; } }
+.audio-level-indicator.active .audio-bar { animation: audioPulse 0.6s ease-in-out infinite; }
+
+@media (min-width: 768px) {
+    .audio-level-indicator { display: inline-flex; }
+}
+
+/* Toast Notification - Mobile First */
+.toast-notification { 
+    position: fixed; 
+    top: 80px; 
+    left: 20px; 
+    right: 20px; 
+    background: rgba(0,0,0,0.95); 
+    color: white; 
+    padding: 12px 16px; 
+    border-radius: 8px; 
+    z-index: 10000; 
+    display: none; 
+    animation: slideInDown 0.3s ease; 
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3); 
+    max-width: 400px;
+    margin: 0 auto;
+}
+.toast-notification.show { display: block; }
+@keyframes slideInDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+@media (min-width: 768px) {
+    .toast-notification { 
+        top: 20px; 
+        left: auto; 
+        right: 20px; 
+        max-width: 300px;
+        animation: slideInRight 0.3s ease;
+    }
+    @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+}
+
+/* Tooltip */
+.mute-button .btn[title]:hover::after { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.9); color: white; padding: 6px 10px; border-radius: 6px; font-size: 0.75rem; white-space: nowrap; margin-bottom: 5px; pointer-events: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="live-room">
+    <div id="onAirBanner" class="on-air-banner">ON AIR</div>
+    <div class="live-header">
+        <div class="d-flex align-items-center gap-3">
+            <a href="{% url 'live_feed:channel_list' %}" class="btn btn-sm btn-dark rounded-circle"><i class="bi bi-x-lg"></i></a>
+            <div class="d-flex align-items-center gap-2">
+                <img src="{{ session.host.profile.profile_picture.url }}" class="rounded-circle border border-2 border-danger" style="width:40px;height:40px;object-fit:cover;">
+                <div>
+                    <h6 class="text-white mb-0 fw-bold">{{ session.title }}</h6>
+                    <small class="text-white-50">
+                        <a href="{% url 'live_feed:channel_dashboard' channel.id %}" class="text-white-50 text-decoration-none">
+                            Channel #{{ channel.unique_number }}: {{ channel.name }}
+                        </a>
+                    </small>
+                </div>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            {% if not is_director and not is_camera_operator %}
+            <button id="followBtn" class="btn btn-sm btn-outline-light rounded-pill" onclick="toggleFollow({{ channel.id }})">
+                <i class="bi bi-heart" id="followIcon"></i> <span id="followText">Follow</span>
+            </button>
+            {% endif %}
+            <div id="roleBadge" class="badge bg-primary px-3 py-2 fw-bold text-uppercase">...</div>
+            <div class="badge bg-danger px-3 py-2 fw-bold">LIVE</div>
+            <div class="badge bg-dark bg-opacity-50 py-2"><i class="bi bi-eye-fill"></i> <span id="viewerCount">0</span></div>
+        </div>
+    </div>
+    
+    <!-- Mute/Unmute Button with Volume Control -->
+    <div class="mute-button" id="muteButtonContainer" style="display: none;">
+        <button id="muteBtn" class="btn btn-sm text-white" onclick="toggleMute()" onmouseenter="if(window.innerWidth >= 768) showVolumeControl()" ontouchstart="showVolumeControl()" title="Press 'M' to mute/unmute">
+            <i class="bi bi-volume-mute-fill" id="muteIcon"></i> 
+            <span id="muteText" class="d-none d-md-inline">Unmute</span>
+            <span class="audio-level-indicator" id="audioLevelIndicator">
+                <span class="audio-bar"></span>
+                <span class="audio-bar"></span>
+                <span class="audio-bar"></span>
+            </span>
+        </button>
+        <div class="volume-control-container" id="volumeControl" onmouseleave="if(window.innerWidth >= 768) hideVolumeControl()">
+            <div class="volume-slider-container">
+                <i class="bi bi-volume-down text-white"></i>
+                <input type="range" min="0" max="100" value="100" class="volume-slider" id="volumeSlider" oninput="changeVolume(this.value)" ontouchstart="event.stopPropagation()">
+                <span class="volume-value" id="volumeValue">100%</span>
+            </div>
+            <div class="d-md-none mt-2 text-center">
+                <button class="btn btn-sm btn-outline-light" onclick="hideVolumeControl()">Done</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast Notification -->
+    <div class="toast-notification" id="toastNotification">
+        <span id="toastMessage"></span>
+    </div>
+    </div>
+
+    <div class="main-stage" id="main-stage">
+        <div class="text-center text-white-50 position-relative" id="waitingMsg" style="z-index: 2;">
+            <i class="bi bi-broadcast fs-1 mb-3 d-block opacity-25"></i>
+            <p>Waiting for director to select feed...</p>
+        </div>
+    </div>
+
+    <div class="collab-grid" id="cameraGrid"></div>
+
+    <div class="live-chat-overlay">
+        <div class="chat-messages" id="chatList"></div>
+        <div class="mt-3 d-flex gap-2">
+            <input type="text" id="chatInput" class="form-control rounded-pill bg-dark bg-opacity-50 border-0 text-white px-3" placeholder="Say something...">
+            <button onclick="sendMsg()" class="btn btn-primary rounded-circle" style="width:40px;height:40px;"><i class="bi bi-send-fill"></i></button>
+        </div>
+    </div>
+
+    <div class="live-controls" id="controls"></div>
+    <div id="roleOverlay" class="position-absolute top-50 start-50 translate-middle text-center text-white z-3 bg-black bg-opacity-75 p-4 rounded-4 shadow-lg" style="display:none; pointer-events:none;">
+        <h2 id="roleTitle" class="fw-bold"></h2>
+        <p id="roleText" class="mb-0"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
+<script>
+const SESSION_ID = "{{ session.id }}";
+const CHANNEL_ID = {{ channel.id }};
+const IS_DIRECTOR = {{ is_director|yesno:"true,false" }};
+const IS_CAMERA_OPERATOR = {{ is_camera_operator|yesno:"true,false" }};
+const CAMERA_OPERATOR_IDS = [{% for op_id in camera_operator_ids %}{{ op_id }}{% if not forloop.last %}, {% endif %}{% endfor %}];
+let room, currentRole, myIdentity, activeStreamId;
+let currentVideoElement = null;
+let currentAudioElement = null;
+let isFollowingChannel = {{ is_following|yesno:"true,false" }};
+let volumeControlTimeout = null;
+let audioLevelInterval = null;
+let savedVolume = localStorage.getItem('liveStreamVolume') || 100;
+
+// Get CSRF token safely
+function getCSRFToken() {
+    const cookie = document.cookie.split(';').find(c => c.trim().startsWith('csrftoken='));
+    return cookie ? cookie.split('=')[1] : '';
+}
+
+async function init() {
+    try {
+        const resp = await fetch(`/feed/live/token/${SESSION_ID}/`);
+        if (!resp.ok) throw new Error("Token fetch failed");
+
+        const { token, url, role } = await resp.json();
+        currentRole = role;
+
+        const LK = window.LivekitClient || window.LiveKit;
+        room = new LK.Room({ adaptiveStream: true, dynacast: true, autoSubscribe: currentRole !== 'camera' });
+
+        room.on(LK.RoomEvent.TrackSubscribed, handleTrackSubscribed);
+        room.on(LK.RoomEvent.TrackUnsubscribed, handleTrackUnsubscribed);
+        room.on(LK.RoomEvent.ParticipantConnected, handleParticipantConnected);
+        room.on(LK.RoomEvent.ParticipantDisconnected, updateGrid);
+        room.on(LK.RoomEvent.RoomMetadataChanged, handleMetadata);
+        room.on(LK.RoomEvent.DataReceived, handleData);
+
+        await room.connect(url, token);
+        myIdentity = room.localParticipant.identity;
+
+        setupRoleUI();
+
+        if (currentRole === 'director' || currentRole === 'camera') {
+            try { await room.localParticipant.enableCameraAndMicrophone(); } 
+            catch(e) { console.warn("Camera/Mic access failed:", e); }
+        }
+
+        // Subscribe to audio tracks for all existing participants (viewers need to hear)
+        if (currentRole !== 'camera') {
+            room.remoteParticipants.forEach(participant => {
+                subscribeToParticipantAudio(participant);
+            });
+        }
+        
+        if (room.metadata) {
+            handleMetadata(typeof room.metadata==='string'?room.metadata:JSON.stringify(room.metadata));
+        } else {
+            // If no metadata yet, handle initial state based on role
+            if (currentRole === 'director') {
+                switchFeed(myIdentity);
+            } else if (currentRole === 'camera') {
+                // Camera operators should see their own feed immediately
+                const localPub = room.localParticipant.getTrackPublication('camera');
+                const audioPub = room.localParticipant.getTrackPublication('microphone');
+                const videoTrack = localPub && localPub.track ? localPub.track : null;
+                const audioTrack = audioPub && audioPub.track ? audioPub.track : null;
+                if (videoTrack || audioTrack) {
+                    renderMainStage(videoTrack, audioTrack);
+                }
+            }
+        }
+
+    } catch (e) { alert("Connection failed: " + e.message); }
+}
+
+function renderMainStage(videoTrack, audioTrack) {
+    const stage = document.getElementById('main-stage');
+
+    // Remove existing video element
+    if (currentVideoElement) {
+        currentVideoElement.remove();
+        currentVideoElement = null;
+    }
+
+    // Remove existing audio element
+    if (currentAudioElement) {
+        currentAudioElement.remove();
+        currentAudioElement = null;
+    }
+
+    // Hide waiting message before adding video
+    const waitingMsg = document.getElementById('waitingMsg');
+    if (waitingMsg) {
+        waitingMsg.style.display = 'none';
+    }
+
+    // Attach video track
+    if (videoTrack) {
+        currentVideoElement = videoTrack.attach();
+        currentVideoElement.style.width = '100%';
+        currentVideoElement.style.height = '100%';
+        currentVideoElement.style.objectFit = 'contain';
+        currentVideoElement.style.position = 'absolute';
+        currentVideoElement.style.top = '0';
+        currentVideoElement.style.left = '0';
+        currentVideoElement.style.zIndex = '1';
+        currentVideoElement.muted = false; // Ensure video element is not muted
+        stage.appendChild(currentVideoElement);
+    }
+
+    // Attach audio track separately
+    if (audioTrack) {
+        currentAudioElement = audioTrack.attach();
+        currentAudioElement.autoplay = true;
+        currentAudioElement.muted = false; // Ensure audio is not muted
+        currentAudioElement.volume = 1.0; // Set volume to maximum
+        // Add audio element to stage (hidden, but functional)
+        currentAudioElement.style.display = 'none';
+        stage.appendChild(currentAudioElement);
+
+        // Show mute button for viewers and camera operators
+        if (currentRole === 'viewer' || currentRole === 'camera') {
+            showMuteButton();
+            updateMuteButtonState();
+        }
+
+        // Set saved volume
+        currentAudioElement.volume = savedVolume / 100;
+
+        // Try to play audio (some browsers require user interaction)
+        currentAudioElement.play().catch(e => {
+            console.warn("Audio autoplay prevented:", e);
+            // Show mute button if autoplay fails
+            if (currentRole === 'viewer' || currentRole === 'camera') {
+                showMuteButton(true);
+            }
+            showToast('Click "Unmute" to enable audio', 'info');
+        });
+
+        // Start audio level monitoring
+        startAudioLevelMonitoring();
+    } else {
+        // Hide mute button if no audio
+        hideMuteButton();
+    }
+}
+
+function clearMainStage() {
+    if (currentVideoElement) {
+        currentVideoElement.remove();
+        currentVideoElement = null;
+    }
+    if (currentAudioElement) {
+        currentAudioElement.remove();
+        currentAudioElement = null;
+    }
+    hideMuteButton();
+    // Show waiting message
+    const waitingMsg = document.getElementById('waitingMsg');
+    if (waitingMsg) {
+        waitingMsg.style.display = 'block';
+    }
+}
+
+function subscribeToParticipantAudio(participant) {
+    // Subscribe to microphone track if available
+    const audioPub = participant.getTrackPublication('microphone');
+    if (audioPub && !audioPub.isSubscribed) {
+        participant.setSubscribed(audioPub.sid, true);
+    }
+}
+
+function handleParticipantConnected(participant) {
+    // Subscribe to audio when new participant connects
+    if (currentRole !== 'camera') {
+        subscribeToParticipantAudio(participant);
+    }
+    updateGrid();
+}
+
+function handleTrackSubscribed(track, pub, participant) {
+    // Handle video tracks
+    if (track.kind === 'video' && track.source === 'camera') {
+        if (currentRole === 'director') updateGrid();
+        if (participant.identity === activeStreamId) {
+            // Get both video and audio tracks for the active participant
+            const videoPub = participant.getTrackPublication('camera');
+            const audioPub = participant.getTrackPublication('microphone');
+            const videoTrack = videoPub && videoPub.track ? videoPub.track : null;
+            const audioTrack = audioPub && audioPub.track ? audioPub.track : null;
+            renderMainStage(videoTrack, audioTrack);
+        }
+    }
+    // Handle audio tracks separately
+    else if (track.kind === 'audio' && track.source === 'microphone') {
+        if (participant.identity === activeStreamId) {
+            // Update audio when active participant's audio track is subscribed
+            const videoPub = participant.getTrackPublication('camera');
+            const audioPub = participant.getTrackPublication('microphone');
+            const videoTrack = videoPub && videoPub.track ? videoPub.track : null;
+            const audioTrack = audioPub && audioPub.track ? audioPub.track : null;
+            renderMainStage(videoTrack, audioTrack);
+        }
+    }
+}
+
+function handleTrackUnsubscribed(track, pub, participant) {
+    if (currentRole === 'director') updateGrid();
+    if (participant.identity === activeStreamId) clearMainStage();
+}
+
+function updateGrid() {
+    if (!room || currentRole !== 'director') return;
+    const grid = document.getElementById('cameraGrid');
+    grid.innerHTML = '';
+    
+    const createSlot = (p, pub, isLocal) => {
+        const slot = document.createElement('div');
+        slot.className = 'cam-slot';
+        if (p.identity === activeStreamId) slot.classList.add('active-feed');
+        if (pub && pub.track) slot.appendChild(pub.track.attach());
+        else slot.innerHTML = `<div class="cam-placeholder"><i class="bi bi-camera-video-off"></i><br>${isLocal ? 'You' : 'Signal'}</div>`;
+        slot.insertAdjacentHTML('beforeend', `<div class="cam-label">${p.identity} ${isLocal?'(You)':''}</div>`);
+        slot.onclick = () => switchFeed(p.identity);
+        return slot;
+    };
+    
+    // Filter to only show designated camera operators (not all 3000 viewers)
+    const cameraOperators = Array.from(room.remoteParticipants.values()).filter(p => {
+        const participantId = parseInt(p.identity);
+        return CAMERA_OPERATOR_IDS.includes(participantId) && p.getTrackPublication('camera') !== undefined;
+    });
+    
+    // Add camera operator slots
+    cameraOperators.forEach(p => {
+        const pub = p.getTrackPublication('camera');
+        grid.appendChild(createSlot(p, pub, false));
+    });
+    
+    // Add local participant if they're a camera operator
+    const localId = parseInt(myIdentity);
+    if (CAMERA_OPERATOR_IDS.includes(localId)) {
+        const localPub = room.localParticipant.getTrackPublication('camera');
+        if (localPub) {
+            grid.appendChild(createSlot(room.localParticipant, localPub, true));
+        }
+    }
+    
+    // Update viewer count (all participants, not just operators)
+    document.getElementById('viewerCount').textContent = room.remoteParticipants.size + 1;
+}
+
+function handleMetadata(metaStr) {
+    if (!metaStr) return;
+    try {
+        const { active_camera } = JSON.parse(metaStr);
+        activeStreamId = active_camera;
+        if (currentRole === 'director') updateGrid();
+
+        // Handle different user roles
+        if (currentRole === 'viewer') {
+            // Viewers see the main active feed
+            const p = room.remoteParticipants.get(activeStreamId) || (activeStreamId === myIdentity ? room.localParticipant : null);
+            if (p) {
+                const videoPub = p.getTrackPublication('camera');
+                const audioPub = p.getTrackPublication('microphone');
+                const videoTrack = videoPub && videoPub.track ? videoPub.track : null;
+                const audioTrack = audioPub && audioPub.track ? audioPub.track : null;
+                if (videoTrack || audioTrack) {
+                    renderMainStage(videoTrack, audioTrack);
+                } else {
+                    clearMainStage();
+                }
+            } else {
+                clearMainStage();
+            }
+        } else if (currentRole === 'camera') {
+            // Camera operators see their own feed
+            const localPub = room.localParticipant.getTrackPublication('camera');
+            const audioPub = room.localParticipant.getTrackPublication('microphone');
+            const videoTrack = localPub && localPub.track ? localPub.track : null;
+            const audioTrack = audioPub && audioPub.track ? audioPub.track : null;
+            if (videoTrack || audioTrack) {
+                renderMainStage(videoTrack, audioTrack);
+            } else {
+                clearMainStage();
+            }
+            // Show "ON AIR" banner for camera operators
+            document.getElementById('onAirBanner').style.display = (activeStreamId === myIdentity) ? 'block' : 'none';
+        }
+        // Directors don't see the main stage (they see the camera grid instead)
+
+    } catch(e){ console.error(e); }
+}
+
+// ✅ Updated switchFeed with proper async CSRF headers
+async function switchFeed(id) {
+    if (currentRole !== 'director') return;
+
+    try {
+        const fd = new FormData();
+        fd.append('active_camera', id);
+
+        const resp = await fetch(`/feed/live/update-active-feed/${SESSION_ID}/`, {
+            method:'POST',
+            body: fd,
+            headers: {
+                'X-CSRFToken': getCSRFToken(),
+                'X-Requested-With':'XMLHttpRequest'
+            }
+        });
+
+        let data;
+        try { data = await resp.json(); } 
+        catch(e) { throw new Error("Server did not return valid JSON"); }
+
+        if (!resp.ok) {
+            console.error("Switch feed failed:", data.error || "Unknown error");
+            alert("Failed to switch feed: " + (data.error || "Unknown error"));
+        }
+    } catch(err) {
+        console.error("Error in switchFeed:", err);
+        alert("Error switching feed: " + err.message);
+    }
+}
+
+function sendMsg() {
+    const input = document.getElementById('chatInput');
+    const txt = input.value.trim();
+    if (!txt || !room) return;
+    const payload = new TextEncoder().encode(JSON.stringify({ user: "{{ request.user.username }}", msg: txt }));
+    room.localParticipant.publishData(payload, { reliable:true });
+    handleData(payload);
+    input.value = '';
+}
+
+function handleData(payload) {
+    const { user, msg } = JSON.parse(new TextDecoder().decode(payload));
+    const list = document.getElementById('chatList');
+    list.insertAdjacentHTML('beforeend', `<div class="live-msg"><b>${user}:</b> ${msg}</div>`);
+    list.scrollTop = list.scrollHeight;
+}
+
+function setupRoleUI() {
+    const ctrl = document.getElementById('controls');
+    const badge = document.getElementById('roleBadge');
+    const overlay = document.getElementById('roleOverlay');
+    const rTitle = document.getElementById('roleTitle');
+    const rText = document.getElementById('roleText');
+
+    const roles = {
+        director: { badge:'bg-primary', title:'Director Mode', text:'Click cameras in grid to go live.', ctrl:`<button class="control-btn"><i class="bi bi-mic-fill"></i></button><button class="control-btn end-stream" onclick="endSession()"><i class="bi bi-stop-fill"></i></button>` },
+        camera: { badge:'bg-info', title:'Camera Operator', text:'You are broadcasting. Wait for On Air signal.', ctrl:`<button class="control-btn"><i class="bi bi-mic-fill"></i></button><button class="control-btn" onclick="window.location.href='{% url 'live_feed:channel_list' %}'"><i class="bi bi-x-circle"></i></button>` },
+        viewer: { badge:'bg-secondary', title:'Viewer', text:'Watching the live stream.', ctrl:`<button class="control-btn" onclick="toggleMute()" id="viewerMuteBtn"><i class="bi bi-volume-up-fill" id="viewerMuteIcon"></i></button><button class="control-btn"><i class="bi bi-heart-fill text-danger"></i></button><button class="control-btn"><i class="bi bi-share-fill"></i></button>` }
+    };
+
+    badge.textContent = currentRole.charAt(0).toUpperCase() + currentRole.slice(1);
+    badge.className = `badge ${roles[currentRole].badge} px-3 py-2 fw-bold text-uppercase`;
+    rTitle.textContent = roles[currentRole].title;
+    rText.textContent = roles[currentRole].text;
+    ctrl.innerHTML = roles[currentRole].ctrl;
+
+    overlay.style.display='block';
+    setTimeout(()=>{ overlay.style.opacity=0; setTimeout(()=>overlay.style.display='none',500); }, 3500);
+}
+
+function showMuteButton(showAsMuted = false) {
+    const container = document.getElementById('muteButtonContainer');
+    if (container) {
+        container.style.display = 'block';
+        if (showAsMuted) {
+            updateMuteButtonState(true);
+        }
+    }
+}
+
+function hideMuteButton() {
+    const container = document.getElementById('muteButtonContainer');
+    if (container) {
+        container.style.display = 'none';
+    }
+}
+
+function updateMuteButtonState(isMuted = null) {
+    const btn = document.getElementById('muteBtn');
+    const icon = document.getElementById('muteIcon');
+    const text = document.getElementById('muteText');
+    const indicator = document.getElementById('audioLevelIndicator');
+    
+    if (!btn || !icon || !text) return;
+    
+    // Determine mute state
+    let muted = isMuted;
+    if (muted === null && currentAudioElement) {
+        muted = currentAudioElement.muted;
+    } else if (muted === null) {
+        muted = false;
+    }
+    
+    if (muted) {
+        btn.classList.add('muted');
+        btn.classList.remove('btn-success');
+        icon.className = 'bi bi-volume-mute-fill';
+        text.textContent = 'Unmute';
+        if (indicator) indicator.classList.remove('active');
+    } else {
+        btn.classList.remove('muted');
+        btn.classList.add('btn-success');
+        icon.className = 'bi bi-volume-up-fill';
+        text.textContent = 'Mute';
+        if (indicator && currentAudioElement && !currentAudioElement.paused) {
+            indicator.classList.add('active');
+        }
+    }
+    
+    // Update volume slider if visible
+    const slider = document.getElementById('volumeSlider');
+    if (slider && currentAudioElement) {
+        slider.value = Math.round(currentAudioElement.volume * 100);
+        document.getElementById('volumeValue').textContent = Math.round(currentAudioElement.volume * 100) + '%';
+    }
+}
+
+function showToast(message, type = 'info') {
+    const toast = document.getElementById('toastNotification');
+    const toastMessage = document.getElementById('toastMessage');
+    if (toast && toastMessage) {
+        toastMessage.textContent = message;
+        toast.classList.add('show');
+        setTimeout(() => {
+            toast.classList.remove('show');
+        }, 3000);
+    }
+}
+
+function showVolumeControl() {
+    const volumeControl = document.getElementById('volumeControl');
+    if (volumeControl) {
+        clearTimeout(volumeControlTimeout);
+        volumeControl.classList.add('show');
+        // Prevent body scroll when volume control is open on mobile
+        if (window.innerWidth < 768) {
+            document.body.style.overflow = 'hidden';
+        }
+    }
+}
+
+function hideVolumeControl() {
+    const volumeControl = document.getElementById('volumeControl');
+    if (volumeControl) {
+        volumeControlTimeout = setTimeout(() => {
+            volumeControl.classList.remove('show');
+            // Restore body scroll
+            document.body.style.overflow = '';
+        }, 300);
+    }
+}
+
+// Close volume control when clicking outside on mobile
+document.addEventListener('click', (e) => {
+    const muteBtn = document.getElementById('muteBtn');
+    const volumeControl = document.getElementById('volumeControl');
+    if (volumeControl && muteBtn && volumeControl.classList.contains('show')) {
+        if (!muteBtn.contains(e.target) && !volumeControl.contains(e.target)) {
+            hideVolumeControl();
+        }
+    }
+});
+
+function changeVolume(value) {
+    if (currentAudioElement) {
+        currentAudioElement.volume = value / 100;
+        localStorage.setItem('liveStreamVolume', value);
+        document.getElementById('volumeValue').textContent = value + '%';
+        
+        // If volume is 0, mute; if unmuted and volume > 0, unmute
+        if (value == 0 && !currentAudioElement.muted) {
+            currentAudioElement.muted = true;
+            updateMuteButtonState(true);
+        } else if (value > 0 && currentAudioElement.muted) {
+            currentAudioElement.muted = false;
+            updateMuteButtonState(false);
+        }
+    }
+}
+
+function startAudioLevelMonitoring() {
+    // Stop existing monitoring
+    if (audioLevelInterval) {
+        clearInterval(audioLevelInterval);
+    }
+    
+    const indicator = document.getElementById('audioLevelIndicator');
+    if (!indicator || !currentAudioElement) return;
+    
+    // Simple visual feedback - animate bars when audio is playing
+    audioLevelInterval = setInterval(() => {
+        if (currentAudioElement && !currentAudioElement.muted && !currentAudioElement.paused) {
+            indicator.classList.add('active');
+        } else {
+            indicator.classList.remove('active');
+        }
+    }, 100);
+}
+
+function toggleMute() {
+    if (!currentAudioElement) {
+        // Try to get audio from active participant
+        const p = room.remoteParticipants.get(activeStreamId) || (activeStreamId === myIdentity ? room.localParticipant : null);
+        if (p) {
+            const audioPub = p.getTrackPublication('microphone');
+            if (audioPub && audioPub.track) {
+                currentAudioElement = audioPub.track.attach();
+                currentAudioElement.autoplay = true;
+                currentAudioElement.volume = savedVolume / 100;
+                currentAudioElement.style.display = 'none';
+                document.getElementById('main-stage').appendChild(currentAudioElement);
+                startAudioLevelMonitoring();
+            }
+        }
+    }
+    
+    if (currentAudioElement) {
+        const wasMuted = currentAudioElement.muted;
+        currentAudioElement.muted = !currentAudioElement.muted;
+        
+        // If unmuting, try to play
+        if (!currentAudioElement.muted) {
+            currentAudioElement.play().catch(e => {
+                console.warn("Audio play failed:", e);
+                showToast('Unable to play audio. Please check your browser settings.', 'error');
+            });
+            showToast('Audio enabled', 'success');
+        } else {
+            showToast('Audio muted', 'info');
+        }
+        
+        updateMuteButtonState(currentAudioElement.muted);
+        
+        // Also update viewer control button if it exists
+        const viewerMuteBtn = document.getElementById('viewerMuteBtn');
+        const viewerMuteIcon = document.getElementById('viewerMuteIcon');
+        if (viewerMuteBtn && viewerMuteIcon) {
+            if (currentAudioElement.muted) {
+                viewerMuteIcon.className = 'bi bi-volume-mute-fill';
+                viewerMuteBtn.classList.add('muted');
+            } else {
+                viewerMuteIcon.className = 'bi bi-volume-up-fill';
+                viewerMuteBtn.classList.remove('muted');
+            }
+        }
+    } else {
+        showToast('No audio available. Please wait for the stream to start.', 'warning');
+    }
+}
+
+async function toggleFollow(channelId) {
+    try {
+        const response = await fetch(`/feed/live/channels/${channelId}/follow/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCSRFToken(),
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.status === 'success') {
+            isFollowingChannel = data.followed;
+            const btn = document.getElementById('followBtn');
+            const icon = document.getElementById('followIcon');
+            const text = document.getElementById('followText');
+            
+            if (data.followed) {
+                btn.classList.remove('btn-outline-light');
+                btn.classList.add('btn-danger');
+                icon.className = 'bi bi-heart-fill';
+                text.textContent = 'Following';
+            } else {
+                btn.classList.remove('btn-danger');
+                btn.classList.add('btn-outline-light');
+                icon.className = 'bi bi-heart';
+                text.textContent = 'Follow';
+            }
+        } else {
+            alert('Error: ' + (data.error || 'Failed to update follow status'));
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('An error occurred. Please try again.');
+    }
+}
+
+async function endSession() {
+    if (!confirm('Are you sure you want to end this live session?')) return;
+    
+    try {
+        const resp = await fetch(`/feed/live/session/${SESSION_ID}/end/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCSRFToken(),
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        });
+
+        const data = await resp.json();
+        if (resp.ok) {
+            window.location.href = '/feed/live/channels/';
+        } else {
+            alert('Error: ' + (data.error || 'Failed to end session'));
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('An error occurred. Please try again.');
+    }
+}
+
+// Initialize follow button state
+if (!IS_DIRECTOR && !IS_CAMERA_OPERATOR) {
+    const btn = document.getElementById('followBtn');
+    const icon = document.getElementById('followIcon');
+    const text = document.getElementById('followText');
+    
+    if (isFollowingChannel) {
+        btn.classList.remove('btn-outline-light');
+        btn.classList.add('btn-danger');
+        icon.className = 'bi bi-heart-fill';
+        text.textContent = 'Following';
+    }
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+    // Press 'M' to toggle mute (when not typing in input fields)
+    if (e.key.toLowerCase() === 'm' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        if (document.getElementById('muteButtonContainer')?.style.display !== 'none') {
+            toggleMute();
+        }
+    }
+    // Press 'Arrow Up/Down' to adjust volume
+    if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        const slider = document.getElementById('volumeSlider');
+        if (slider && currentAudioElement) {
+            let currentVol = parseInt(slider.value);
+            if (e.key === 'ArrowUp') {
+                currentVol = Math.min(100, currentVol + 5);
+            } else {
+                currentVol = Math.max(0, currentVol - 5);
+            }
+            slider.value = currentVol;
+            changeVolume(currentVol);
+            showVolumeControl();
+        }
+    }
+});
+
+// Initialize volume slider with saved value on page load
+document.addEventListener('DOMContentLoaded', () => {
+    const slider = document.getElementById('volumeSlider');
+    if (slider) {
+        slider.value = savedVolume;
+        const volumeValue = document.getElementById('volumeValue');
+        if (volumeValue) {
+            volumeValue.textContent = savedVolume + '%';
+        }
+    }
+    init();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% block title %}Mososi LIVE - Real-time Collaboration{% endblock %}
+
+{% block content %}
+<div class="feed-container container py-4">
+
+    {% include 'includes/feed_nav.html' %}
+
+    <!-- Top Bar: Live Now + Channels -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold text-danger d-flex align-items-center">
+            <span class="status-dot live-pulse me-2" style="width:12px; height:12px; border-radius:50%; background:#ff4757;"></span>
+            LIVE NOW
+        </h4>
+        <div class="d-flex gap-2">
+            <a href="{% url 'live_feed:channel_list' %}" class="btn btn-outline-primary rounded-pill btn-sm px-4 fw-bold shadow-sm">
+                <i class="bi bi-broadcast me-1"></i> Channels
+            </a>
+            <a href="{% url 'live_feed:channel_list' %}" class="btn btn-danger rounded-pill btn-sm px-4 fw-bold shadow-sm">
+                <i class="bi bi-camera-video-fill me-1"></i> Go Live
+            </a>
+        </div>
+    </div>
+
+    <!-- Active Streams Grid -->
+    <div id="live-stream" class="row g-4">
+        {% for channel in channels %}
+            {% with session=channel.active_sessions_list.0 %}
+            {% if session %}
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="card border-0 shadow rounded-4 overflow-hidden bg-dark position-relative h-100">
+                    <div class="position-relative" style="aspect-ratio:16/9; background:#000;">
+                        <div class="position-absolute top-0 start-0 p-2 d-flex gap-2 z-2">
+                            <span class="badge bg-danger animate-pulse">LIVE</span>
+                            <span class="badge bg-dark bg-opacity-50 backdrop-blur">
+                                <i class="bi bi-people-fill me-1"></i> {{ channel.followers.count }}
+                            </span>
+                        </div>
+                        <!-- Stream Preview Placeholder -->
+                        <div class="w-100 h-100 d-flex align-items-center justify-content-center text-white-50">
+                            <div class="text-center">
+                                <i class="bi bi-broadcast fs-1 mb-2"></i>
+                                <p class="small">Channel #{{ channel.unique_number }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-3 bg-white">
+                        <div class="mb-2">
+                            <h5 class="fw-bold mb-1 text-dark text-truncate">{{ session.title }}</h5>
+                            <small class="text-muted">Channel #{{ channel.unique_number }}: {{ channel.name }}</small>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center">
+                                <img src="{{ session.host.profile.profile_picture.url }}" class="rounded-circle me-2 border border-2 border-danger" style="width:32px; height:32px; object-fit:cover;">
+                                <div>
+                                    <small class="fw-bold text-dark d-block lh-1">{{ session.host.username }}</small>
+                                    <small class="text-muted" style="font-size:0.7rem;">Host</small>
+                                </div>
+                            </div>
+                            <button class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-bold" onclick="window.location.href='{% url 'live_feed:join_session' session.id %}'">
+                                Watch Live
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            {% endwith %}
+        {% empty %}
+        <div class="text-center py-5 col-12">
+            <div class="bg-light rounded-circle d-inline-flex p-4 mb-3">
+                <i class="bi bi-broadcast fs-1 text-muted opacity-50"></i>
+            </div>
+            <h5 class="fw-bold text-muted">No active streams</h5>
+            <p class="text-muted small">Be the first to start a live session!</p>
+            <a href="{% url 'live_feed:channel_list' %}" class="btn btn-primary mt-3">
+                <i class="bi bi-broadcast me-2"></i>Browse Channels
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+
+<style>
+.backdrop-blur { backdrop-filter: blur(4px); }
+.animate-pulse { animation: pulse 2s cubic-bezier(0.4,0,0.6,1) infinite; }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.5;} }
+.status-dot { border-radius: 50%; display:inline-block; }
+</style>
+
+{% endblock %}

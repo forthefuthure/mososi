@@ -1,0 +1,590 @@
+{% extends 'base.html' %}
+{% load static humanize interaction_tags %}
+{% block title %}Explore - Mososi{% endblock %}
+
+{% block content %}
+<div class="explore-page">
+    <!-- Sticky Search Header -->
+    <div class="explore-search-header">
+        <div class="container" style="max-width: 900px;">
+            <div class="search-wrapper">
+                <form action="." method="GET" id="searchForm" class="position-relative">
+                    <div class="search-input-wrapper">
+                        <i class="bi bi-search search-icon"></i>
+                        <input type="text" 
+                               name="q" 
+                               id="searchInput"
+                               value="{{ query }}" 
+                               class="search-input" 
+                               placeholder="Search people, hashtags, posts, opportunities..."
+                               autocomplete="off">
+                        {% if query %}
+                        <button type="button" class="clear-search-btn" onclick="clearSearch()">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Instant Search Preview -->
+                    <div id="instantSearchPreview" class="instant-search-preview d-none">
+                        <div id="instantSearchResults"></div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="container py-4" style="max-width: 900px;">
+        
+        {% if query %}
+        <!-- SEARCH RESULTS MODE -->
+        <div class="search-results-container">
+            
+            <!-- Results Header -->
+            <div class="results-header mb-4">
+                <h5 class="fw-bold mb-1">Results for "{{ query }}"</h5>
+                <p class="text-muted mb-0 small">
+                    {% if has_results %}
+                    Found results in 
+                    {% if results_users %}People{% endif %}
+                    {% if results_tags %}{% if results_users %}, {% endif %}Tags{% endif %}
+                    {% if results_social %}{% if results_users or results_tags %}, {% endif %}Posts{% endif %}
+                    {% if results_business %}{% if results_users or results_tags or results_social %}, {% endif %}Opportunities{% endif %}
+                    {% if results_learn %}{% if results_users or results_tags or results_social or results_business %}, {% endif %}Q&A{% endif %}
+                    {% else %}
+                    No results found
+                    {% endif %}
+                </p>
+            </div>
+
+            <!-- Filter Tabs -->
+            <div class="search-filter-tabs mb-4">
+                <button class="filter-tab active" data-filter="all">
+                    <i class="bi bi-grid-3x3-gap"></i> All
+                </button>
+                <button class="filter-tab" data-filter="people">
+                    <i class="bi bi-people"></i> People
+                    {% if results_users %}<span class="count">{{ results_users|length }}</span>{% endif %}
+                </button>
+                <button class="filter-tab" data-filter="tags">
+                    <i class="bi bi-hash"></i> Tags
+                    {% if results_tags %}<span class="count">{{ results_tags|length }}</span>{% endif %}
+                </button>
+                <button class="filter-tab" data-filter="posts">
+                    <i class="bi bi-file-text"></i> Posts
+                    {% if results_social %}<span class="count">{{ results_social|length }}</span>{% endif %}
+                </button>
+                <button class="filter-tab" data-filter="opportunities">
+                    <i class="bi bi-briefcase"></i> Opportunities
+                    {% if results_business %}<span class="count">{{ results_business|length }}</span>{% endif %}
+                </button>
+            </div>
+
+            <div class="search-results-content">
+                <!-- People Results -->
+                {% if results_users %}
+                <div class="result-section" data-type="people">
+                    <div class="section-header">
+                        <h6 class="fw-bold"><i class="bi bi-people text-primary me-2"></i>People</h6>
+                    </div>
+                    <div class="people-grid">
+                        {% for u in results_users %}
+                        <div class="person-card">
+                            <a href="{% url 'accounts:profile-view' u.username %}" class="text-decoration-none">
+                                <div class="person-avatar-wrapper">
+                                    <img src="{% if u.profile.profile_picture %}{{ u.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                                         class="person-avatar" alt="{{ u.username }}">
+                                    {% if u.profile.is_verified %}
+                                    <span class="verified-badge"><i class="bi bi-patch-check-fill"></i></span>
+                                    {% endif %}
+                                </div>
+                                <div class="person-info">
+                                    <h6 class="person-name">{{ u.get_full_name|default:u.username }}</h6>
+                                    <p class="person-handle">@{{ u.username }}</p>
+                                    {% if u.profile.bio %}
+                                    <p class="person-bio">{{ u.profile.bio|truncatechars:60 }}</p>
+                                    {% endif %}
+                                </div>
+                            </a>
+                            <button class="follow-btn" onclick="event.preventDefault(); followUser('{{ u.username }}', this)">
+                                Follow
+                            </button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Tags Results -->
+                {% if results_tags %}
+                <div class="result-section" data-type="tags">
+                    <div class="section-header">
+                        <h6 class="fw-bold"><i class="bi bi-hash text-info me-2"></i>Hashtags</h6>
+                    </div>
+                    <div class="tags-list">
+                        {% for tag in results_tags %}
+                        <a href="{% url 'interactions:hashtag' tag.name %}" class="tag-result-item">
+                            <div class="tag-icon">
+                                <i class="bi bi-hash"></i>
+                            </div>
+                            <div class="tag-info">
+                                <span class="tag-name">#{{ tag.name }}</span>
+                                <span class="tag-count">{{ tag.usage_count|intcomma }} posts</span>
+                            </div>
+                            <i class="bi bi-chevron-right text-muted"></i>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Social Posts Results -->
+                {% if results_social %}
+                <div class="result-section" data-type="posts">
+                    <div class="section-header">
+                        <h6 class="fw-bold"><i class="bi bi-chat-square-text text-success me-2"></i>Posts</h6>
+                    </div>
+                    <div class="posts-results">
+                        {% for post in results_social %}
+                        <a href="{% url 'normal_feed:post_detail' post.id %}" class="post-result-item">
+                            <div class="post-author">
+                                <img src="{% if post.author.profile.profile_picture %}{{ post.author.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                                     class="author-avatar" alt="">
+                                <div>
+                                    <span class="author-name">{{ post.author.get_full_name|default:post.author.username }}</span>
+                                    <span class="post-time">{{ post.created_at|naturaltime }}</span>
+                                </div>
+                            </div>
+                            <p class="post-content">{{ post.content|urlize_interactions|truncatechars:150 }}</p>
+                            {% if post.image %}
+                            <div class="post-thumbnail">
+                                <img src="{{ post.image.url }}" alt="">
+                            </div>
+                            {% endif %}
+                            <div class="post-stats">
+                                <span><i class="bi bi-heart"></i> {{ post.likes.count }}</span>
+                                <span><i class="bi bi-chat"></i> {{ post.comments.count }}</span>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Business/Opportunities Results -->
+                {% if results_business %}
+                <div class="result-section" data-type="opportunities">
+                    <div class="section-header">
+                        <h6 class="fw-bold"><i class="bi bi-briefcase text-warning me-2"></i>Opportunities</h6>
+                    </div>
+                    <div class="opportunities-results">
+                        {% for post in results_business %}
+                        <a href="{% url 'business_feed:view_post' post.id %}" class="opportunity-result-item">
+                            <div class="opportunity-type-badge {{ post.opportunity_type }}">
+                                {{ post.opportunity_type|title }}
+                            </div>
+                            <h6 class="opportunity-title">{{ post.title }}</h6>
+                            <p class="opportunity-desc">{{ post.description|truncatechars:100 }}</p>
+                            <div class="opportunity-meta">
+                                <span><i class="bi bi-building"></i> {{ post.company.name|default:post.author.username }}</span>
+                                {% if post.location %}
+                                <span><i class="bi bi-geo-alt"></i> {{ post.location }}</span>
+                                {% endif %}
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Learn/Q&A Results -->
+                {% if results_learn %}
+                <div class="result-section" data-type="posts">
+                    <div class="section-header">
+                        <h6 class="fw-bold"><i class="bi bi-lightbulb text-purple me-2"></i>Questions & Knowledge</h6>
+                    </div>
+                    <div class="learn-results">
+                        {% for post in results_learn %}
+                        <a href="{% url 'learn_feed:question_detail' post.id %}" class="learn-result-item">
+                            <div class="learn-topic-badge">{{ post.topic }}</div>
+                            <h6 class="learn-question">{{ post.question|truncatechars:80 }}</h6>
+                            <div class="learn-meta">
+                                <span><i class="bi bi-chat-dots"></i> {{ post.answers.count }} answers</span>
+                                <span class="{% if post.solved %}text-success{% endif %}">
+                                    <i class="bi bi-{% if post.solved %}check-circle-fill{% else %}question-circle{% endif %}"></i>
+                                    {% if post.solved %}Solved{% else %}Open{% endif %}
+                                </span>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- No Results State -->
+                {% if not has_results %}
+                <div class="no-results-state">
+                    <div class="no-results-icon">
+                        <i class="bi bi-search"></i>
+                    </div>
+                    <h5>No results found</h5>
+                    <p class="text-muted">We couldn't find anything matching "{{ query }}"</p>
+                    <div class="suggestions mt-4">
+                        <p class="text-muted small mb-2">Try:</p>
+                        <ul class="text-muted small">
+                            <li>Checking your spelling</li>
+                            <li>Using different keywords</li>
+                            <li>Searching for @username or #hashtag</li>
+                        </ul>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% else %}
+        <!-- DISCOVERY MODE (No Query) -->
+        <div class="discovery-container">
+            
+            <!-- Recent Searches -->
+            {% if recent_searches %}
+            <div class="discovery-section recent-searches-section mb-4">
+                <div class="section-header d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-clock-history me-2"></i>Recent Searches</h6>
+                    <button class="btn btn-link btn-sm text-muted p-0" onclick="clearAllSearches()">Clear all</button>
+                </div>
+                <div class="recent-searches-list">
+                    {% for search in recent_searches %}
+                    <a href="?q={{ search.query|urlencode }}" class="recent-search-item">
+                        <i class="bi bi-search"></i>
+                        <span>{{ search.query }}</span>
+                        <button class="remove-search" onclick="event.preventDefault(); removeSearch({{ search.id }})">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Explore Categories -->
+            <div class="explore-categories mb-5">
+                <div class="category-card for-you" onclick="window.location.href='?category=foryou'">
+                    <div class="category-icon"><i class="bi bi-stars"></i></div>
+                    <div class="category-info">
+                        <h6>For You</h6>
+                        <p>Personalized recommendations</p>
+                    </div>
+                </div>
+                <div class="category-card trending" onclick="window.location.href='{% url 'interactions:trending' %}'">
+                    <div class="category-icon"><i class="bi bi-fire"></i></div>
+                    <div class="category-info">
+                        <h6>Trending</h6>
+                        <p>What's popular now</p>
+                    </div>
+                </div>
+                <div class="category-card people" onclick="window.location.href='?category=people'">
+                    <div class="category-icon"><i class="bi bi-people"></i></div>
+                    <div class="category-info">
+                        <h6>People</h6>
+                        <p>Find new connections</p>
+                    </div>
+                </div>
+                <div class="category-card opportunities" onclick="window.location.href='{% url 'business_feed:feed' %}'">
+                    <div class="category-icon"><i class="bi bi-briefcase"></i></div>
+                    <div class="category-info">
+                        <h6>Opportunities</h6>
+                        <p>Jobs, projects & more</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trending Hashtags -->
+            {% if trending_tags %}
+            <div class="discovery-section mb-5">
+                <div class="section-header d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-fire text-danger me-2"></i>Trending Now</h6>
+                    <a href="{% url 'interactions:trending' %}" class="btn btn-link btn-sm text-primary p-0">See all</a>
+                </div>
+                <div class="trending-tags-grid">
+                    {% for tag in trending_tags|slice:":8" %}
+                    <a href="{% url 'interactions:hashtag' tag.name %}" class="trending-tag-card">
+                        <span class="rank">{{ forloop.counter }}</span>
+                        <div class="tag-content">
+                            <span class="tag-name">#{{ tag.name }}</span>
+                            <span class="tag-posts">{{ tag.usage_count|intcomma }} posts</span>
+                        </div>
+                        <div class="tag-trend">
+                            <i class="bi bi-graph-up-arrow text-success"></i>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- People You May Know -->
+            {% if suggested_people %}
+            <div class="discovery-section mb-5">
+                <div class="section-header d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-person-plus text-primary me-2"></i>People You May Know</h6>
+                    <a href="?category=people" class="btn btn-link btn-sm text-primary p-0">See all</a>
+                </div>
+                <div class="suggested-people-carousel">
+                    {% for u in suggested_people %}
+                    <div class="suggested-person-card">
+                        <a href="{% url 'accounts:profile-view' u.username %}" class="text-decoration-none">
+                            <div class="person-cover" style="background: linear-gradient(135deg, {% cycle '#6C5CE7' '#00CEC9' '#FD79A8' '#FDCB6E' '#74B9FF' %}, {% cycle '#a29bfe' '#81ECEC' '#fab1a0' '#ffeaa7' '#0984e3' %});"></div>
+                            <img src="{% if u.profile.profile_picture %}{{ u.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                                 class="person-avatar" alt="">
+                            <div class="person-info">
+                                <h6 class="person-name">{{ u.get_full_name|default:u.username }}</h6>
+                                <p class="person-handle">@{{ u.username }}</p>
+                                {% if u.mutual_count %}
+                                <p class="mutual-friends"><i class="bi bi-people-fill"></i> {{ u.mutual_count }} mutual</p>
+                                {% endif %}
+                            </div>
+                        </a>
+                        <button class="follow-btn-card" onclick="followUser('{{ u.username }}', this)">
+                            <i class="bi bi-plus-lg"></i> Follow
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Recommended Posts -->
+            {% if recommended_posts %}
+            <div class="discovery-section">
+                <div class="section-header d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-sparkles text-warning me-2"></i>Recommended for You</h6>
+                </div>
+                <div class="recommended-posts-grid">
+                    {% for post in recommended_posts %}
+                    <a href="{% url 'normal_feed:post_detail' post.id %}" class="recommended-post-card">
+                        {% if post.image %}
+                        <div class="post-image">
+                            <img src="{{ post.image.url }}" alt="">
+                        </div>
+                        {% endif %}
+                        <div class="post-body">
+                            <div class="post-author">
+                                <img src="{% if post.author.profile.profile_picture %}{{ post.author.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" alt="">
+                                <span>{{ post.author.username }}</span>
+                            </div>
+                            <p class="post-text">{{ post.content|truncatechars:100 }}</p>
+                            <div class="post-engagement">
+                                <span><i class="bi bi-heart"></i> {{ post.likes.count }}</span>
+                                <span><i class="bi bi-chat"></i> {{ post.comments.count }}</span>
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Quick Explore Topics -->
+            <div class="discovery-section mt-5">
+                <div class="section-header mb-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-compass me-2"></i>Explore Topics</h6>
+                </div>
+                <div class="explore-topics-grid">
+                    <a href="?q=technology" class="topic-chip"><i class="bi bi-cpu"></i> Technology</a>
+                    <a href="?q=design" class="topic-chip"><i class="bi bi-palette"></i> Design</a>
+                    <a href="?q=business" class="topic-chip"><i class="bi bi-graph-up"></i> Business</a>
+                    <a href="?q=music" class="topic-chip"><i class="bi bi-music-note-beamed"></i> Music</a>
+                    <a href="?q=sports" class="topic-chip"><i class="bi bi-trophy"></i> Sports</a>
+                    <a href="?q=art" class="topic-chip"><i class="bi bi-brush"></i> Art</a>
+                    <a href="?q=science" class="topic-chip"><i class="bi bi-rocket"></i> Science</a>
+                    <a href="?q=food" class="topic-chip"><i class="bi bi-cup-hot"></i> Food</a>
+                    <a href="?q=travel" class="topic-chip"><i class="bi bi-airplane"></i> Travel</a>
+                    <a href="?q=photography" class="topic-chip"><i class="bi bi-camera"></i> Photography</a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const searchInput = document.getElementById('searchInput');
+const instantPreview = document.getElementById('instantSearchPreview');
+const instantResults = document.getElementById('instantSearchResults');
+let searchTimeout = null;
+
+// Instant Search
+searchInput.addEventListener('input', function() {
+    const query = this.value.trim();
+    
+    clearTimeout(searchTimeout);
+    
+    if (query.length < 2) {
+        instantPreview.classList.add('d-none');
+        return;
+    }
+    
+    searchTimeout = setTimeout(() => {
+        fetchInstantResults(query);
+    }, 200);
+});
+
+function fetchInstantResults(query) {
+    fetch(`/search/instant/?q=${encodeURIComponent(query)}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.results && (data.results.users.length || data.results.tags.length || data.results.posts.length)) {
+                renderInstantResults(data.results);
+                instantPreview.classList.remove('d-none');
+            } else {
+                instantPreview.classList.add('d-none');
+            }
+        })
+        .catch(() => {
+            instantPreview.classList.add('d-none');
+        });
+}
+
+function renderInstantResults(results) {
+    let html = '';
+    
+    // Users
+    if (results.users && results.users.length) {
+        html += '<div class="instant-section"><div class="instant-header">People</div>';
+        results.users.forEach(u => {
+            html += `
+                <a href="/accounts/profile/${u.username}/" class="instant-item">
+                    <img src="${u.avatar}" class="instant-avatar" alt="">
+                    <div class="instant-info">
+                        <span class="instant-name">${u.name}</span>
+                        <span class="instant-handle">@${u.username}</span>
+                    </div>
+                </a>
+            `;
+        });
+        html += '</div>';
+    }
+    
+    // Tags
+    if (results.tags && results.tags.length) {
+        html += '<div class="instant-section"><div class="instant-header">Hashtags</div>';
+        results.tags.forEach(t => {
+            html += `
+                <a href="/interactions/tag/${t.name}/" class="instant-item">
+                    <div class="instant-tag-icon">#</div>
+                    <div class="instant-info">
+                        <span class="instant-name">#${t.name}</span>
+                        <span class="instant-handle">${t.count} posts</span>
+                    </div>
+                </a>
+            `;
+        });
+        html += '</div>';
+    }
+    
+    // Posts
+    if (results.posts && results.posts.length) {
+        html += '<div class="instant-section"><div class="instant-header">Posts</div>';
+        results.posts.forEach(p => {
+            html += `
+                <a href="/feed/normal/post/${p.id}/" class="instant-item">
+                    <div class="instant-post-icon"><i class="bi bi-file-text"></i></div>
+                    <div class="instant-info">
+                        <span class="instant-name">${p.preview}</span>
+                        <span class="instant-handle">by ${p.author}</span>
+                    </div>
+                </a>
+            `;
+        });
+        html += '</div>';
+    }
+    
+    // See all link
+    html += `
+        <a href="?q=${encodeURIComponent(searchInput.value)}" class="instant-see-all">
+            <i class="bi bi-search me-2"></i>See all results for "${searchInput.value}"
+        </a>
+    `;
+    
+    instantResults.innerHTML = html;
+}
+
+// Hide instant preview on click outside
+document.addEventListener('click', function(e) {
+    if (!searchInput.contains(e.target) && !instantPreview.contains(e.target)) {
+        instantPreview.classList.add('d-none');
+    }
+});
+
+// Submit on Enter
+searchInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+        instantPreview.classList.add('d-none');
+    }
+});
+
+// Focus shows preview if there are results
+searchInput.addEventListener('focus', function() {
+    if (this.value.length >= 2 && instantResults.innerHTML) {
+        instantPreview.classList.remove('d-none');
+    }
+});
+
+function clearSearch() {
+    searchInput.value = '';
+    searchInput.focus();
+    window.location.href = '{% url 'search_app:explore' %}';
+}
+
+function clearAllSearches() {
+    fetch('/search/clear-history/', { method: 'POST', headers: {'X-CSRFToken': '{{ csrf_token }}'} })
+        .then(() => {
+            document.querySelector('.recent-searches-section')?.remove();
+        });
+}
+
+function removeSearch(id) {
+    fetch(`/search/remove-search/${id}/`, { method: 'POST', headers: {'X-CSRFToken': '{{ csrf_token }}'} })
+        .then(() => {
+            document.querySelector(`[onclick*="removeSearch(${id})"]`)?.closest('.recent-search-item')?.remove();
+        });
+}
+
+function followUser(username, btn) {
+    fetch(`/accounts/toggle-follow/${username}/`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.following) {
+                btn.innerHTML = 'Following';
+                btn.classList.add('following');
+            } else {
+                btn.innerHTML = '<i class="bi bi-plus-lg"></i> Follow';
+                btn.classList.remove('following');
+            }
+        })
+        .catch(() => {
+            window.location.href = `/accounts/profile/${username}/`;
+        });
+}
+
+// Filter Tabs
+document.querySelectorAll('.filter-tab').forEach(tab => {
+    tab.addEventListener('click', function() {
+        document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+        this.classList.add('active');
+        
+        const filter = this.dataset.filter;
+        document.querySelectorAll('.result-section').forEach(section => {
+            if (filter === 'all') {
+                section.style.display = 'block';
+            } else {
+                section.style.display = section.dataset.type === filter ? 'block' : 'none';
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

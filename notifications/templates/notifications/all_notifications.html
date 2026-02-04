@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Notifications - Mososi{% endblock %}
+
+{% block content %}
+<div class="container py-3" style="max-width: 700px;">
+    <!-- Header -->
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <h4 class="fw-bold mb-0">Notifications</h4>
+        <form action="{% url 'mark_all_read' %}" method="POST">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-light rounded-pill btn-sm text-primary fw-bold">
+                <i class="bi bi-check-all me-1"></i> Mark all read
+            </button>
+        </form>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="d-flex gap-2 mb-3">
+        <a href="?filter=all" class="btn btn-sm rounded-pill px-3 {% if active_filter == 'all' %}btn-primary{% else %}btn-light text-secondary{% endif %}">All</a>
+        <a href="?filter=unread" class="btn btn-sm rounded-pill px-3 {% if active_filter == 'unread' %}btn-primary{% else %}btn-light text-secondary{% endif %}">Unread</a>
+    </div>
+
+    <!-- Notification List -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="list-group list-group-flush">
+            {% for n in notifications %}
+            <a href="{{ n.target_url }}" 
+               class="list-group-item list-group-item-action p-3 d-flex align-items-center gap-3 border-bottom-0 border-top" 
+               style="background-color: {% if not n.is_read %}#f0f2f5{% else %}#fff{% endif %}; transition: background 0.2s;"
+               onclick="markAsRead(event, this, {{ n.id }}, '{{ n.target_url }}')">
+                
+                <!-- Avatar -->
+                <img src="{% if n.sender.profile.profile_picture %}{{ n.sender.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                     class="rounded-circle" style="width: 48px; height: 48px; object-fit: cover;">
+                
+                <!-- Content -->
+                <div class="flex-grow-1">
+                    <p class="mb-1 text-dark" style="line-height: 1.4;">
+                        <span class="fw-bold">{{ n.sender.username }}</span> 
+                        {{ n.get_notification_type_display }}
+                    </p>
+                    <small class="text-muted">{{ n.created_at|timesince }} ago</small>
+                </div>
+
+                <!-- Unread Indicator -->
+                {% if not n.is_read %}
+                    <span class="d-inline-block bg-primary rounded-circle p-1 unread-dot" style="width: 10px; height: 10px;"></span>
+                {% endif %}
+            </a>
+            {% empty %}
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-bell-slash fs-1 opacity-25"></i>
+                <p class="mt-2">No notifications found.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+// Reuse the global markAsRead function logic, simplified for inline anchor
+// Note: We need to define it here or ensure notifications.js exports it globally.
+// notifications.js logic is specific to the dropdown, but the API call is the same.
+// Ideally, markAsRead in notifications.js should be global.
+// For now, I'll inline a compatible version.
+
+function markAsRead(e, el, notifId, url) {
+    // If already read, just follow link
+    if (!el.querySelector('.unread-dot')) return;
+
+    e.preventDefault(); 
+    
+    // UI Update
+    el.style.backgroundColor = '#fff';
+    const dot = el.querySelector('.unread-dot');
+    if (dot) dot.remove();
+    
+    // Decrement Global Badge (Optimistic)
+    const badge = document.getElementById('globalNotifBadge');
+    if (badge && badge.textContent > 0) {
+        let count = parseInt(badge.textContent) - 1;
+        badge.textContent = count;
+        if (count <= 0) badge.style.display = 'none';
+    }
+
+    // Backend
+    fetch(`/notifications/api/read/${notifId}/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+    }).then(() => {
+        window.location.href = url;
+    });
+}
+</script>
+{% endblock %}

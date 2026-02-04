@@ -1,0 +1,16 @@
+{% load static %}
+{% load link_tags %}
+
+{% with user|get_link_status:profile_user as status %}
+  {% if user != profile_user %}
+    {% if status == "none" %}
+      <a href="{% url 'send_link' profile_user.id %}" class="btn btn-primary btn-sm">Link</a>
+    {% elif status == "pending_sent" %}
+      <a href="{% url 'cancel_link' profile_user.id %}" class="btn btn-warning btn-sm">Cancel Link</a>
+    {% elif status == "pending_received" %}
+      <a href="{% url 'accept_link' profile_user.id %}" class="btn btn-success btn-sm">Accept Link</a>
+    {% elif status == "linked" %}
+      <a href="{% url 'unlink' profile_user.id %}" class="btn btn-danger btn-sm">Unlink</a>
+    {% endif %}
+  {% endif %}
+{% endwith %}

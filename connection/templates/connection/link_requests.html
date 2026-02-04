@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Link Calls - {{ user.username }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <h3 class="mb-3">Incoming Link Calls</h3>
+
+  {% if requests %}
+    <div class="list-group">
+      {% for link in requests %}
+        <div class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <strong>{{ link.sender.username }}</strong> wants to link with you.
+          </div>
+          <div>
+            <a href="{% url 'connection:accept_link' link.sender.id %}" class="btn btn-success btn-sm">Accept</a>
+            <a href="{% url 'connection:cancel_link' link.sender.id %}" class="btn btn-secondary btn-sm">Ignore</a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-muted">You have no pending Link Calls.</p>
+  {% endif %}
+</div>
+{% endblock %}

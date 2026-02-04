@@ -1,0 +1,75 @@
+  <!-- Share Content Modal -->
+  <div class="modal fade" id="shareModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg rounded-4">
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title fw-bold text-dark">Share</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          
+          <!-- Copy Link -->
+          <div class="input-group mb-4">
+            <input type="text" id="shareUrlInput" class="form-control bg-light border-0" readonly value="https://zota.com/...">
+            <button class="btn btn-primary" onclick="copyShareLink()">
+                <i class="bi bi-clipboard"></i> Copy
+            </button>
+          </div>
+
+          <!-- Social Platforms -->
+          <div class="d-flex justify-content-around text-center">
+            <a href="#" id="shareX" target="_blank" class="text-decoration-none">
+                <div class="bg-dark text-white rounded-circle d-flex align-items-center justify-content-center mb-2 mx-auto" style="width: 50px; height: 50px;">
+                    <i class="bi bi-twitter-x fs-4"></i>
+                </div>
+                <span class="small text-dark fw-bold">X</span>
+            </a>
+            
+            <a href="#" id="shareWhatsapp" target="_blank" class="text-decoration-none">
+                <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center mb-2 mx-auto" style="width: 50px; height: 50px;">
+                    <i class="bi bi-whatsapp fs-4"></i>
+                </div>
+                <span class="small text-dark fw-bold">WhatsApp</span>
+            </a>
+
+            <a href="#" id="shareLinkedin" target="_blank" class="text-decoration-none">
+                <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center mb-2 mx-auto" style="width: 50px; height: 50px;">
+                    <i class="bi bi-linkedin fs-4"></i>
+                </div>
+                <span class="small text-dark fw-bold">LinkedIn</span>
+            </a>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openShareModal(urlPath) {
+        const fullUrl = window.location.origin + urlPath;
+        document.getElementById('shareUrlInput').value = fullUrl;
+        
+        // Update Social Links
+        const text = encodeURIComponent("Check this out on Mososi!");
+        const encodedUrl = encodeURIComponent(fullUrl);
+        
+        document.getElementById('shareX').href = `https://twitter.com/intent/tweet?text=${text}&url=${encodedUrl}`;
+        document.getElementById('shareWhatsapp').href = `https://wa.me/?text=${text} ${encodedUrl}`;
+        document.getElementById('shareLinkedin').href = `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`;
+
+        new bootstrap.Modal(document.getElementById('shareModal')).show();
+    }
+
+    function copyShareLink() {
+        const copyText = document.getElementById("shareUrlInput");
+        copyText.select();
+        navigator.clipboard.writeText(copyText.value);
+        
+        // Visual feedback
+        const btn = copyText.nextElementSibling;
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = '<i class="bi bi-check"></i> Copied';
+        setTimeout(() => btn.innerHTML = originalHtml, 2000);
+    }
+  </script>
