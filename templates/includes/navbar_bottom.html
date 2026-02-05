@@ -6,7 +6,7 @@
   <a href="{% url 'search_app:explore' %}" class="bottom-nav-item {% if request.resolver_match.app_name == 'search_app' %}active{% endif %}">
     <i class="bi bi-search"></i>
   </a>
-  <a href="{% url 'connection:messages-list' %}" class="bottom-nav-item {% if 'chat' in request.path or 'messages' in request.path %}active{% endif %}">
+  <a href="{% url 'chat:chat_list' %}" class="bottom-nav-item {% if 'chat' in request.path or 'messages' in request.path %}active{% endif %}">
     <i class="bi bi-chat-dots-fill"></i>
     {% if total_unread > 0 %}
       <span class="nav-badge">{{ total_unread }}</span>
@@ -91,7 +91,7 @@ document.addEventListener("DOMContentLoaded", function() {
     'normal_feed': '/feed/normal/',
     'business_feed': '/feed/business/',
     'learn_feed': '/feed/learn/',
-    'entertainment_feed': '/feed/entertainment/',
+    // 'entertainment_feed': '/feed/entertainment/',  // Disabled to save Cloudinary quota
     'live_feed': '/feed/live/'
   };
   

@@ -78,10 +78,11 @@ def feed_view(request):
     ).values_list('receiver_id', flat=True))
     following_ids.append(request.user.id)
     
+    # Efficient random sampling (replaces slow order_by('?'))
     from django.contrib.auth.models import User
-    suggested_users = User.objects.exclude(
-        id__in=following_ids
-    ).select_related('profile').order_by('?')[:5]
+    from socialnet.utils import get_random_sample
+    base_queryset = User.objects.exclude(id__in=following_ids)
+    suggested_users = get_random_sample(base_queryset, 5, ['profile'])
 
     return render(request, 'normal_feed/feed.html', {
         'posts': page_obj,
@@ -351,8 +352,28 @@ def bookmarked_posts_view(request):
         'comments', 'likes', 'reactions'
     ).order_by('-created_at')
     
+    # Pagination
+    paginator = Paginator(posts, 10)
+    page_number = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page_number)
+    
+    # Check if this is an AJAX request for infinite scroll
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        from django.template.loader import render_to_string
+        html = render_to_string('normal_feed/partials/posts_partial.html', {
+            'posts': page_obj,
+            'request': request,
+            'user': request.user,
+        }, request=request)
+        return JsonResponse({
+            'html': html,
+            'has_next': page_obj.has_next(),
+            'next_page': page_obj.next_page_number() if page_obj.has_next() else None,
+        })
+    
     return render(request, 'normal_feed/bookmarked.html', {
-        'posts': posts,
+        'posts': page_obj,
+        'page_obj': page_obj,
         'page_title': 'Saved Posts'
     })
 

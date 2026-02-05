@@ -113,6 +113,7 @@ class CommentListAPIView(generics.ListAPIView):
     """Get all comments for a post."""
     serializer_class = CommentSerializer
     permission_classes = (permissions.IsAuthenticated,)
+    pagination_class = StandardResultsSetPagination
     
     def get_queryset(self):
         post_id = self.kwargs['post_id']

@@ -1,6 +1,7 @@
 from rest_framework import generics, permissions, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
+from rest_framework.pagination import PageNumberPagination
 from django.shortcuts import get_object_or_404
 from django.db import transaction
 from django.db.models import Q, Count, Prefetch
@@ -17,6 +18,12 @@ from .serializers import LiveSessionSerializer, ChannelSerializer
 from django.contrib.auth.models import User
 
 
+class StandardResultsSetPagination(PageNumberPagination):
+    page_size = 20
+    page_size_query_param = 'page_size'
+    max_page_size = 100
+
+
 class LiveSessionListAPIView(generics.ListAPIView):
     """Get all active live sessions"""
     queryset = LiveSession.objects.filter(is_active=True).select_related(
@@ -24,6 +31,7 @@ class LiveSessionListAPIView(generics.ListAPIView):
     ).prefetch_related('camera_operators', 'channel__followers').order_by('-created_at')
     serializer_class = LiveSessionSerializer
     permission_classes = (permissions.IsAuthenticated,)
+    pagination_class = StandardResultsSetPagination
     
     def get_serializer_context(self):
         context = super().get_serializer_context()
@@ -49,6 +57,7 @@ class ChannelListAPIView(generics.ListCreateAPIView):
     """List all channels or create a new channel"""
     serializer_class = ChannelSerializer
     permission_classes = (permissions.IsAuthenticated,)
+    pagination_class = StandardResultsSetPagination
     
     def get_queryset(self):
         # Prefetch active sessions

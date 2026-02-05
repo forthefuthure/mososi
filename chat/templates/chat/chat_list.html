@@ -1,0 +1,474 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Messages{% endblock %}
+
+{% block pagestyle %}
+<style>
+/* Messages Container */
+.messages-container {
+    max-width: 700px;
+    margin: 0 auto;
+    padding-bottom: 80px;
+}
+
+/* Header */
+.messages-header {
+    padding: 20px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.messages-header h4 {
+    margin: 0;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.messages-header .btn-refresh {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(102, 126, 234, 0.1);
+    color: #667eea;
+    border: none;
+    transition: all 0.2s;
+}
+
+.messages-header .btn-refresh:hover {
+    background: #667eea;
+    color: #fff;
+}
+
+/* Message Item */
+.message-item {
+    display: flex;
+    align-items: center;
+    padding: 16px;
+    background: #fff;
+    border-bottom: 1px solid rgba(0,0,0,0.03);
+    transition: all 0.2s;
+    text-decoration: none !important;
+    position: relative;
+    cursor: pointer;
+}
+
+.message-item:hover {
+    background: #f8f9fa;
+    transform: translateX(4px);
+}
+
+.message-item:first-child {
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+}
+
+.message-item:last-child {
+    border-bottom: none;
+    border-bottom-left-radius: 16px;
+    border-bottom-right-radius: 16px;
+}
+
+/* Avatar with online status */
+.avatar-wrapper {
+    position: relative;
+    margin-right: 16px;
+}
+
+.msg-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.online-dot {
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    width: 14px;
+    height: 14px;
+    background: #2ecc71;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    display: none;
+}
+
+.online-dot.show {
+    display: block;
+}
+
+/* Content */
+.msg-content {
+    flex-grow: 1;
+    min-width: 0; /* Text truncation fix */
+}
+
+.msg-name {
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.msg-preview {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+}
+
+.msg-preview.unread {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.msg-preview i {
+    font-size: 0.8rem;
+}
+
+/* Meta (Time + Badge) */
+.msg-meta {
+    text-align: right;
+    margin-left: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.msg-time {
+    font-size: 0.75rem;
+    color: #999;
+}
+
+.msg-badge {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 12px;
+    min-width: 20px;
+    text-align: center;
+}
+
+/* Actions */
+.msg-actions {
+    margin-left: 10px;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.message-item:hover .msg-actions {
+    opacity: 1;
+}
+
+@media (max-width: 768px) {
+    .msg-actions { opacity: 1; }
+}
+
+.btn-delete {
+    color: #ff6b6b;
+    background: rgba(255, 107, 107, 0.1);
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+.btn-delete:hover {
+    background: #ff6b6b;
+    color: white;
+}
+
+/* Empty State */
+.empty-messages {
+    text-align: center;
+    padding: 60px 20px;
+}
+
+.empty-messages i {
+    font-size: 4rem;
+    color: #ddd;
+    margin-bottom: 16px;
+}
+
+.empty-messages h5 {
+    color: var(--text-secondary);
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.empty-messages p {
+    color: #999;
+    margin-bottom: 24px;
+}
+
+.btn-start-chat {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 25px;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+
+.btn-start-chat:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    color: #fff;
+}
+
+/* Search Bar (optional) */
+.search-bar {
+    padding: 0 16px 16px;
+}
+
+.search-bar input {
+    width: 100%;
+    padding: 12px 20px;
+    border: 2px solid #f0f2f5;
+    border-radius: 25px;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.search-bar input:focus {
+    border-color: #667eea;
+}
+
+.search-bar input::placeholder {
+    color: #aaa;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="messages-container">
+    <div class="messages-header">
+        <h4>Messages</h4>
+        <button class="btn-refresh" onclick="window.location.reload()" title="Refresh">
+            <i class="bi bi-arrow-clockwise"></i>
+        </button>
+    </div>
+
+    <!-- Optional Search Bar -->
+    <div class="search-bar">
+        <input type="text" placeholder="Search messages..." id="searchInput" onkeyup="filterMessages()">
+    </div>
+
+    <div class="card border-0 shadow-sm" style="border-radius: 16px;" id="messagesList">
+        {% for chat in chat_users %}
+        <div class="message-item" id="chat-row-{{ chat.user.username }}" 
+             data-name="{{ chat.user.get_full_name|default:chat.user.username|lower }}"
+             onclick="window.location.href='{% url 'chat:chat_room' chat.user.username %}'">
+            
+            <!-- Avatar with Online Status -->
+            <div class="avatar-wrapper">
+                <img src="{{ chat.user.profile.get_profile_picture_url }}" class="msg-avatar" alt="">
+                <span class="online-dot" id="online-{{ chat.user.username }}"></span>
+            </div>
+
+            <!-- Content -->
+            <div class="msg-content">
+                <div class="msg-name">
+                    {{ chat.user.get_full_name|default:chat.user.username }}
+                </div>
+                <p class="msg-preview {% if chat.unread_count > 0 %}unread{% endif %}">
+                    {% if chat.last_message.attachments.exists %}
+                        {% if chat.user == chat.last_message.sender %}
+                            <i class="bi bi-paperclip"></i> Attachment
+                        {% else %}
+                            <span class="text-muted">You:</span> <i class="bi bi-paperclip"></i> Attachment
+                        {% endif %}
+                    {% else %}
+                        {% if chat.user == chat.last_message.sender %}
+                            {{ chat.last_message.content|truncatechars:40 }}
+                        {% else %}
+                            <span class="text-muted">You:</span> {{ chat.last_message.content|truncatechars:35 }}
+                        {% endif %}
+                    {% endif %}
+                </p>
+            </div>
+
+            <!-- Meta -->
+            <div class="msg-meta">
+                <span class="msg-time">{{ chat.last_message.created_at|date:"h:i A" }}</span>
+                {% if chat.unread_count > 0 %}
+                    <span class="msg-badge">{{ chat.unread_count }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Actions -->
+            <div class="msg-actions" onclick="event.stopPropagation();">
+                <a href="{% url 'chat:delete_chat' chat.user.id %}" class="btn-delete" 
+                   onclick="return confirm('Delete this conversation?');" title="Delete">
+                    <i class="bi bi-trash"></i>
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-messages">
+            <i class="bi bi-chat-square-dots"></i>
+            <h5>No messages yet</h5>
+            <p>Connect with your friends and start chatting!</p>
+            <a href="{% url 'connection:search_users' %}" class="btn-start-chat">
+                <i class="bi bi-plus-lg me-2"></i>Start a Chat
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    'use strict';
+    
+    // ===== WebSocket for real-time updates =====
+    const wsUrl = (location.protocol === 'https:' ? 'wss://' : 'ws://') + 
+                  location.host + '/ws/notifications/';
+    let socket = null;
+    
+    function connect() {
+        socket = new WebSocket(wsUrl);
+        
+        socket.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+            
+            if (data.type === 'new_message') {
+                // Update chat list with new message
+                updateChatRow(data);
+            } else if (data.type === 'unread_counts') {
+                // Update all unread badges
+                updateUnreadCounts(data.by_user);
+            }
+        };
+        
+        socket.onclose = function(e) {
+            // Reconnect after 3 seconds
+            setTimeout(connect, 3000);
+        };
+    }
+    
+    function updateChatRow(data) {
+        const row = document.getElementById('chat-row-' + data.username);
+        const list = document.getElementById('messagesList');
+        
+        if (row) {
+            // Update preview
+            const preview = row.querySelector('.msg-preview');
+            preview.innerHTML = data.last_message;
+            preview.classList.add('unread');
+            
+            // Update time
+            const time = row.querySelector('.msg-time');
+            time.textContent = data.timestamp;
+            
+            // Update badge
+            let badge = row.querySelector('.msg-badge');
+            const meta = row.querySelector('.msg-meta');
+            
+            if (!badge) {
+                badge = document.createElement('span');
+                badge.className = 'msg-badge';
+                meta.appendChild(badge);
+            }
+            badge.textContent = data.unread_count;
+            
+            // Move to top
+            list.insertBefore(row, list.firstChild);
+        } else {
+            // New conversation - reload page
+            window.location.reload();
+        }
+    }
+    
+    function updateUnreadCounts(byUser) {
+        for (const [username, count] of Object.entries(byUser)) {
+            const row = document.getElementById('chat-row-' + username);
+            if (row) {
+                const preview = row.querySelector('.msg-preview');
+                let badge = row.querySelector('.msg-badge');
+                const meta = row.querySelector('.msg-meta');
+                
+                if (count > 0) {
+                    preview.classList.add('unread');
+                    if (!badge) {
+                        badge = document.createElement('span');
+                        badge.className = 'msg-badge';
+                        meta.appendChild(badge);
+                    }
+                    badge.textContent = count;
+                } else {
+                    preview.classList.remove('unread');
+                    if (badge) badge.remove();
+                }
+            }
+        }
+    }
+    
+    // ===== Presence (Online Status) =====
+    const presenceWsUrl = (location.protocol === 'https:' ? 'wss://' : 'ws://') + 
+                          location.host + '/ws/presence/';
+    let presenceSocket = null;
+    
+    function connectPresence() {
+        presenceSocket = new WebSocket(presenceWsUrl);
+        
+        presenceSocket.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+            
+            if (data.type === 'presence') {
+                const dot = document.getElementById('online-' + data.username);
+                if (dot) {
+                    dot.classList.toggle('show', data.online);
+                }
+            }
+        };
+        
+        presenceSocket.onclose = function() {
+            setTimeout(connectPresence, 3000);
+        };
+    }
+    
+    // ===== Search/Filter =====
+    window.filterMessages = function() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const items = document.querySelectorAll('.message-item');
+        
+        items.forEach(item => {
+            const name = item.dataset.name || '';
+            if (name.includes(query)) {
+                item.style.display = '';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    };
+    
+    // ===== Initialize =====
+    connect();
+    connectPresence();
+    
+})();
+</script>
+{% endblock %}

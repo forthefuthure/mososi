@@ -9,9 +9,7 @@
         <a href="{% url 'learn_feed:feed' %}" data-feed="learn_feed" class="feed-nav-link btn btn-sm rounded-pill px-3 fw-bold {% if request.resolver_match.app_name == 'learn_feed' %}btn-primary{% else %}btn-light text-secondary{% endif %}">
             <i class="bi bi-mortarboard-fill me-1"></i> Learn
         </a>
-        <a href="{% url 'entertainment_feed:feed' %}" data-feed="entertainment_feed" class="feed-nav-link btn btn-sm rounded-pill px-3 fw-bold {% if request.resolver_match.app_name == 'entertainment_feed' %}btn-primary{% else %}btn-light text-secondary{% endif %}">
-            <i class="bi bi-play-circle-fill me-1"></i> Watch
-        </a>
+        {# Entertainment Feed - DISABLED to save Cloudinary quota #}
         <a href="{% url 'live_feed:feed' %}" data-feed="live_feed" class="feed-nav-link btn btn-sm rounded-pill px-3 fw-bold {% if request.resolver_match.app_name == 'live_feed' %}btn-danger text-white{% else %}btn-light text-secondary{% endif %}">
             <i class="bi bi-broadcast me-1"></i> Live
         </a>

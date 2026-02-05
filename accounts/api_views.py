@@ -703,12 +703,16 @@ class SendPhoneVerificationAPIView(APIView):
         request.session['phone_verification_phone'] = phone
         
         # TODO: In production, send SMS via Twilio, AWS SNS, etc.
-        # For now, return OTP in response (remove in production!)
+        # TODO: Integrate SMS provider (Twilio, Africa's Talking, etc.)
         # In production: send_sms(phone, f"Your Mososi verification code is: {otp_code}")
+        # For development testing, check console/logs
+        
+        import logging
+        logger = logging.getLogger(__name__)
+        if settings.DEBUG:
+            logger.info(f"[DEV ONLY] OTP for {phone}: {otp_code}")
         
         return Response({
             'success': True,
             'message': 'Verification code sent to your phone.',
-            # Remove this in production!
-            'debug_code': otp_code if settings.DEBUG else None
         })

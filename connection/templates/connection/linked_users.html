@@ -33,7 +33,7 @@
                 <a href="{% url 'connection:unlink' mate.id %}" class="btn btn-outline-danger btn-sm mt-1">
                   <i class="bi bi-unlink"></i> Unlink
                 </a>
-                <a href="{% url 'connection:chat' mate.username %}" class="btn btn-outline-success btn-sm mt-1">
+                <a href="{% url 'chat:chat_room' mate.username %}" class="btn btn-outline-success btn-sm mt-1">
                   <i class="bi bi-chat-dots"></i> Message
                 </a>
               </div>

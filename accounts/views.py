@@ -536,11 +536,18 @@ def load_people_you_may_know(request):
     # Exclude self and already connected users
     excluded_ids = linked_ids + [user.id]
 
-    # Improvement: Randomize suggestions to keep it fresh
-    people_you_may_know = User.objects.exclude(id__in=excluded_ids).order_by('?')
+    # Efficient random sampling (replaces slow order_by('?'))
+    from socialnet.utils import get_random_sample
+    base_queryset = User.objects.exclude(id__in=excluded_ids).select_related('profile')
+    people_you_may_know = get_random_sample(base_queryset, 100, ['profile'])
 
     paginator = Paginator(people_you_may_know, 10)
     page_obj = paginator.get_page(page)
+
+    # Batch calculate mutual friends (avoids N+1 queries)
+    from socialnet.utils import batch_get_mutual_friends_count
+    user_ids = [u.id for u in page_obj]
+    mutual_counts = batch_get_mutual_friends_count(user, user_ids)
 
     data = []
     for suggested in page_obj:
@@ -550,8 +557,8 @@ def load_people_you_may_know(request):
         except Profile.DoesNotExist:
             profile_pic = '/static/images/default-avatar.png'
         
-        # Calculate mutuals
-        mutual_count = get_mutual_friends_count(user, suggested)
+        # Get pre-calculated mutual count
+        mutual_count = mutual_counts.get(suggested.id, 0)
 
         data.append({
             'id': suggested.id,

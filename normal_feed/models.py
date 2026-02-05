@@ -80,6 +80,17 @@ class NormalPost(models.Model):
     def __str__(self):
         return f"{self.author.username}: {self.content[:30]}..."
 
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            # Primary feed queries (Layered Feed Algorithm)
+            models.Index(fields=['-created_at']),  # Fresh layer
+            models.Index(fields=['-last_interaction']),  # Active layer
+            models.Index(fields=['-engagement_score', '-created_at']),  # Evergreen layer
+            # Author posts query
+            models.Index(fields=['author', '-created_at']),
+        ]
+
 
 class Reaction(models.Model):
     """Multiple reaction types instead of just like"""

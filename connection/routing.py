@@ -1,8 +1,15 @@
+"""
+Connection App WebSocket Routing
+Note: Chat, Presence, and Notification consumers have been moved to the 'chat' app.
+This file is kept for potential future WebSocket features in the connection app.
+"""
+
 from django.urls import re_path
-from . import consumers_chat, consumers_notifications , consumers_presence
+
+# All WebSocket consumers have been moved to chat app
+# This file is intentionally empty but kept for future use
 
 websocket_urlpatterns = [
-    re_path(r"ws/chat/(?P<username>\w+)/?$", consumers_chat.ChatConsumer.as_asgi()),
-    re_path(r"ws/notifications/?$", consumers_notifications.NotificationConsumer.as_asgi()),
-    re_path(r"ws/presence/?$", consumers_presence.PresenceConsumer.as_asgi()),
+    # Future connection-specific WebSocket routes can be added here
+    # e.g., real-time friend request notifications (separate from chat)
 ]

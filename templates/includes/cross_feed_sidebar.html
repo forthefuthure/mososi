@@ -60,18 +60,7 @@ Include this in feed templates: {% include 'includes/cross_feed_sidebar.html' wi
         </a>
         {% endif %}
         
-        {% if current_feed != 'entertainment_feed' %}
-        <!-- Entertainment Preview -->
-        <a href="{% url 'entertainment_feed:feed' %}" class="cross-feed-link">
-            <div class="cross-feed-icon" style="background: #e0ccff; color: #6f42c1;">
-                <i class="bi bi-play-circle-fill"></i>
-            </div>
-            <div class="cross-feed-info">
-                <span class="cross-feed-name">Watch</span>
-                <span class="cross-feed-desc">Videos & clips</span>
-            </div>
-        </a>
-        {% endif %}
+        {# Entertainment Feed - DISABLED to save Cloudinary quota #}
     </div>
 </div>
 

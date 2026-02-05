@@ -44,9 +44,11 @@ class RecommendationEngine:
         counts = Counter(candidate_ids)
         top_ids = [uid for uid, _ in counts.most_common(limit)]
         
-        # Fallback to random if no mutuals
+        # Fallback to random if no mutuals - use efficient sampling
         if not top_ids:
-            return User.objects.exclude(id__in=list(my_friend_ids) + [self.user.id]).order_by('?')[:limit]
+            from socialnet.utils import get_random_sample
+            base_queryset = User.objects.exclude(id__in=list(my_friend_ids) + [self.user.id])
+            return get_random_sample(base_queryset, limit, ['profile'])
 
         return User.objects.filter(id__in=top_ids)
 

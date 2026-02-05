@@ -79,6 +79,7 @@ INSTALLED_APPS = [
     'accounts',
     'channels',
     'connection',
+    'chat',  # Separate chat app for messaging with attachments
     'normal_feed',
     'business_feed',
     'learn_feed',
@@ -122,6 +123,7 @@ TEMPLATES = [
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
+                'socialnet.caching.cached_counts',  # Cached notification/message counts
                 'connection.context_processors.pending_requests_count',
                 'accounts.context_processors.creator_info_context',
                 'accounts.context_processors.header_context', 
@@ -194,10 +196,19 @@ else:
 
 AUTH_PASSWORD_VALIDATORS = [
     {
+        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+    },
+    {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
         'OPTIONS': {
-            'min_length': 3,
+            'min_length': 8,  # Industry standard minimum
         }
+    },
+    {
+        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
+    },
+    {
+        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
     },
 ]
 
@@ -275,11 +286,21 @@ SIMPLE_JWT = {
 }
 
 # CORS Configuration
-cors_origins_env = os.environ.get('CORS_ALLOWED_ORIGINS', 'http://localhost:3000,http://127.0.0.1:8000')
+# In production, set CORS_ALLOWED_ORIGINS environment variable
+cors_origins_env = os.environ.get('CORS_ALLOWED_ORIGINS', '')
 if cors_origins_env:
     CORS_ALLOWED_ORIGINS = [origin.strip() for origin in cors_origins_env.split(',') if origin.strip()]
+    CORS_ALLOW_ALL_ORIGINS = False
+elif DEBUG:
+    # Only allow all origins in DEBUG mode (development)
+    CORS_ALLOW_ALL_ORIGINS = True
 else:
-    CORS_ALLOW_ALL_ORIGINS = True  # Only for development
+    # Production without CORS_ALLOWED_ORIGINS set - deny all cross-origin
+    CORS_ALLOWED_ORIGINS = []
+    CORS_ALLOW_ALL_ORIGINS = False
+
+# Allow credentials for authenticated requests
+CORS_ALLOW_CREDENTIALS = True
 
 # --- LiveKit Configuration ---
 LIVEKIT_URL = os.environ.get("LIVEKIT_URL", "")

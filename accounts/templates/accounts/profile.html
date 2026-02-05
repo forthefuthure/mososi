@@ -159,7 +159,7 @@
       {% else %}
         <!-- Link Logic -->
         {% if link_status == 'accepted' %}
-           <a href="{% url 'connection:chat' username=target_user.username %}" class="btn btn-primary btn-sm rounded-pill px-3">
+           <a href="{% url 'chat:chat_room' username=target_user.username %}" class="btn btn-primary btn-sm rounded-pill px-3">
              <i class="bi bi-chat-dots-fill"></i> Message
            </a>
            <a href="{% url 'connection:unlink' user_id=target_user.id %}" class="btn btn-outline-danger btn-sm rounded-pill px-3">

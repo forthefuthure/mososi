@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.db import models  # needed for Q queries
+from django.core.paginator import Paginator
 from .models import Link
 
 # -----------------------------
@@ -85,16 +86,19 @@ def unlink(request, user_id):
 @login_required
 def link_requests_view(request):
     """
-    Show all incoming pending Link Calls.
+    Show all incoming pending Link Calls (paginated).
     """
     requests = Link.objects.filter(receiver=request.user, status='pending')
-    return render(request, 'connection/link_requests.html', {'requests': requests})
+    paginator = Paginator(requests, 10)  # 10 requests per page
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    return render(request, 'connection/link_requests.html', {'requests': page_obj})
 
 
 @login_required
 def linked_users_view(request):
     """
-    Show all users you are linked with (accepted links).
+    Show all users you are linked with (accepted links) - paginated.
     """
     linked = Link.objects.filter(
         (models.Q(sender=request.user) | models.Q(receiver=request.user)),
@@ -106,19 +110,35 @@ def linked_users_view(request):
         link.receiver if link.sender == request.user else link.sender
         for link in linked
     ]
-    return render(request, 'connection/linked_users.html', {'linked_users': linked_users})
+    
+    # Paginate the list
+    paginator = Paginator(linked_users, 12)  # 12 users per page
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    
+    return render(request, 'connection/linked_users.html', {'linked_users': page_obj})
 
 
 @login_required
 def link_list_view(request):
     """
-    Show all Link activity: sent and received.
+    Show all Link activity: sent and received (paginated).
     """
+    # Sent links with pagination
     sent_links = Link.objects.filter(sender=request.user)
+    sent_paginator = Paginator(sent_links, 10)
+    sent_page = request.GET.get('sent_page')
+    sent_page_obj = sent_paginator.get_page(sent_page)
+    
+    # Received links with pagination
     received_links = Link.objects.filter(receiver=request.user)
+    received_paginator = Paginator(received_links, 10)
+    received_page = request.GET.get('received_page')
+    received_page_obj = received_paginator.get_page(received_page)
+    
     return render(request, 'connection/link_list.html', {
-        'sent_links': sent_links,
-        'received_links': received_links
+        'sent_links': sent_page_obj,
+        'received_links': received_page_obj
     })
 
 
@@ -256,14 +276,93 @@ def chat_view(request, username):
         return redirect('connection:chat', username=username)
 
     # Fetch messages excluding those hidden by the current user
-    messages = Message.objects.filter(
+    # Only load the last 30 messages initially for performance
+    all_messages = Message.objects.filter(
         (Q(sender=request.user, receiver=chat_user) & Q(is_hidden_sender=False)) |
         (Q(sender=chat_user, receiver=request.user) & Q(is_hidden_receiver=False))
-    ).order_by('created_at')
+    ).order_by('-created_at')  # Newest first for slicing
+    
+    # Get total count and check if there are more
+    total_count = all_messages.count()
+    has_more = total_count > 30
+    
+    # Get the last 30 messages and reverse for display (oldest to newest)
+    messages_list = list(all_messages[:30])
+    messages_list.reverse()  # Now oldest first for display
+    
+    # Get the oldest message ID for pagination
+    oldest_message_id = messages_list[0].id if messages_list else None
 
     return render(request, 'connection/chat.html', {
         'chat_user': chat_user,
-        'messages': messages
+        'messages': messages_list,
+        'has_more': has_more,
+        'oldest_message_id': oldest_message_id,
+    })
+
+
+@login_required
+def load_older_messages(request, username):
+    """
+    API endpoint to load older messages for pagination.
+    Returns JSON with messages older than the specified message ID.
+    """
+    chat_user = get_object_or_404(User, username=username)
+    
+    # Verify users are linked
+    link = Link.objects.filter(
+        Q(sender=request.user, receiver=chat_user) |
+        Q(sender=chat_user, receiver=request.user),
+        status='accepted'
+    ).first()
+    if not link:
+        return JsonResponse({'error': 'Not linked'}, status=403)
+    
+    before_id = request.GET.get('before')
+    if not before_id:
+        return JsonResponse({'error': 'Missing before parameter'}, status=400)
+    
+    try:
+        before_id = int(before_id)
+    except ValueError:
+        return JsonResponse({'error': 'Invalid before parameter'}, status=400)
+    
+    # Get messages older than the specified ID
+    older_messages = Message.objects.filter(
+        (Q(sender=request.user, receiver=chat_user) & Q(is_hidden_sender=False)) |
+        (Q(sender=chat_user, receiver=request.user) & Q(is_hidden_receiver=False)),
+        id__lt=before_id
+    ).order_by('-created_at')[:30]  # Get 30 more messages
+    
+    # Check if there are even older messages
+    messages_list = list(older_messages)
+    has_more = False
+    oldest_id = None
+    
+    if messages_list:
+        oldest_id = messages_list[-1].id
+        has_more = Message.objects.filter(
+            (Q(sender=request.user, receiver=chat_user) & Q(is_hidden_sender=False)) |
+            (Q(sender=chat_user, receiver=request.user) & Q(is_hidden_receiver=False)),
+            id__lt=oldest_id
+        ).exists()
+    
+    # Format messages for JSON response
+    messages_data = []
+    for msg in messages_list:
+        messages_data.append({
+            'id': msg.id,
+            'content': msg.content,
+            'is_sent': msg.sender == request.user,
+            'time': msg.created_at.strftime('%I:%M %p'),
+            'date': msg.created_at.strftime('%b %d, %Y'),
+            'is_read': msg.is_read,
+        })
+    
+    return JsonResponse({
+        'messages': messages_data,
+        'has_more': has_more,
+        'oldest_id': oldest_id,
     })
 
 
@@ -279,7 +378,7 @@ def send_message(request):
                 'status': 'sent',
                 'sender': request.user.username,
                 'content': msg.content,
-                'timestamp': msg.timestamp.strftime('%H:%M')
+                'timestamp': msg.created_at.strftime('%H:%M')
             })
     return JsonResponse({'status': 'failed'})
 

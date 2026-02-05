@@ -37,6 +37,9 @@ urlpatterns = [
     path('moderation/', include('moderation.urls')),
     path('explore/', include('search_app.urls')),
     
+    # Chat App (messaging with attachments, audio, documents)
+    path('chat/', include('chat.urls')),
+    
     # Media Storage (Cloudinary direct upload)
     path('media/', include('media_storage.urls')),
     

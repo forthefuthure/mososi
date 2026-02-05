@@ -1,9 +1,16 @@
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.pagination import PageNumberPagination
 from .models import MediaPost, MediaComment
 from .serializers import MediaPostSerializer, MediaCommentSerializer
 import random
+
+
+class StandardResultsSetPagination(PageNumberPagination):
+    page_size = 20
+    page_size_query_param = 'page_size'
+    max_page_size = 100
 
 class MediaFeedAPIView(generics.ListCreateAPIView):
     """
@@ -11,18 +18,13 @@ class MediaFeedAPIView(generics.ListCreateAPIView):
     """
     serializer_class = MediaPostSerializer
     permission_classes = (permissions.IsAuthenticated,)
+    pagination_class = StandardResultsSetPagination
 
     def get_queryset(self):
-        # Algorithm: 
-        # 1. Get Trending
-        trending = list(MediaPost.objects.filter(is_trending=True).order_by('-views_count')[:10])
-        # 2. Get Recent
-        recent = list(MediaPost.objects.all().order_by('-created_at')[:20])
-        
-        # 3. Mix them (simple shuffle for now)
-        combined = list(set(trending + recent))
-        random.shuffle(combined)
-        return combined
+        # Get all posts ordered by creation date
+        # Note: For proper pagination with randomization, 
+        # consider using a seeded random order or removing shuffle
+        return MediaPost.objects.all().order_by('-created_at')
 
     def perform_create(self, serializer):
         serializer.save(author=self.request.user)

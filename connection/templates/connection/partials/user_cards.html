@@ -32,7 +32,7 @@
           </a>
         {% endif %}
       {% elif u.link_status == 'accepted' %}
-        <a href="{% url 'connection:chat' u.username %}" class="btn btn-outline-primary btn-sm">
+        <a href="{% url 'chat:chat_room' u.username %}" class="btn btn-outline-primary btn-sm">
           <i class="bi bi-chat-dots"></i>
         </a>
       {% endif %}

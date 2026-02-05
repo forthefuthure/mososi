@@ -9,15 +9,16 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'socialnet.settings')
 django_asgi_app = get_asgi_application()
 
 # Then import routing AFTER Django is ready
-import connection.routing
+import chat.routing  # Chat app handles messaging, presence, notifications
+import connection.routing  # Connection app only handles friend links (no chat)
 import live_feed.routing
 
 application = ProtocolTypeRouter({
     "http": django_asgi_app,
     "websocket": AuthMiddlewareStack(
         URLRouter(
-            connection.routing.websocket_urlpatterns +
-            live_feed.routing.websocket_urlpatterns
+            chat.routing.websocket_urlpatterns +  # Chat WebSockets (chat, presence, notifications)
+            live_feed.routing.websocket_urlpatterns  # Live streaming WebSockets
         )
     ),
 })

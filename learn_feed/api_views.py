@@ -1,11 +1,19 @@
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
+from rest_framework.pagination import PageNumberPagination
 from .models import KnowledgePost, Answer
 from .serializers import KnowledgePostSerializer, AnswerSerializer
+
+
+class StandardResultsSetPagination(PageNumberPagination):
+    page_size = 20
+    page_size_query_param = 'page_size'
+    max_page_size = 100
 
 class KnowledgePostListCreateAPIView(generics.ListCreateAPIView):
     serializer_class = KnowledgePostSerializer
     permission_classes = (permissions.IsAuthenticated,)
+    pagination_class = StandardResultsSetPagination
 
     def get_queryset(self):
         topic = self.request.query_params.get('topic')

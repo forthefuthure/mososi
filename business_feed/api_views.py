@@ -1,6 +1,7 @@
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.decorators import api_view, permission_classes
+from rest_framework.pagination import PageNumberPagination
 from django.shortcuts import get_object_or_404
 from django.db.models import Q
 from django.utils import timezone
@@ -8,9 +9,16 @@ from .models import BusinessPost, CompanyProfile, BusinessApplication, SavedSear
 from .serializers import BusinessPostSerializer, CompanyProfileSerializer, BusinessApplicationSerializer, SavedSearchSerializer
 from connection.models import Link
 
+
+class StandardResultsSetPagination(PageNumberPagination):
+    page_size = 20
+    page_size_query_param = 'page_size'
+    max_page_size = 100
+
 class BusinessPostListCreateAPIView(generics.ListCreateAPIView):
     serializer_class = BusinessPostSerializer
     permission_classes = (permissions.IsAuthenticated,)
+    pagination_class = StandardResultsSetPagination
 
     def get_queryset(self):
         queryset = BusinessPost.objects.select_related('author', 'author__profile', 'company').prefetch_related('saved_by', 'applications')
@@ -155,6 +163,7 @@ class ApplyToOpportunityAPIView(generics.CreateAPIView):
 class MyApplicationsAPIView(generics.ListAPIView):
     serializer_class = BusinessApplicationSerializer
     permission_classes = (permissions.IsAuthenticated,)
+    pagination_class = StandardResultsSetPagination
     
     def get_queryset(self):
         queryset = BusinessApplication.objects.filter(applicant=self.request.user).select_related('post', 'post__author', 'post__company')
