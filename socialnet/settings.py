@@ -45,9 +45,8 @@ DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
 allowed_hosts_env = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1')
 ALLOWED_HOSTS = [host.strip() for host in allowed_hosts_env.split(',') if host.strip()]
 
-# Add wildcard for Railway
-if not DEBUG:
-    ALLOWED_HOSTS.extend(['.railway.app', '.up.railway.app'])
+# Add wildcard for Railway (must start with dot for subdomain matching)
+ALLOWED_HOSTS.extend(['.railway.app', '.up.railway.app', 'mososi.up.railway.app', 'mososi.railway.app'])
 
 # CSRF Trusted Origins - configure for production domains
 csrf_origins_env = os.environ.get('CSRF_TRUSTED_ORIGINS', '')
