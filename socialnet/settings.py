@@ -139,6 +139,7 @@ TEMPLATES = [
 
 
 ASGI_APPLICATION = 'socialnet.asgi.application'
+WSGI_APPLICATION = 'socialnet.wsgi.application'
 
 # Redis backend for channel layers
 # Use REDIS_URL for production (Railway), fallback to localhost for development
