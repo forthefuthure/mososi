@@ -160,8 +160,23 @@ a:hover {
 
 /* Feed Styling */
 .feed-container {
-    max-width: 600px;
+    max-width: 100%;
     margin: 0 auto;
+}
+
+/* Desktop: Allow full width with proper constraints */
+@media (min-width: 992px) {
+    .feed-container {
+        max-width: 1200px;
+        padding: 0 20px;
+    }
+}
+
+/* Extra large screens */
+@media (min-width: 1400px) {
+    .feed-container {
+        max-width: 1400px;
+    }
 }
 
 .post-card {
