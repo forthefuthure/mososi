@@ -107,11 +107,11 @@
             <div class="card border-0 shadow-sm rounded-4 mb-3 overflow-hidden">
                 <div class="card-body p-3">
                     <div class="d-flex align-items-center">
-                        <a href="{% url 'accounts:profile-view' req.sender.username %}" class="text-decoration-none">
-                            <img src="{{ req.sender.profile.profile_picture.url }}" class="rounded-circle me-3 border border-2 border-warning" style="width:50px; height:50px; object-fit:cover;">
+                        <a href="{% url 'profile-view' req.sender.username %}" class="text-decoration-none">
+                            <img src="{% if req.sender.profile %}{{ req.sender.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" class="rounded-circle me-3 border border-2 border-warning" style="width:50px; height:50px; object-fit:cover;">
                         </a>
                         <div class="flex-grow-1">
-                            <a href="{% url 'accounts:profile-view' req.sender.username %}" class="text-decoration-none">
+                            <a href="{% url 'profile-view' req.sender.username %}" class="text-decoration-none">
                                 <h6 class="fw-bold mb-0 text-dark">{{ req.sender.get_full_name|default:req.sender.username }}</h6>
                             </a>
                             <small class="text-muted">@{{ req.sender.username }}</small>
@@ -147,11 +147,11 @@
             <div class="card border-0 shadow-sm rounded-4 mb-3 overflow-hidden">
                 <div class="card-body p-3">
                     <div class="d-flex align-items-center">
-                        <a href="{% url 'accounts:profile-view' req.receiver.username %}" class="text-decoration-none">
-                            <img src="{{ req.receiver.profile.profile_picture.url }}" class="rounded-circle me-3" style="width:50px; height:50px; object-fit:cover;">
+                        <a href="{% url 'profile-view' req.receiver.username %}" class="text-decoration-none">
+                            <img src="{% if req.receiver.profile %}{{ req.receiver.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" class="rounded-circle me-3" style="width:50px; height:50px; object-fit:cover;">
                         </a>
                         <div class="flex-grow-1">
-                            <a href="{% url 'accounts:profile-view' req.receiver.username %}" class="text-decoration-none">
+                            <a href="{% url 'profile-view' req.receiver.username %}" class="text-decoration-none">
                                 <h6 class="fw-bold mb-0 text-dark">{{ req.receiver.get_full_name|default:req.receiver.username }}</h6>
                             </a>
                             <small class="text-muted">@{{ req.receiver.username }}</small>
@@ -187,12 +187,12 @@
                     <div class="card border-0 shadow-sm rounded-4 mb-3 overflow-hidden">
                         <div class="card-body p-3">
                             <div class="d-flex align-items-center">
-                                <a href="{% url 'accounts:profile-view' partner.username %}" class="text-decoration-none position-relative">
-                                    <img src="{{ partner.profile.profile_picture.url }}" class="rounded-circle me-3 border border-2 border-success" style="width:50px; height:50px; object-fit:cover;">
+                                <a href="{% url 'profile-view' partner.username %}" class="text-decoration-none position-relative">
+                                    <img src="{% if partner.profile %}{{ partner.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" class="rounded-circle me-3 border border-2 border-success" style="width:50px; height:50px; object-fit:cover;">
                                     <span class="position-absolute bottom-0 end-0 bg-success rounded-circle border border-2 border-white" style="width:14px; height:14px;"></span>
                                 </a>
                                 <div class="flex-grow-1">
-                                    <a href="{% url 'accounts:profile-view' partner.username %}" class="text-decoration-none">
+                                    <a href="{% url 'profile-view' partner.username %}" class="text-decoration-none">
                                         <h6 class="fw-bold mb-0 text-dark">{{ partner.get_full_name|default:partner.username }}</h6>
                                     </a>
                                     <small class="text-muted">@{{ partner.username }}</small>
@@ -206,7 +206,7 @@
                                     <a href="{% url 'chat:chat_room' partner.username %}" class="btn btn-primary btn-sm rounded-pill px-3">
                                         <i class="bi bi-chat-dots me-1"></i>Message
                                     </a>
-                                    <a href="{% url 'accounts:profile-view' partner.username %}" class="btn btn-light btn-sm rounded-circle">
+                                    <a href="{% url 'profile-view' partner.username %}" class="btn btn-light btn-sm rounded-circle">
                                         <i class="bi bi-person"></i>
                                     </a>
                                 </div>
@@ -219,12 +219,12 @@
                     <div class="card border-0 shadow-sm rounded-4 mb-3 overflow-hidden">
                         <div class="card-body p-3">
                             <div class="d-flex align-items-center">
-                                <a href="{% url 'accounts:profile-view' partner.username %}" class="text-decoration-none position-relative">
-                                    <img src="{{ partner.profile.profile_picture.url }}" class="rounded-circle me-3 border border-2 border-success" style="width:50px; height:50px; object-fit:cover;">
+                                <a href="{% url 'profile-view' partner.username %}" class="text-decoration-none position-relative">
+                                    <img src="{% if partner.profile %}{{ partner.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" class="rounded-circle me-3 border border-2 border-success" style="width:50px; height:50px; object-fit:cover;">
                                     <span class="position-absolute bottom-0 end-0 bg-success rounded-circle border border-2 border-white" style="width:14px; height:14px;"></span>
                                 </a>
                                 <div class="flex-grow-1">
-                                    <a href="{% url 'accounts:profile-view' partner.username %}" class="text-decoration-none">
+                                    <a href="{% url 'profile-view' partner.username %}" class="text-decoration-none">
                                         <h6 class="fw-bold mb-0 text-dark">{{ partner.get_full_name|default:partner.username }}</h6>
                                     </a>
                                     <small class="text-muted">@{{ partner.username }}</small>
@@ -238,7 +238,7 @@
                                     <a href="{% url 'chat:chat_room' partner.username %}" class="btn btn-primary btn-sm rounded-pill px-3">
                                         <i class="bi bi-chat-dots me-1"></i>Message
                                     </a>
-                                    <a href="{% url 'accounts:profile-view' partner.username %}" class="btn btn-light btn-sm rounded-circle">
+                                    <a href="{% url 'profile-view' partner.username %}" class="btn btn-light btn-sm rounded-circle">
                                         <i class="bi bi-person"></i>
                                     </a>
                                 </div>
@@ -278,7 +278,7 @@
                                     </span>
                                 {% endif %}
                             </div>
-                            <a href="{% url 'business_feed:view_post' post.id %}" class="text-decoration-none">
+                            <a href="{% url 'business_feed:view_post' post.uuid %}" class="text-decoration-none">
                                 <h6 class="fw-bold mb-1 text-dark">{{ post.title }}</h6>
                             </a>
                             <p class="text-muted small mb-2">{{ post.description|truncatechars:100 }}</p>
@@ -293,7 +293,7 @@
                                 {% endif %}
                             </div>
                         </div>
-                        <button class="btn btn-light btn-sm rounded-circle text-danger" onclick="toggleSave(event, this, {{ post.id }})" title="Remove from saved">
+                        <button class="btn btn-light btn-sm rounded-circle text-danger" onclick="toggleSave(event, this, {{ post.uuid }})" title="Remove from saved">
                             <i class="bi bi-bookmark-fill"></i>
                         </button>
                     </div>
@@ -301,11 +301,11 @@
                     <!-- Author & Actions -->
                     <div class="d-flex align-items-center justify-content-between mt-3 pt-2 border-top">
                         <div class="d-flex align-items-center">
-                            <img src="{{ post.author.profile.profile_picture.url }}" class="rounded-circle me-2" style="width:28px; height:28px; object-fit:cover;">
+                            <img src="{% if post.author.profile %}{{ post.author.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" class="rounded-circle me-2" style="width:28px; height:28px; object-fit:cover;">
                             <small class="text-muted">{{ post.author.get_full_name|default:post.author.username }}</small>
                         </div>
                         {% if not post.is_expired and post.is_collaboration_open %}
-                            <a href="{% url 'business_feed:view_post' post.id %}" class="btn btn-success btn-sm rounded-pill px-3">
+                            <a href="{% url 'business_feed:view_post' post.uuid %}" class="btn btn-success btn-sm rounded-pill px-3">
                                 <i class="bi bi-send me-1"></i>Apply
                             </a>
                         {% elif post.is_expired %}

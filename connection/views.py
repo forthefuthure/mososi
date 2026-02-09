@@ -4,11 +4,99 @@ from django.contrib.auth.models import User
 from django.contrib import messages
 from django.db import models  # needed for Q queries
 from django.core.paginator import Paginator
-from .models import Link
+from django.http import JsonResponse
+from .models import Link, Follow
 
 # -----------------------------
-# LINK ACTIONS (friendship system)
+# FOLLOW ACTIONS (X-style following system)
 # -----------------------------
+
+@login_required
+def follow_user(request, user_id):
+    """
+    Follow a user (one-way relationship like X/Twitter).
+    """
+    target = get_object_or_404(User, id=user_id)
+    if target == request.user:
+        messages.error(request, "You cannot follow yourself.")
+        return redirect('accounts:profile-view', username=target.username)
+    
+    follow, created = Follow.objects.get_or_create(follower=request.user, following=target)
+    if not created:
+        messages.info(request, f"You are already following {target.username}.")
+    else:
+        messages.success(request, f"You are now following {target.username}!")
+    
+    return redirect('accounts:profile-view', username=target.username)
+
+
+@login_required
+def unfollow_user(request, user_id):
+    """
+    Unfollow a user.
+    """
+    target = get_object_or_404(User, id=user_id)
+    try:
+        follow = Follow.objects.get(follower=request.user, following=target)
+        follow.delete()
+        messages.warning(request, f"You have unfollowed {target.username}.")
+    except Follow.DoesNotExist:
+        messages.error(request, "You are not following this user.")
+    
+    return redirect('accounts:profile-view', username=target.username)
+
+
+@login_required
+def following_list(request):
+    """
+    Show list of users the current user is following.
+    """
+    following = Follow.objects.filter(follower=request.user).select_related('following')
+    paginator = Paginator(following, 20)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    
+    return render(request, 'connection/following_list.html', {
+        'following': page_obj,
+    })
+
+
+@login_required
+def followers_list(request):
+    """
+    Show list of users following the current user.
+    """
+    followers = Follow.objects.filter(following=request.user).select_related('follower')
+    paginator = Paginator(followers, 20)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    
+    return render(request, 'connection/followers_list.html', {
+        'followers': page_obj,
+    })
+
+
+# -----------------------------
+# LINK ACTIONS (friendship system) - DEPRECATED
+# Use Follow system instead
+# -----------------------------
+
+def _migrate_link_to_follow(sender, receiver):
+    """Helper to create follow from accepted link."""
+    Follow.objects.get_or_create(follower=sender, following=receiver)
+    Follow.objects.get_or_create(follower=receiver, following=sender)
+
+
+def _check_follow_status(user, target):
+    """Check if user follows target."""
+    return Follow.objects.filter(follower=user, following=target).exists()
+
+
+def _get_follow_counts(user):
+    """Get following and followers count for a user."""
+    following_count = Follow.objects.filter(follower=user).count()
+    followers_count = Follow.objects.filter(following=user).count()
+    return following_count, followers_count
 
 @login_required
 def send_link(request, user_id):
@@ -257,14 +345,10 @@ from django.db.models import Q
 def chat_view(request, username):
     chat_user = get_object_or_404(User, username=username)
 
-    # Only allow chat if users are linked
-    link = Link.objects.filter(
-        Q(sender=request.user, receiver=chat_user) |
-        Q(sender=chat_user, receiver=request.user),
-        status='accepted'
-    ).first()
-    if not link:
-        return HttpResponse("You can only chat with users you are linked with.")
+    # Allow chat with any user (public messaging like X/Twitter DMs)
+    # Optional: Check if user is blocked
+    if chat_user == request.user:
+        return HttpResponse("You cannot chat with yourself.")
 
     # Mark all messages from this user as read
     Message.objects.filter(sender=chat_user, receiver=request.user, is_read=False).update(is_read=True)
@@ -308,15 +392,6 @@ def load_older_messages(request, username):
     Returns JSON with messages older than the specified message ID.
     """
     chat_user = get_object_or_404(User, username=username)
-    
-    # Verify users are linked
-    link = Link.objects.filter(
-        Q(sender=request.user, receiver=chat_user) |
-        Q(sender=chat_user, receiver=request.user),
-        status='accepted'
-    ).first()
-    if not link:
-        return JsonResponse({'error': 'Not linked'}, status=403)
     
     before_id = request.GET.get('before')
     if not before_id:

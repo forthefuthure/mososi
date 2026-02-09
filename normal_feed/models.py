@@ -1,7 +1,9 @@
+import uuid
 from django.db import models
 from django.contrib.auth.models import User
 
 class NormalPost(models.Model):
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True, db_index=True)
     author = models.ForeignKey(User, on_delete=models.CASCADE, related_name='normal_posts')
     content = models.TextField(blank=True)
     image = models.ImageField(upload_to='normal_feed/images/', blank=True, null=True)
@@ -45,6 +47,19 @@ class NormalPost(models.Model):
     
     # New: Location tagging
     location = models.CharField(max_length=255, blank=True)
+    
+    # Visibility settings (like X/Twitter)
+    VISIBILITY_CHOICES = [
+        ('public', 'Public'),
+        ('followers', 'Followers only'),
+        ('private', 'Only me'),
+    ]
+    visibility = models.CharField(
+        max_length=20, 
+        choices=VISIBILITY_CHOICES, 
+        default='public',
+        help_text="Who can see this post"
+    )
 
     def get_absolute_url(self):
         return f"/feed/normal/post/{self.id}/"
@@ -94,6 +109,7 @@ class NormalPost(models.Model):
 
 class Reaction(models.Model):
     """Multiple reaction types instead of just like"""
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True, db_index=True)
     REACTION_TYPES = [
         ('like', 'Like'),
         ('love', 'Love'),
@@ -102,7 +118,7 @@ class Reaction(models.Model):
         ('sad', 'Sad'),
         ('angry', 'Angry'),
     ]
-    
+
     post = models.ForeignKey(NormalPost, on_delete=models.CASCADE, related_name='reactions')
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     reaction_type = models.CharField(max_length=10, choices=REACTION_TYPES)
@@ -116,6 +132,7 @@ class Reaction(models.Model):
 
 
 class Comment(models.Model):
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True, db_index=True)
 
     post = models.ForeignKey(NormalPost, on_delete=models.CASCADE, related_name='comments')
 

@@ -23,14 +23,15 @@
             <div class="p-3 pb-2">
                 <div class="d-flex align-items-start justify-content-between">
                     <div class="d-flex align-items-center gap-2">
-                        <a href="{% url 'accounts:profile-view' post.author.username %}">
-                            <img src="{% if post.author.profile.profile_picture %}{{ post.author.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                        <a href="{% url 'profile-view' post.author.username %}">
+                            <img src="{% if post.author.profile %}{{ post.author.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
                                  class="rounded-circle border" style="width: 44px; height: 44px; object-fit: cover;">
                         </a>
                         <div>
-                            <a href="{% url 'accounts:profile-view' post.author.username %}" class="fw-bold text-dark text-decoration-none d-block">
+                            <a href="{% url 'profile-view' post.author.username %}" class="fw-bold text-dark text-decoration-none d-block">
                                 {{ post.author.get_full_name|default:post.author.username }}
                             </a>
+                            <small class="text-muted">@{{ post.author.username }}</small>
                             <div class="d-flex align-items-center gap-2 text-muted" style="font-size: 0.75rem;">
                                 <span>{{ post.created_at|timesince }} ago</span>
                                 {% if post.feeling %}
@@ -44,7 +45,7 @@
                         </div>
                     </div>
                     
-                    <button class="btn btn-sm btn-outline-danger rounded-pill" onclick="toggleBookmark({{ post.id }}, this)">
+                    <button class="btn btn-sm btn-outline-danger rounded-pill" onclick="toggleBookmark({{ post.uuid }}, this)">
                         <i class="bi bi-bookmark-x me-1"></i> Remove
                     </button>
                 </div>
@@ -53,7 +54,14 @@
             <!-- Post Content -->
             <div class="px-3 pb-2">
                 {% if post.content %}
-                    <p class="mb-2" style="white-space: pre-wrap;">{{ post.content|urlize_interactions }}</p>
+                    {% if post.content|length > 300 %}
+                        <p class="mb-2 post-content-text" style="white-space: pre-wrap;" data-full-content="{{ post.content|escape }}">
+                            <span class="post-content-truncated">{{ post.content|truncatechars:300 }}</span>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-primary see-more-btn" style="text-decoration: none;" onclick="togglePostContent(this)">see more</button>
+                        </p>
+                    {% else %}
+                        <p class="mb-2" style="white-space: pre-wrap;">{{ post.content|urlize_interactions }}</p>
+                    {% endif %}
                 {% endif %}
             </div>
             
@@ -70,7 +78,7 @@
                     <span><i class="bi bi-heart-fill text-danger me-1"></i>{{ post.total_likes }}</span>
                     <span><i class="bi bi-chat-fill me-1"></i>{{ post.comments.count }}</span>
                 </div>
-                <a href="{% url 'normal_feed:post_detail' post.id %}" class="btn btn-sm btn-primary rounded-pill">
+                <a href="{% url 'normal_feed:post_detail' post.uuid %}" class="btn btn-sm btn-primary rounded-pill">
                     <i class="bi bi-arrow-right me-1"></i>View Post
                 </a>
             </div>
@@ -111,6 +119,23 @@ function toggleBookmark(postId, btn) {
                 }
             }
         });
+}
+
+// === SEE MORE / SEE LESS FOR LONG POSTS ===
+function togglePostContent(btn) {
+    const p = btn.closest('p.post-content-text');
+    const truncatedSpan = p.querySelector('.post-content-truncated');
+    const isExpanded = btn.textContent === 'see less';
+    
+    if (isExpanded) {
+        // Collapse
+        truncatedSpan.textContent = p.dataset.fullContent.substring(0, 300) + '...';
+        btn.textContent = 'see more';
+    } else {
+        // Expand
+        truncatedSpan.textContent = p.dataset.fullContent;
+        btn.textContent = 'see less';
+    }
 }
 </script>
 {% endblock %}

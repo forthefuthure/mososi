@@ -10,7 +10,7 @@
       <div>
         <strong>{{ u.username }}</strong><br>
         <small class="text-muted">{{ u.email|default:"No email" }}</small><br>
-        <a href="{% url 'accounts:profile-view' u.username %}" class="view-profile-btn small">
+        <a href="{% url 'profile-view' u.username %}" class="view-profile-btn small">
           <i class="bi bi-eye"></i> View Profile
         </a>
       </div>

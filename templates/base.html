@@ -5,6 +5,37 @@
   <meta charset="UTF-8">
   <title>{% block title %}Mososi{% endblock %}</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0"> <!-- Mobile optimized -->
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="{% block meta_description %}Mososi - The social network where your voice matters. Join the conversation, share your thoughts, and connect with people who share your interests.{% endblock %}">
+  <meta name="keywords" content="{% block meta_keywords %}social network, microblogging, community, posts, social media{% endblock %}">
+  <meta name="author" content="Mososi">
+  <meta name="robots" content="{% block meta_robots %}index, follow{% endblock %}">
+  <link rel="canonical" href="{% block canonical_url %}{{ request.build_absolute_uri }}{% endblock %}">
+  
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta property="og:url" content="{% block og_url %}{{ request.build_absolute_uri }}{% endblock %}">
+  <meta property="og:title" content="{% block og_title %}Mososi{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}Mososi - The social network where your voice matters. Join the conversation, share your thoughts, and connect with people who share your interests.{% endblock %}">
+  <meta property="og:image" content="{% block og_image %}{% static 'images/og-image.png' %}{% endblock %}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:site_name" content="Mososi">
+  <meta property="og:locale" content="en_US">
+  
+  <!-- Twitter -->
+  <meta property="twitter:card" content="{% block twitter_card %}summary_large_image{% endblock %}">
+  <meta property="twitter:url" content="{% block twitter_url %}{{ request.build_absolute_uri }}{% endblock %}">
+  <meta property="twitter:title" content="{% block twitter_title %}Mososi{% endblock %}">
+  <meta property="twitter:description" content="{% block twitter_description %}Mososi - The social network where your voice matters. Join the conversation, share your thoughts, and connect with people who share your interests.{% endblock %}">
+  <meta property="twitter:image" content="{% block twitter_image %}{% static 'images/og-image.png' %}{% endblock %}">
+  <meta name="twitter:site" content="@mososi">
+  <meta name="twitter:creator" content="{% block twitter_creator %}@mososi{% endblock %}">
+  
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
 
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,9 +53,7 @@
 </head>
 
 <body>
-  {% if user.is_authenticated %}
-    {% include 'includes/header.html' %}
-  {% endif %}
+  {% include 'includes/header.html' %}
 
   <main class="container">
     {% block content %}{% endblock %}
@@ -335,6 +364,77 @@
 
   {% include 'includes/report_modal.html' %}
   {% include 'includes/share_modal.html' %}
+  
+  {% if not user.is_authenticated %}
+  <!-- Login Required Modal -->
+  <div class="modal fade" id="loginRequiredModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-header border-0 justify-content-center pt-4">
+          <div class="text-center">
+            <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 64px; height: 64px;">
+              <i class="bi bi-person-circle fs-2 text-primary"></i>
+            </div>
+            <h5 class="modal-title fw-bold">Join Mososi</h5>
+            <p class="text-muted small mb-0">Connect, share, and explore with our community</p>
+          </div>
+        </div>
+        <div class="modal-body px-4 pb-4">
+          <div class="d-grid gap-3">
+            <a href="{% url 'accounts:login-view' %}" class="btn btn-primary rounded-pill py-3 fw-bold">
+              <i class="bi bi-box-arrow-in-right me-2"></i>Login to Your Account
+            </a>
+            <a href="{% url 'accounts:register-view' %}" class="btn btn-outline-primary rounded-pill py-3 fw-bold">
+              <i class="bi bi-person-plus me-2"></i>Create New Account
+            </a>
+            <button type="button" class="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal">
+              Continue Browsing
+            </button>
+          </div>
+          
+          <div class="mt-4 pt-3 border-top">
+            <p class="text-muted small text-center mb-3">Or explore more</p>
+            <div class="row g-2 text-center">
+              <div class="col-4">
+                <a href="{% url 'normal_feed:feed' %}" class="text-decoration-none">
+                  <div class="bg-light rounded-3 p-2">
+                    <i class="bi bi-house fs-4 text-primary"></i>
+                    <div class="small text-muted mt-1">Feed</div>
+                  </div>
+                </a>
+              </div>
+              <div class="col-4">
+                <a href="{% url 'search_app:explore' %}" class="text-decoration-none">
+                  <div class="bg-light rounded-3 p-2">
+                    <i class="bi bi-search fs-4 text-success"></i>
+                    <div class="small text-muted mt-1">Explore</div>
+                  </div>
+                </a>
+              </div>
+              <div class="col-4">
+                <a href="{% url 'business_feed:feed' %}" class="text-decoration-none">
+                  <div class="bg-light rounded-3 p-2">
+                    <i class="bi bi-briefcase fs-4 text-info"></i>
+                    <div class="small text-muted mt-1">Business</div>
+                  </div>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    // Function to show login modal for non-authenticated users
+    function showLoginModal() {
+      const loginModal = new bootstrap.Modal(document.getElementById('loginRequiredModal'));
+      loginModal.show();
+      return false;
+    }
+  </script>
+  {% endif %}
   
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://unpkg.com/htmx.org@1.9.12"></script>

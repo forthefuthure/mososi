@@ -1,15 +1,15 @@
 {% for user in suggestions %}
   <div class="user-item">
-    <a href="{% url 'accounts:profile-view' username=user.username %}" class="d-flex align-items-center flex-grow-1 text-decoration-none">
-      <img src="{{ user.profile.profile_picture.url }}" class="user-item-avatar" alt="{{ user.username }}">
+    <a href="{% url 'profile-view' username=user.username %}" class="d-flex align-items-center flex-grow-1 text-decoration-none">
+      <img src="{% if user.profile %}{{ user.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" class="user-item-avatar" alt="{{ user.username }}">
       <div class="user-item-info">
         <p class="user-item-name">{{ user.get_full_name|default:user.username }}</p>
         <p class="user-item-handle">@{{ user.username }}</p>
       </div>
     </a>
     <div class="user-item-action">
-      <a href="{% url 'connection:send_link' user_id=user.id %}" class="btn btn-outline-primary btn-sm rounded-pill">
-        Connect
+      <a href="{% url 'connection:follow_user' user_id=user.id %}" class="btn btn-outline-primary btn-sm rounded-pill">
+        Follow
       </a>
     </div>
   </div>

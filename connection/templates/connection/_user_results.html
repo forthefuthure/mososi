@@ -12,7 +12,7 @@
           <strong>{{ u.username }}</strong><br>
           <small class="text-muted">{{ u.email|default:"No email" }}</small><br>
           <!-- 🔗 Direct Profile Link -->
-          <a href="{% url 'accounts:profile-view' username=u.username %}" class="view-profile-btn">
+          <a href="{% url 'profile-view' username=u.username %}" class="view-profile-btn">
             <i class="bi bi-person-lines-fill"></i> View Profile
           </a>
         </div>

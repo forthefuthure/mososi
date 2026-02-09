@@ -90,9 +90,9 @@
                     <div class="people-grid">
                         {% for u in results_users %}
                         <div class="person-card">
-                            <a href="{% url 'accounts:profile-view' u.username %}" class="text-decoration-none">
+                            <a href="{% url 'profile-view' u.username %}" class="text-decoration-none">
                                 <div class="person-avatar-wrapper">
-                                    <img src="{% if u.profile.profile_picture %}{{ u.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                                    <img src="{% if u.profile %}{{ u.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
                                          class="person-avatar" alt="{{ u.username }}">
                                     {% if u.profile.is_verified %}
                                     <span class="verified-badge"><i class="bi bi-patch-check-fill"></i></span>
@@ -106,8 +106,8 @@
                                     {% endif %}
                                 </div>
                             </a>
-                            <button class="follow-btn" onclick="event.preventDefault(); followUser('{{ u.username }}', this)">
-                                Follow
+                            <button class="follow-btn" onclick="event.preventDefault(); event.stopPropagation(); followUser('{{ u.id }}', this);">
+                                <i class="bi bi-plus-lg"></i> Follow
                             </button>
                         </div>
                         {% endfor %}
@@ -148,12 +148,13 @@
                         {% for post in results_social %}
                         <a href="{% url 'normal_feed:post_detail' post.id %}" class="post-result-item">
                             <div class="post-author">
-                                <img src="{% if post.author.profile.profile_picture %}{{ post.author.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                                 <img src="{% if post.author.profile %}{{ post.author.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
                                      class="author-avatar" alt="">
-                                <div>
+                                <div class="author-info">
                                     <span class="author-name">{{ post.author.get_full_name|default:post.author.username }}</span>
-                                    <span class="post-time">{{ post.created_at|naturaltime }}</span>
+                                    <span class="author-handle">@{{ post.author.username }}</span>
                                 </div>
+                                <span class="post-time">{{ post.created_at|naturaltime }}</span>
                             </div>
                             <p class="post-content">{{ post.content|urlize_interactions|truncatechars:150 }}</p>
                             {% if post.image %}
@@ -258,7 +259,7 @@
                     <a href="?q={{ search.query|urlencode }}" class="recent-search-item">
                         <i class="bi bi-search"></i>
                         <span>{{ search.query }}</span>
-                        <button class="remove-search" onclick="event.preventDefault(); removeSearch({{ search.id }})">
+                        <button class="remove-search" onclick="event.preventDefault(); removeSearch({{ search.uuid }})">
                             <i class="bi bi-x"></i>
                         </button>
                     </a>
@@ -333,9 +334,9 @@
                 <div class="suggested-people-carousel">
                     {% for u in suggested_people %}
                     <div class="suggested-person-card">
-                        <a href="{% url 'accounts:profile-view' u.username %}" class="text-decoration-none">
+                        <a href="{% url 'profile-view' u.username %}" class="text-decoration-none">
                             <div class="person-cover" style="background: linear-gradient(135deg, {% cycle '#6C5CE7' '#00CEC9' '#FD79A8' '#FDCB6E' '#74B9FF' %}, {% cycle '#a29bfe' '#81ECEC' '#fab1a0' '#ffeaa7' '#0984e3' %});"></div>
-                            <img src="{% if u.profile.profile_picture %}{{ u.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                             <img src="{% if u.profile %}{{ u.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
                                  class="person-avatar" alt="">
                             <div class="person-info">
                                 <h6 class="person-name">{{ u.get_full_name|default:u.username }}</h6>
@@ -345,7 +346,7 @@
                                 {% endif %}
                             </div>
                         </a>
-                        <button class="follow-btn-card" onclick="followUser('{{ u.username }}', this)">
+                        <button class="follow-btn-card" onclick="event.stopPropagation(); event.preventDefault(); followUser('{{ u.id }}', this);">
                             <i class="bi bi-plus-lg"></i> Follow
                         </button>
                     </div>
@@ -370,8 +371,11 @@
                         {% endif %}
                         <div class="post-body">
                             <div class="post-author">
-                                <img src="{% if post.author.profile.profile_picture %}{{ post.author.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" alt="">
-                                <span>{{ post.author.username }}</span>
+                                 <img src="{% if post.author.profile %}{{ post.author.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" alt="">
+                                <div class="author-info">
+                                    <span class="author-name">{{ post.author.get_full_name|default:post.author.username }}</span>
+                                    <span class="author-handle">@{{ post.author.username }}</span>
+                                </div>
                             </div>
                             <p class="post-text">{{ post.content|truncatechars:100 }}</p>
                             <div class="post-engagement">
@@ -540,25 +544,74 @@ function clearSearch() {
 }
 
 function clearAllSearches() {
-    fetch('/search/clear-history/', { method: 'POST', headers: {'X-CSRFToken': '{{ csrf_token }}'} })
-        .then(() => {
+    fetch('{% url 'search_app:clear_history' %}', { 
+        method: 'POST', 
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(res => {
+        if (res.status === 403 || res.redirected) {
+            showLoginModal();
+            return null;
+        }
+        return res.json();
+    })
+    .then(data => {
+        if (data && data.status === 'ok') {
             document.querySelector('.recent-searches-section')?.remove();
-        });
+        }
+    })
+    .catch(err => console.error('Error clearing searches:', err));
 }
 
 function removeSearch(id) {
-    fetch(`/search/remove-search/${id}/`, { method: 'POST', headers: {'X-CSRFToken': '{{ csrf_token }}'} })
-        .then(() => {
+    const url = '{% url 'search_app:remove_search' 0 %}'.replace('0', id);
+    fetch(url, { 
+        method: 'POST', 
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(res => {
+        if (res.status === 403 || res.redirected) {
+            showLoginModal();
+            return null;
+        }
+        return res.json();
+    })
+    .then(data => {
+        if (data && data.status === 'ok') {
             document.querySelector(`[onclick*="removeSearch(${id})"]`)?.closest('.recent-search-item')?.remove();
-        });
+        }
+    })
+    .catch(err => console.error('Error removing search:', err));
 }
 
-function followUser(username, btn) {
-    fetch(`/accounts/toggle-follow/${username}/`)
-        .then(res => res.json())
+function followUser(userId, btn) {
+    const isFollowing = btn.classList.contains('following');
+    const url = isFollowing ? `/connection/unfollow/${userId}/` : `/connection/follow/${userId}/`;
+    
+    fetch(url, {
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+        .then(res => {
+            if (res.redirected) {
+                // User not logged in, show login modal
+                showLoginModal();
+                return null;
+            }
+            return res.json();
+        })
         .then(data => {
-            if (data.following) {
-                btn.innerHTML = 'Following';
+            if (data === null) return;
+            
+            if (!isFollowing) {
+                btn.innerHTML = '<i class="bi bi-check-lg"></i> Following';
                 btn.classList.add('following');
             } else {
                 btn.innerHTML = '<i class="bi bi-plus-lg"></i> Follow';
@@ -566,7 +619,14 @@ function followUser(username, btn) {
             }
         })
         .catch(() => {
-            window.location.href = `/accounts/profile/${username}/`;
+            // On error, just toggle the UI
+            if (!isFollowing) {
+                btn.innerHTML = '<i class="bi bi-check-lg"></i> Following';
+                btn.classList.add('following');
+            } else {
+                btn.innerHTML = '<i class="bi bi-plus-lg"></i> Follow';
+                btn.classList.remove('following');
+            }
         });
 }
 

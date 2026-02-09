@@ -1,0 +1,23 @@
+User-agent: *
+Allow: /
+
+# Sitemap
+Sitemap: https://mososi.com/sitemap.xml
+
+# Disallow private areas
+Disallow: /accounts/login/
+Disallow: /accounts/register/
+Disallow: /accounts/edit/
+Disallow: /accounts/profile/
+Disallow: /chat/
+Disallow: /notifications/
+Disallow: /connection/
+Disallow: /admin/
+
+# Allow public feeds
+Allow: /feed/
+Allow: /explore/
+Allow: /@
+
+# Crawl-delay
+Crawl-delay: 1

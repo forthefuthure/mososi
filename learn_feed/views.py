@@ -7,8 +7,8 @@ from django.core.paginator import Paginator
 from django.db.models import Count
 from interactions.services import InteractionService
 
-@login_required
 def learn_feed_view(request):
+    """Learn feed - PUBLIC ACCESS"""
     questions = KnowledgePost.objects.all().annotate(
         answer_count=Count('answers'),
         upvote_count=Count('upvoted_by')
@@ -56,9 +56,9 @@ def learn_feed_view(request):
         'current_sort': sort,
     })
 
-@login_required
-def question_detail_view(request, question_id):
-    question = get_object_or_404(KnowledgePost, id=question_id)
+def question_detail_view(request, question_uuid):
+    """Question detail - PUBLIC ACCESS"""
+    question = get_object_or_404(KnowledgePost, uuid=question_uuid)
     answers = question.answers.all().order_by('-is_correct', '-created_at')
     return render(request, 'learn_feed/question_detail.html', {
         'question': question, 
@@ -82,18 +82,18 @@ def knowledge_dashboard_view(request):
     })
 
 @login_required
-def delete_question(request, question_id):
-    question = get_object_or_404(KnowledgePost, id=question_id)
+def delete_question(request, question_uuid):
+    question = get_object_or_404(KnowledgePost, uuid=question_uuid)
     if request.user == question.author:
         question.delete()
         messages.success(request, "Question deleted.")
     return redirect('learn_feed:feed')
 
 @login_required
-def edit_question(request, question_id):
-    question = get_object_or_404(KnowledgePost, id=question_id)
+def edit_question(request, question_uuid):
+    question = get_object_or_404(KnowledgePost, uuid=question_uuid)
     if request.user != question.author:
-        return redirect('learn_feed:question_detail', question_id=question.id)
+        return redirect('learn_feed:question_detail', question_uuid=question.uuid)
         
     if request.method == 'POST':
         question.question = request.POST.get('question', question.question)
@@ -101,7 +101,7 @@ def edit_question(request, question_id):
         question.topic = request.POST.get('topic', question.topic)
         question.save()
         messages.success(request, "Question updated.")
-        return redirect('learn_feed:question_detail', question_id=question.id)
+        return redirect('learn_feed:question_detail', question_uuid=question.uuid)
             
     return render(request, 'learn_feed/edit_question.html', {'question': question})
 
@@ -123,7 +123,7 @@ def create_question_view(request):
             InteractionService.process_content(context_details, request.user, new_q)
             
             messages.success(request, "Question posted successfully!")
-            return redirect('learn_feed:question_detail', question_id=new_q.id)
+            return redirect('learn_feed:question_detail', question_uuid=new_q.uuid)
         else:
             messages.warning(request, "Please enter a question.")
             
@@ -132,9 +132,9 @@ def create_question_view(request):
 from notifications.services import NotificationService
 
 @login_required
-def answer_question_view(request, question_id):
+def answer_question_view(request, question_uuid):
     if request.method == 'POST':
-        question = get_object_or_404(KnowledgePost, id=question_id)
+        question = get_object_or_404(KnowledgePost, uuid=question_uuid)
         content = request.POST.get('content')
         if content:
             answer = Answer.objects.create(
@@ -149,11 +149,11 @@ def answer_question_view(request, question_id):
             NotificationService.create_notification(request.user, question.author, 'answer', question)
             
             messages.success(request, "Answer posted!")
-    return redirect('learn_feed:question_detail', question_id=question_id)
+    return redirect('learn_feed:question_detail', question_uuid=question_uuid)
 
 @login_required
-def toggle_upvote(request, question_id):
-    question = get_object_or_404(KnowledgePost, id=question_id)
+def toggle_upvote(request, question_uuid):
+    question = get_object_or_404(KnowledgePost, uuid=question_uuid)
     if request.user in question.upvoted_by.all():
         question.upvoted_by.remove(request.user)
         upvoted = False
@@ -170,9 +170,9 @@ def toggle_upvote(request, question_id):
     })
 
 @login_required
-def solve_question(request, question_id):
+def solve_question(request, question_uuid):
     """Toggle solved status of a question (only by author)"""
-    question = get_object_or_404(KnowledgePost, id=question_id)
+    question = get_object_or_404(KnowledgePost, uuid=question_uuid)
     
     if request.user != question.author:
         return JsonResponse({'error': 'Unauthorized'}, status=403)
@@ -186,9 +186,9 @@ def solve_question(request, question_id):
     })
 
 @login_required
-def mark_answer_correct(request, answer_id):
+def mark_answer_correct(request, answer_uuid):
     """Mark/unmark an answer as correct (only by question author)"""
-    answer = get_object_or_404(Answer, id=answer_id)
+    answer = get_object_or_404(Answer, uuid=answer_uuid)
     question = answer.post
     
     if request.user != question.author:
@@ -222,23 +222,23 @@ def mark_answer_correct(request, answer_id):
     })
 
 @login_required
-def delete_answer(request, answer_id):
+def delete_answer(request, answer_uuid):
     """Delete an answer (only by answer author or question author)"""
-    answer = get_object_or_404(Answer, id=answer_id)
+    answer = get_object_or_404(Answer, uuid=answer_uuid)
     question = answer.post
     
     if request.user not in [answer.author, question.author]:
         messages.error(request, "You cannot delete this answer.")
-        return redirect('learn_feed:question_detail', question_id=question.id)
+        return redirect('learn_feed:question_detail', question_uuid=question.uuid)
     
     answer.delete()
     messages.success(request, "Answer deleted.")
-    return redirect('learn_feed:question_detail', question_id=question.id)
+    return redirect('learn_feed:question_detail', question_uuid=question.uuid)
 
 @login_required
-def edit_answer(request, answer_id):
+def edit_answer(request, answer_uuid):
     """Edit an answer (only by answer author)"""
-    answer = get_object_or_404(Answer, id=answer_id)
+    answer = get_object_or_404(Answer, uuid=answer_uuid)
     
     if request.user != answer.author:
         return JsonResponse({'error': 'Unauthorized'}, status=403)
@@ -249,9 +249,9 @@ def edit_answer(request, answer_id):
             answer.content = content
             answer.save()
             messages.success(request, "Answer updated.")
-        return redirect('learn_feed:question_detail', question_id=answer.post.id)
+        return redirect('learn_feed:question_detail', question_uuid=answer.post.uuid)
     
     return JsonResponse({
-        'id': answer.id,
+        'uuid': answer.uuid,
         'content': answer.content
     })

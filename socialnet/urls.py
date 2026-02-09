@@ -21,10 +21,22 @@ from django.conf.urls.static import static
 from accounts import views as accounts_views
 from django.contrib.auth import views as auth_views
 from django.urls import reverse_lazy 
+from normal_feed import views as normal_feed_views
+from django.contrib.sitemaps.views import sitemap
+from django.views.generic import TemplateView
+from .sitemaps import sitemaps
 
 urlpatterns = [
-    path('', accounts_views.splash_view, name='splash-view'), 
+    path('', normal_feed_views.feed_view, name='home'),
+    
+    # Profile URLs at root level (SEO-friendly like Instagram/LinkedIn)
+    path('<str:username>/', accounts_views.profile_view, name='profile-view'),
+    
     path('admin/', admin.site.urls),
+    
+    # SEO URLs
+    path('robots.txt', TemplateView.as_view(template_name='robots.txt', content_type='text/plain')),
+    path('sitemap.xml', sitemap, {'sitemaps': sitemaps}, name='django.contrib.sitemaps.views.sitemap'),
     path('accounts/', include("accounts.urls")),
     path('connection/', include("connection.urls")),
     path('feed/normal/', include(('normal_feed.urls', 'normal_feed'), namespace='normal_feed')),

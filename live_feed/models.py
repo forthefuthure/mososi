@@ -11,6 +11,7 @@ class Channel(models.Model):
     Channel model representing a live streaming channel.
     Each channel can have multiple live sessions over time.
     """
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True, db_index=True)
     name = models.CharField(max_length=255)
     unique_number = models.IntegerField(unique=True, editable=False)
     description = models.TextField(blank=True, null=True)
@@ -58,6 +59,7 @@ class LiveSession(models.Model):
     Live session model representing an active live stream.
     Each session belongs to a Channel.
     """
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True, db_index=True)
     channel = models.ForeignKey(
         Channel, on_delete=models.CASCADE, related_name='live_sessions', null=True, blank=True
     )

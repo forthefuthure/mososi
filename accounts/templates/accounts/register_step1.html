@@ -69,6 +69,16 @@ body { padding-top: 0 !important; padding-bottom: 0 !important; }
         {% endif %}
       </div>
 
+      <!-- Phone Number -->
+      <div class="auth-form-group">
+        <label for="{{ form.phone_number.id_for_label }}" class="auth-form-label">Phone Number</label>
+        {{ form.country_code }}
+        {{ form.phone_number }}
+        {% if form.phone_number.errors %}
+          <span class="auth-error">{{ form.phone_number.errors.0 }}</span>
+        {% endif %}
+      </div>
+
       <!-- Non-field errors -->
       {% if form.non_field_errors %}
         <div class="auth-error-list">

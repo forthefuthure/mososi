@@ -100,7 +100,7 @@
                         <!-- User Info -->
                         <div style="flex: 1;">
                             <h6 style="font-size: 16px; font-weight: 700; color: #2D3436; margin-bottom: 4px;">
-                                <a href="{% url 'accounts:profile-view' item.user.username %}" style="text-decoration: none; color: inherit;">
+                                <a href="{% url 'profile-view' item.user.username %}" style="text-decoration: none; color: inherit;">
                                     {{ item.user.get_full_name }}
                                 </a>
                             </h6>

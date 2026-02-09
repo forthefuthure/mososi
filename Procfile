@@ -1,1 +1,1 @@
-web: python manage.py migrate --noinput && daphne -b 0.0.0.0 -p $PORT socialnet.asgi:application
+web: python manage.py migrate --noinput && gunicorn socialnet.asgi:application -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT --workers 2

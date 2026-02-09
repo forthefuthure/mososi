@@ -1,40 +1,22 @@
 # connection/urls.py
 """
-Connection App URLs - Handles friend/link management only.
-Chat functionality has been moved to the 'chat' app.
+Connection App URLs - Handles following system (like X/Twitter).
 """
 from django.urls import path
 from . import views
 
 app_name = "connection"
 urlpatterns = [
-    # ===== LINK/FRIEND MANAGEMENT =====
+    # ===== FOLLOW SYSTEM (X-style) =====
     
-    # Link actions (send/accept/cancel/unlink)
-    path('link/send/<int:user_id>/', views.send_link, name='send_link'),
-    path('link/accept/<int:user_id>/', views.accept_link, name='accept_link'),
-    path('link/cancel/<int:user_id>/', views.cancel_link, name='cancel_link'),
-    path('link/unlink/<int:user_id>/', views.unlink, name='unlink'),
+    # Follow actions
+    path('follow/<int:user_id>/', views.follow_user, name='follow_user'),
+    path('unfollow/<int:user_id>/', views.unfollow_user, name='unfollow_user'),
     
-    # Link list views
-    path('links/', views.link_list_view, name='link_list'),
-    path('links/requests/', views.link_requests_view, name='link_requests'),
-    path('links/linked/', views.linked_users_view, name='linked_users'),
+    # Follow lists
+    path('following/', views.following_list, name='following_list'),
+    path('followers/', views.followers_list, name='followers_list'),
     
-    # User search and discovery
-    path('search/', views.search_users, name='search_users'),
-    path('search/ajax/', views.ajax_search_users, name='ajax_search_users'),
+    # Contact discovery (find people via phone numbers)
     path('discover/', views.contact_discovery_view, name='contact-discovery'),
-    
-    # Connection request handling (alternative endpoints)
-    path('send-link/', views.send_link_request, name='send_link_request'),
-    path('send/<str:username>/', views.send_request, name='send-request'),
-    path('respond/<str:username>/<str:action>/', views.respond_to_request, name='respond-request'),
-    
-    # Connection list views
-    path('', views.connections_view, name='connections'),
-    path('pending/', views.pending_requests_view, name='pending-requests'),
-    
-    # ===== DEPRECATED - Redirects to Chat App =====
-    # These are kept for backwards compatibility but redirect to the new chat app
 ]

@@ -226,7 +226,7 @@ body { background-color: #000; padding-top: 0 !important; padding-bottom: 0 !imp
                     <h6 class="text-white mb-0 fw-bold">{{ session.title }}</h6>
                     <small class="text-white-50">
                         {% if channel %}
-                        <a href="{% url 'live_feed:channel_dashboard' channel.id %}" class="text-white-50 text-decoration-none">
+                        <a href="{% url 'live_feed:channel_dashboard' channel.uuid %}" class="text-white-50 text-decoration-none">
                             Channel #{{ channel.unique_number }}: {{ channel.name }}
                         </a>
                         {% else %}
@@ -238,7 +238,7 @@ body { background-color: #000; padding-top: 0 !important; padding-bottom: 0 !imp
         </div>
         <div class="d-flex align-items-center gap-2">
             {% if not is_director and not is_camera_operator and channel %}
-            <button id="followBtn" class="btn btn-sm btn-outline-light rounded-pill" onclick="toggleFollow({{ channel.id }})">
+            <button id="followBtn" class="btn btn-sm btn-outline-light rounded-pill" onclick="toggleFollow({{ channel.uuid }})">
                 <i class="bi bi-heart" id="followIcon"></i> <span id="followText">Follow</span>
             </button>
             {% endif %}
@@ -305,8 +305,8 @@ body { background-color: #000; padding-top: 0 !important; padding-bottom: 0 !imp
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
 <script>
-const SESSION_ID = "{{ session.id }}";
-const CHANNEL_ID = {{ channel.id|default:"null" }};
+const SESSION_ID = "{{ session.uuid }}";
+const CHANNEL_ID = {{ channel.uuid|default:"null" }};
 const IS_DIRECTOR = {{ is_director|yesno:"true,false" }};
 const IS_CAMERA_OPERATOR = {{ is_camera_operator|yesno:"true,false" }};
 const CAMERA_OPERATOR_IDS = [{% for op_id in camera_operator_ids %}{{ op_id }}{% if not forloop.last %}, {% endif %}{% endfor %}];

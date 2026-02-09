@@ -14,8 +14,8 @@ urlpatterns =[
     path("privacy/", views.privacy_policy_view, name="privacy-policy"),
     path("login/",views.login_view, name= "login-view"),
     path("logout/",views.logout_view, name= "logout-view"),
-    path("profile/",views.profile_view, name= "my-profile"),
-    path('profile/<str:username>/', views.profile_view, name='profile-view'),
+    path("profile/",views.my_profile_view, name= "my-profile"),
+    # Note: Public profile view moved to root level: /@username/
     path("edit/", views.edit_profile_view, name="edit-profile-view"), 
     path("load-friends/<str:username>/", views.load_linked_friends, name="load_linked_friends"),
     path("load-suggestions/", views.load_people_you_may_know, name="load_people_you_may_know"),

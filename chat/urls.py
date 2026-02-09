@@ -22,11 +22,11 @@ urlpatterns = [
     path('api/cloudinary-signature/', views.get_cloudinary_signature, name='cloudinary_signature'),
     
     # Reactions
-    path('api/reaction/<int:message_id>/', views.add_reaction, name='add_reaction'),
-    path('api/reaction/<int:message_id>/remove/', views.remove_reaction, name='remove_reaction'),
+    path('api/reaction/<uuid:message_uuid>/', views.add_reaction, name='add_reaction'),
+    path('api/reaction/<uuid:message_uuid>/remove/', views.remove_reaction, name='remove_reaction'),
     
     # Message management
-    path('api/message/<int:message_id>/delete/', views.delete_message, name='delete_message'),
+    path('api/message/<uuid:message_uuid>/delete/', views.delete_message, name='delete_message'),
     
     # Delete entire chat conversation
     path('delete/<int:user_id>/', views.delete_chat, name='delete_chat'),

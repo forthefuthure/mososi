@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Following - {{ request.user.username }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <!-- Header -->
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <a href="{% url 'profile-view' request.user.username %}" class="btn btn-light rounded-circle">
+          <i class="bi bi-arrow-left"></i>
+        </a>
+        <div>
+          <h5 class="fw-bold mb-0">Following</h5>
+          <small class="text-muted">@{{ request.user.username }}</small>
+        </div>
+      </div>
+
+      <!-- Following List -->
+      {% if following %}
+        <div class="card border-0 shadow-sm rounded-4">
+          <div class="list-group list-group-flush">
+            {% for follow in following %}
+            <div class="list-group-item d-flex align-items-center gap-3 py-3">
+              <a href="{% url 'profile-view' follow.following.username %}" class="text-decoration-none">
+                <img src="{% if follow.following.profile %}{{ follow.following.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                     class="rounded-circle border" style="width: 48px; height: 48px; object-fit: cover;">
+              </a>
+              <div class="flex-grow-1">
+                <a href="{% url 'profile-view' follow.following.username %}" class="text-decoration-none">
+                  <h6 class="fw-bold mb-0 text-dark">{{ follow.following.get_full_name|default:follow.following.username }}</h6>
+                </a>
+                <small class="text-muted">@{{ follow.following.username }}</small>
+              </div>
+              <a href="{% url 'connection:unfollow_user' follow.following.id %}" class="btn btn-outline-secondary btn-sm rounded-pill">
+                Following
+              </a>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Pagination -->
+        {% if following.has_other_pages %}
+        <nav class="mt-4">
+          <ul class="pagination justify-content-center">
+            {% if following.has_previous %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{ following.previous_page_number }}">Previous</a>
+            </li>
+            {% endif %}
+            {% if following.has_next %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{ following.next_page_number }}">Next</a>
+            </li>
+            {% endif %}
+          </ul>
+        </nav>
+        {% endif %}
+      {% else %}
+        <div class="text-center py-5">
+          <div class="bg-light rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
+            <i class="bi bi-people fs-1 text-muted"></i>
+          </div>
+          <h6 class="fw-bold text-muted">Not following anyone yet</h6>
+          <p class="text-muted small">When you follow people, they'll appear here.</p>
+          <a href="{% url 'search_app:explore' %}" class="btn btn-primary rounded-pill">Find People</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -45,14 +45,21 @@ body { padding-top: 0 !important; padding-bottom: 60px !important; background-co
         <div class="v-gradient"></div>
 
         <div class="side-actions">
-            <div class="avatar-wrapper mb-3" onclick="window.location.href='{% url 'accounts:profile-view' post.author.username %}'">
-                <img src="{{ post.author.profile.profile_picture.url }}" class="rounded-circle border border-2 border-white shadow" style="width: 48px; height: 48px; object-fit: cover;">
+            <div class="avatar-wrapper mb-3" onclick="window.location.href='{% url 'profile-view' post.author.username %}'">
+                <img src="{% if post.author.profile %}{{ post.author.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" class="rounded-circle border border-2 border-white shadow" style="width: 48px; height: 48px; object-fit: cover;">
             </div>
             
+            {% if request.user.is_authenticated %}
             <div class="action-item" onclick="toggleLike(this, {{ post.id }})">
                 <i class="bi {% if request.user in post.likes.all %}bi-heart-fill text-danger{% else %}bi-heart{% endif %}"></i>
                 <span class="like-count">{{ post.total_likes }}</span>
             </div>
+            {% else %}
+            <div class="action-item" onclick="showLoginModal()">
+                <i class="bi bi-heart"></i>
+                <span class="like-count">{{ post.total_likes }}</span>
+            </div>
+            {% endif %}
             <div class="action-item" onclick="toggleCommentsOverlay({{ post.id }})">
                 <i class="bi bi-chat-dots-fill"></i>
                 <span id="comment-count-{{ post.id }}">{{ post.comments.count }}</span>
@@ -71,7 +78,7 @@ body { padding-top: 0 !important; padding-bottom: 60px !important; background-co
         </div>
 
         <div class="bottom-info">
-            <h6 class="fw-bold mb-1" onclick="window.location.href='{% url 'accounts:profile-view' post.author.username %}'" style="cursor: pointer;">
+            <h6 class="fw-bold mb-1" onclick="window.location.href='{% url 'profile-view' post.author.username %}'" style="cursor: pointer;">
                 {{ post.author.get_full_name|default:post.author.username }}
             </h6>
             <p class="small fw-bold opacity-75 mb-2">@{{ post.author.username }}</p>
@@ -87,7 +94,7 @@ body { padding-top: 0 !important; padding-bottom: 60px !important; background-co
             <div class="flex-grow-1 p-3 overflow-auto" id="comment-list-{{ post.id }}">
                 {% for comment in post.comments.all %}
                 <div class="d-flex gap-2 mb-3 position-relative comment-item">
-                    <img src="{{ comment.author.profile.profile_picture.url }}" class="rounded-circle" style="width:32px; height:32px; object-fit:cover;">
+                    <img src="{% if comment.author.profile %}{{ comment.author.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" class="rounded-circle" style="width:32px; height:32px; object-fit:cover;">
                     <div class="bg-light p-2 rounded-3 flex-grow-1">
                         <small class="fw-bold d-block text-dark">@{{ comment.author.username }}</small>
                         <small class="text-secondary">{{ comment.text }}</small>
@@ -104,11 +111,17 @@ body { padding-top: 0 !important; padding-bottom: 60px !important; background-co
                 {% endfor %}
             </div>
             <div class="p-3 border-top bg-white">
+                {% if request.user.is_authenticated %}
                 <form onsubmit="submitMediaComment(event, this, {{ post.id }})" class="d-flex gap-2">
                     {% csrf_token %}
                     <input type="text" name="text" class="form-control rounded-pill border-0 bg-light px-3" placeholder="Add a comment..." required>
                     <button type="submit" class="btn btn-primary rounded-circle"><i class="bi bi-send-fill"></i></button>
                 </form>
+                {% else %}
+                <div class="text-center">
+                    <button class="btn btn-primary rounded-pill" onclick="showLoginModal()">Log in to comment</button>
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>

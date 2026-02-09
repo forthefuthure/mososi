@@ -4,7 +4,7 @@
   
   <!-- Header -->
   <div class="post-header">
-    <a href="{% url 'accounts:profile-view' post.user.username %}" class="d-flex align-items-center text-decoration-none">
+    <a href="{% url 'profile-view' post.user.username %}" class="d-flex align-items-center text-decoration-none">
       <img src="{{ post.user.profile.profile_picture.url }}" alt="{{ post.user.username }}" class="post-avatar">
       <div class="post-user-info">
         <h6 class="fw-bold text-dark">{{ post.user.get_full_name|default:post.user.username }}</h6>

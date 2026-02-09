@@ -7,8 +7,8 @@ asgiref==3.10.0
 sqlparse==0.5.3
 
 # ASGI Server (WebSocket support)
-daphne==4.2.1
-uvicorn==0.38.0
+uvicorn[standard]==0.38.0
+gunicorn>=21.2.0
 
 # Django Channels (Real-time features)
 channels==4.3.1
@@ -36,26 +36,11 @@ pillow==12.0.0
 
 # Security & Crypto
 cryptography==46.0.3
-pyOpenSSL==25.3.0
-
-# Twisted (for Daphne)
-Twisted==25.5.0
-autobahn==25.10.2
-Automat==25.4.16
-txaio==25.9.2
-constantly==23.10.4
-incremental==24.7.2
-hyperlink==21.0.0
-zope.interface==8.0.1
-attrs==25.4.0
 
 # Utils
 python-dotenv>=1.0.0
 cffi==2.0.0
 pycparser==2.23
-pyasn1==0.6.1
-pyasn1_modules==0.4.2
-service-identity==24.2.0
 idna==3.11
 h11==0.16.0
 click==8.3.0
@@ -67,5 +52,4 @@ django-grappelli==4.0.2
 django-phonenumber-field==8.3.0
 phonenumbers>=8.13.0
 
-# Production Extras
-gunicorn>=21.2.0
+

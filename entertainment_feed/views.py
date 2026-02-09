@@ -7,8 +7,8 @@ from interactions.services import InteractionService
 from notifications.services import NotificationService
 import mimetypes
 
-@login_required
 def entertainment_feed_view(request):
+    """Entertainment feed - PUBLIC ACCESS"""
     mode = request.GET.get('mode', 'all')
     # Filter for videos only, optimized with prefetch
     queryset = MediaPost.objects.filter(media_type='video').select_related('author__profile').prefetch_related('comments__author__profile', 'likes')

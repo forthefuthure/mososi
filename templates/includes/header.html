@@ -1,32 +1,64 @@
+{% load static %}
 <header class="navbar fixed-top">
-  <div class="container d-flex justify-content-between align-items-center">
-    <!-- Brand -->
-    <a id="brandLogo" class="navbar-brand d-flex align-items-center gap-2" href="{% url 'normal_feed:feed' %}">
-      <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
-        <i class="bi bi-link-45deg"></i>
-      </div>
-      Mososi
-    </a>
-
-    <!-- Right Side Actions -->
-    {% if user.is_authenticated %}
-    <div class="dropdown">
-        <button class="btn btn-link text-secondary position-relative p-0 me-3" data-bs-toggle="dropdown" id="notifDropdownBtn">
-            <i class="bi bi-bell-fill fs-4"></i>
-            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-light p-1" id="globalNotifBadge" style="display: none;"></span>
-        </button>
-        <div class="dropdown-menu dropdown-menu-end border-0 shadow-lg rounded-4 p-0" style="width: 320px; max-height: 400px; overflow-y: auto; z-index: 1050;" id="notifList">
-            <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
-                <h6 class="fw-bold mb-0">Notifications</h6>
-                <a href="{% url 'all_notifications' %}" class="text-decoration-none small fw-bold text-primary">View All</a>
-            </div>
-            <div id="notif-items">
-                <!-- Notifications injected here -->
-                <div class="text-center py-4 text-muted small" id="no-notifs">No new notifications</div>
-            </div>
+  <div class="container-fluid px-3">
+    <div class="d-flex align-items-center justify-content-between w-100">
+      
+      <!-- Left: Brand -->
+      <a id="brandLogo" class="navbar-brand d-flex align-items-center gap-2 m-0" href="{% url 'normal_feed:feed' %}">
+        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+          <i class="bi bi-link-45deg"></i>
         </div>
+      </a>
+
+      {% if user.is_authenticated %}
+      <!-- Center: Avatar + Name + Handle -->
+      <div class="dropdown position-absolute start-50 translate-middle-x">
+        <button class="btn btn-link p-0 text-decoration-none d-flex align-items-center gap-2" data-bs-toggle="dropdown">
+          <img src="{% if user.profile.profile_picture %}{{ user.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+               class="rounded-circle border border-2 border-primary" style="width: 36px; height: 36px; object-fit: cover;">
+          <div class="text-start d-none d-sm-block">
+            <div class="fw-bold text-dark small lh-1">{{ user.get_full_name|default:user.username }}</div>
+            <div class="text-muted" style="font-size: 0.7rem;">@{{ user.username }}</div>
+          </div>
+          <div class="text-start d-sm-none">
+            <div class="fw-bold text-dark" style="font-size: 0.85rem; line-height: 1.1;">{{ user.get_full_name|default:user.username }}</div>
+            <div class="text-muted" style="font-size: 0.7rem; line-height: 1;">@{{ user.username }}</div>
+          </div>
+        </button>
+        <ul class="dropdown-menu border-0 shadow-lg rounded-4" style="margin-top: 10px;">
+          <li><a class="dropdown-item py-2" href="{% url 'profile-view' user.username %}"><i class="bi bi-person me-2"></i>Profile</a></li>
+          <li><a class="dropdown-item py-2" href="{% url 'accounts:edit-profile-view' %}"><i class="bi bi-pencil me-2"></i>Edit Profile</a></li>
+          <li><a class="dropdown-item py-2" href="{% url 'connection:following_list' %}"><i class="bi bi-people me-2"></i>Following</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item py-2 text-danger" href="{% url 'accounts:logout-view' %}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+        </ul>
+      </div>
+
+      <!-- Right: Notifications -->
+      <div class="dropdown">
+        <button class="btn btn-link text-secondary position-relative p-0" data-bs-toggle="dropdown" id="notifDropdownBtn" style="font-size: 1.3rem;">
+          <i class="bi bi-bell"></i>
+          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-white" id="globalNotifBadge" style="font-size: 0.5rem; display: none; min-width: 8px; height: 8px; padding: 0;"></span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end border-0 shadow-lg rounded-4 p-0" style="width: 320px; max-height: 400px; overflow-y: auto; z-index: 1050; margin-top: 10px;" id="notifList">
+          <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+            <h6 class="fw-bold mb-0">Notifications</h6>
+            <a href="{% url 'all_notifications' %}" class="text-decoration-none small fw-bold text-primary">View All</a>
+          </div>
+          <div id="notif-items">
+            <div class="text-center py-4 text-muted small" id="no-notifs">No new notifications</div>
+          </div>
+        </div>
+      </div>
+
+      {% else %}
+      <!-- Right: Login & Create Account -->
+      <div class="d-flex align-items-center gap-2">
+        <a href="{% url 'accounts:login-view' %}" class="btn btn-outline-primary btn-sm rounded-pill fw-bold">Login</a>
+        <a href="{% url 'accounts:register-view' %}" class="btn btn-primary btn-sm rounded-pill fw-bold">Join</a>
+      </div>
+      {% endif %}
     </div>
-    {% endif %}
   </div>
 </header>
 

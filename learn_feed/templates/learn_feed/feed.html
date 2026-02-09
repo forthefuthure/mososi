@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% load interaction_tags %}
 {% block title %}Learn & Share - Mososi{% endblock %}
 
@@ -11,9 +12,11 @@
 
             <div class="d-flex justify-content-between align-items-center mb-4">
         <h4 class="fw-bold text-dark d-none d-md-block"></h4> <!-- Spacer -->
+        {% if request.user.is_authenticated %}
         <a href="{% url 'learn_feed:dashboard' %}" class="btn btn-light rounded-pill btn-sm px-3 fw-bold text-secondary ms-auto">
             <i class="bi bi-grid-fill me-1"></i> My Knowledge
         </a>
+        {% endif %}
     </div>
 
     <!-- Hero Card -->
@@ -21,9 +24,15 @@
         <div class="position-relative z-1">
             <h3 class="fw-bold">Knowledge Hub</h3>
             <p class="mb-3 opacity-75">Ask a question or contribute your expertise.</p>
+            {% if request.user.is_authenticated %}
             <button class="btn btn-light rounded-pill px-4 fw-bold text-info shadow-sm" data-bs-toggle="modal" data-bs-target="#createQuestionModal">
                 <i class="bi bi-patch-question-fill me-2"></i>Ask Question
             </button>
+            {% else %}
+            <button class="btn btn-light rounded-pill px-4 fw-bold text-info shadow-sm" onclick="showLoginModal()">
+                <i class="bi bi-patch-question-fill me-2"></i>Ask Question
+            </button>
+            {% endif %}
         </div>
         <i class="bi bi-lightbulb-fill position-absolute top-0 end-0 text-white opacity-10" style="font-size: 8rem; margin-top: -20px; margin-right: -20px;"></i>
     </div>
@@ -95,7 +104,7 @@
     <!-- Questions Stream -->
     <div id="learn-stream">
         {% for q in questions %}
-        <a href="{% url 'learn_feed:question_detail' q.id %}" class="text-decoration-none">
+        <a href="{% url 'learn_feed:question_detail' q.uuid %}" class="text-decoration-none">
             <div class="card mb-3 border-0 shadow-sm rounded-4 hover-shadow transition-all">
                 <div class="p-3">
                     <div class="d-flex align-items-center justify-content-between mb-2">
@@ -116,11 +125,11 @@
                             <button class="btn btn-link text-secondary p-0" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></button>
                             <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-4">
                                 {% if request.user == q.author %}
-                                    <li><a class="dropdown-item small fw-bold" href="{% url 'learn_feed:edit_question' q.id %}"><i class="bi bi-pencil me-2"></i>Edit</a></li>
-                                    <li><a class="dropdown-item text-danger small fw-bold" href="{% url 'learn_feed:delete_question' q.id %}" onclick="return confirm('Delete this question?')"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                                    <li><a class="dropdown-item small fw-bold" href="{% url 'learn_feed:edit_question' q.uuid %}"><i class="bi bi-pencil me-2"></i>Edit</a></li>
+                                    <li><a class="dropdown-item text-danger small fw-bold" href="{% url 'learn_feed:delete_question' q.uuid %}" onclick="return confirm('Delete this question?')"><i class="bi bi-trash me-2"></i>Delete</a></li>
                                     <li><hr class="dropdown-divider"></li>
                                 {% endif %}
-                                <li><button class="dropdown-item text-danger small fw-bold" onclick="openReportModal('learn_feed.knowledgepost', {{ q.id }})"><i class="bi bi-flag-fill me-2"></i>Report</button></li>
+                                <li><button class="dropdown-item text-danger small fw-bold" onclick="openReportModal('learn_feed.knowledgepost', {{ q.uuid }})"><i class="bi bi-flag-fill me-2"></i>Report</button></li>
                             </ul>
                         </div>
                     </div>
@@ -131,15 +140,15 @@
                     
                     <div class="d-flex align-items-center justify-content-between mt-3 pt-2 border-top">
                         <div class="d-flex align-items-center">
-                            <img src="{{ q.author.profile.profile_picture.url }}" class="rounded-circle me-2" style="width:32px; height:32px; object-fit:cover;">
+                            <img src="{% if q.author.profile %}{{ q.author.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" class="rounded-circle me-2" style="width:32px; height:32px; object-fit:cover;">
                             <div>
                                 <small class="fw-bold d-block text-dark">{{ q.author.get_full_name|default:q.author.username }}</small>
-                                <small class="text-muted" style="font-size: 0.7rem;">{{ q.created_at|timesince }} ago</small>
+                                <small class="text-muted" style="font-size: 0.7rem;">@{{ q.author.username }} · {{ q.created_at|timesince }} ago</small>
                             </div>
                         </div>
                         <div class="d-flex gap-3">
                             <small class="text-muted"><i class="bi bi-chat-left-text me-1"></i> {{ q.answers.count }}</small>
-                            <small class="text-muted cursor-pointer upvote-btn" onclick="toggleUpvote(event, this, {{ q.id }})">
+                            <small class="text-muted cursor-pointer upvote-btn" onclick="toggleUpvote(event, this, {{ q.uuid }})">
                                 <i class="bi {% if user in q.upvoted_by.all %}bi-arrow-up-circle-fill text-info{% else %}bi-arrow-up-circle{% endif %} me-1"></i>
                                 <span>{{ q.upvotes }}</span>
                             </small>

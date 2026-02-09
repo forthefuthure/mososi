@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}My Applications - Mososi Business{% endblock %}
 
 {% block content %}
@@ -103,7 +104,7 @@
                             <small class="text-muted">Applied {{ application.created_at|timesince }} ago</small>
                         </div>
                         <h6 class="fw-bold mb-1">
-                            <a href="{% url 'business_feed:view_post' application.post.id %}" class="text-decoration-none text-dark">
+                            <a href="{% url 'business_feed:view_post' application.post.uuid %}" class="text-decoration-none text-dark">
                                 {{ application.post.title }}
                             </a>
                         </h6>
@@ -114,10 +115,10 @@
                             <i class="bi bi-three-dots-vertical"></i>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-4">
-                            <li><a class="dropdown-item small" href="{% url 'business_feed:view_post' application.post.id %}"><i class="bi bi-eye me-2"></i>View Opportunity</a></li>
+                            <li><a class="dropdown-item small" href="{% url 'business_feed:view_post' application.post.uuid %}"><i class="bi bi-eye me-2"></i>View Opportunity</a></li>
                             {% if application.status == 'pending' %}
                             <li><hr class="dropdown-divider"></li>
-                            <li><button class="dropdown-item small text-danger" onclick="withdrawApplication({{ application.id }})"><i class="bi bi-x-circle me-2"></i>Withdraw</button></li>
+                            <li><button class="dropdown-item small text-danger" onclick="withdrawApplication({{ application.uuid }})"><i class="bi bi-x-circle me-2"></i>Withdraw</button></li>
                             {% endif %}
                         </ul>
                     </div>
@@ -125,7 +126,7 @@
 
                 <!-- Company/Author Info -->
                 <div class="d-flex align-items-center mb-3">
-                    <img src="{{ application.post.author.profile.profile_picture.url }}" class="rounded-circle me-2" style="width:32px; height:32px; object-fit:cover;">
+                    <img src="{% if application.post.author.profile %}{{ application.post.author.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" class="rounded-circle me-2" style="width:32px; height:32px; object-fit:cover;">
                     <div>
                         <small class="fw-bold">{{ application.post.author.get_full_name|default:application.post.author.username }}</small>
                         {% if application.post.company %}

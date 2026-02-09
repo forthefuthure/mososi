@@ -589,7 +589,7 @@ main.container {
             <a href="{% url 'chat:chat_list' %}" class="back-btn">
                 <i class="bi bi-arrow-left"></i>
             </a>
-            <div class="chat-user-info" onclick="window.location.href='{% url 'accounts:profile-view' chat_user.username %}'">
+            <div class="chat-user-info" onclick="window.location.href='{% url 'profile-view' chat_user.username %}'">
                 <img src="{{ chat_user.profile.get_profile_picture_url }}" class="chat-avatar" alt="">
                 <div>
                     <h6>{{ chat_user.get_full_name|default:chat_user.username }}</h6>
@@ -605,7 +605,7 @@ main.container {
                 <i class="bi bi-three-dots-vertical"></i>
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
-                <li><a class="dropdown-item" href="{% url 'accounts:profile-view' chat_user.username %}">
+                <li><a class="dropdown-item" href="{% url 'profile-view' chat_user.username %}">
                     <i class="bi bi-person me-2"></i>View Profile
                 </a></li>
                 <li><hr class="dropdown-divider"></li>

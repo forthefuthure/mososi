@@ -5,6 +5,7 @@ Chat Models
 - MessageReaction: Emoji reactions to messages
 """
 
+import uuid
 from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
@@ -22,9 +23,10 @@ class ChatMessage(models.Model):
     """
     A message in a chat conversation between two users.
     """
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True, db_index=True)
     sender = models.ForeignKey(
-        User, 
-        on_delete=models.CASCADE, 
+        User,
+        on_delete=models.CASCADE,
         related_name='sent_chat_messages'
     )
     receiver = models.ForeignKey(

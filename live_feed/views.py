@@ -100,12 +100,12 @@ def channel_list_view(request):
 
 
 @login_required
-def channel_dashboard_view(request, channel_id):
+def channel_dashboard_view(request, channel_uuid):
     """
     Dashboard for channel owner/director.
     Shows current live session, camera operators, viewer count, and controls.
     """
-    channel = get_object_or_404(Channel, id=channel_id)
+    channel = get_object_or_404(Channel, uuid=channel_uuid)
     
     # Check if user is owner
     if channel.owner != request.user:
@@ -126,24 +126,14 @@ def channel_dashboard_view(request, channel_id):
 
 @login_required
 @require_http_methods(["POST"])
-def follow_channel_view(request, channel_id):
+def follow_channel_view(request, channel_uuid):
     """
     Follow a channel (AJAX endpoint).
     """
-    channel = get_object_or_404(Channel, id=channel_id)
-    
-    if channel.is_followed_by(request.user):
-        channel.followers.remove(request.user)
-        followed = False
-    else:
-        channel.followers.add(request.user)
-        followed = True
-    
-    return JsonResponse({
-        'status': 'success',
-        'followed': followed,
-        'follower_count': channel.followers.count()
-    })
+    channel = get_object_or_404(Channel, uuid=channel_uuid)
+
+
+
 
 
 @login_required
@@ -166,7 +156,7 @@ def create_channel_view(request):
         )
         
         messages.success(request, f"Channel '{channel.name}' created successfully!")
-        return redirect('live_feed:channel_dashboard', channel_id=channel.id)
+        return redirect('live_feed:channel_dashboard', channel_uuid=channel.uuid)
     
     return redirect('live_feed:channel_list')
 
@@ -200,13 +190,13 @@ def live_feed_view(request):
 
 @login_required
 @transaction.atomic
-def create_live_session_view(request, channel_id):
+def create_live_session_view(request, channel_uuid):
     """
     Create a new live session for a channel.
     Only channel owner can create sessions.
     Uses atomic transaction to prevent race conditions.
     """
-    channel = get_object_or_404(Channel.objects.select_for_update(), id=channel_id)
+    channel = get_object_or_404(Channel.objects.select_for_update(), uuid=channel_uuid)
     
     # Check if user is channel owner
     if channel.owner != request.user:
@@ -217,7 +207,7 @@ def create_live_session_view(request, channel_id):
     active_session = channel.get_active_session()
     if active_session:
         messages.info(request, "A live session is already active for this channel.")
-        return redirect('live_feed:join_session', session_id=active_session.id)
+        return redirect('live_feed:join_session', session_uuid=active_session.uuid)
     
     if request.method == 'POST':
         title = request.POST.get('title', '').strip()
@@ -247,17 +237,17 @@ def create_live_session_view(request, channel_id):
             session.save(update_fields=['active_camera'])
 
         messages.success(request, "Live session started!")
-        return redirect('live_feed:join_session', session_id=session.id)
+        return redirect('live_feed:join_session', session_uuid=session.uuid)
 
-    return redirect('live_feed:channel_dashboard', channel_id=channel.id)
+    return redirect('live_feed:channel_dashboard', channel_uuid=channel.uuid)
 
 
 @login_required
-def join_session(request, session_id):
+def join_session(request, session_uuid):
     """
     Join a session as viewer, camera operator, or director.
     """
-    session = get_object_or_404(LiveSession, id=session_id)
+    session = get_object_or_404(LiveSession, uuid=session_uuid)
     
     # Determine user role
     is_director = (session.director == request.user)
@@ -286,11 +276,11 @@ def join_session(request, session_id):
 
 @login_required
 @require_http_methods(["POST"])
-def end_session_view(request, session_id):
+def end_session_view(request, session_uuid):
     """
     End a live session. Only director/channel owner can end.
     """
-    session = get_object_or_404(LiveSession, id=session_id)
+    session = get_object_or_404(LiveSession, uuid=session_uuid)
     
     # Check permissions
     is_authorized = (session.director == request.user)
@@ -312,11 +302,11 @@ def end_session_view(request, session_id):
 
 @login_required
 @rate_limited(max_calls=30, period=60)
-def get_livekit_token(request, session_id):
+def get_livekit_token(request, session_uuid):
     """
     Generate LiveKit token for current user with role-based permissions.
     """
-    session = get_object_or_404(LiveSession, id=session_id)
+    session = get_object_or_404(LiveSession, uuid=session_uuid)
     participant_identity = str(request.user.id)
     participant_name = request.user.username
 
@@ -366,12 +356,12 @@ def get_livekit_token(request, session_id):
 @login_required
 @require_http_methods(["POST"])
 @rate_limited(max_calls=20, period=60)
-def update_active_feed(request, session_id):
+def update_active_feed(request, session_uuid):
     """
     Director updates the main active feed.
     Validates that camera_id belongs to a valid camera operator.
     """
-    session = get_object_or_404(LiveSession, id=session_id)
+    session = get_object_or_404(LiveSession, uuid=session_uuid)
 
     # Check if user is director (channel owner or session director)
     is_director = False
@@ -441,11 +431,11 @@ def update_active_feed(request, session_id):
 
 @login_required
 @require_http_methods(["POST"])
-def add_camera_operator_view(request, session_id):
+def add_camera_operator_view(request, session_uuid):
     """
     Add a camera operator to the session. Only director can do this.
     """
-    session = get_object_or_404(LiveSession, id=session_id)
+    session = get_object_or_404(LiveSession, uuid=session_uuid)
     
     # Check permissions
     is_director = (session.director == request.user)
@@ -469,11 +459,11 @@ def add_camera_operator_view(request, session_id):
 
 @login_required
 @require_http_methods(["POST"])
-def remove_camera_operator_view(request, session_id):
+def remove_camera_operator_view(request, session_uuid):
     """
     Remove a camera operator from the session. Only director can do this.
     """
-    session = get_object_or_404(LiveSession, id=session_id)
+    session = get_object_or_404(LiveSession, uuid=session_uuid)
     
     # Check permissions
     is_director = (session.director == request.user)
@@ -497,12 +487,12 @@ def remove_camera_operator_view(request, session_id):
 
 @login_required
 @require_http_methods(["POST"])
-def request_camera_switch(request, session_id):
+def request_camera_switch(request, session_uuid):
     """
     Allow a camera operator to request the director to switch feed.
     Creates a notification and sends real-time WebSocket message to director.
     """
-    session = get_object_or_404(LiveSession, id=session_id)
+    session = get_object_or_404(LiveSession, uuid=session_uuid)
 
     if request.user not in session.camera_operators.all() and request.user != session.host:
         return JsonResponse({'error': 'Only camera operators can request feed switch'}, status=403)
@@ -533,7 +523,7 @@ def request_camera_switch(request, session_id):
         channel_layer = get_channel_layer()
         if channel_layer:
             async_to_sync(channel_layer.group_send)(
-                f"live_session_{session_id}_director",
+                f"live_session_{session_uuid}_director",
                 {
                     'type': 'camera_request_notification',
                     'operator_id': request.user.id,
@@ -554,11 +544,11 @@ def request_camera_switch(request, session_id):
 # -------------------------------
 
 @login_required
-def search_users_for_camera(request, channel_id):
+def search_users_for_camera(request, channel_uuid):
     """
     Search users to add as camera operators for a channel.
     """
-    channel = get_object_or_404(Channel, id=channel_id)
+    channel = get_object_or_404(Channel, uuid=channel_uuid)
     
     # Check if user is channel owner
     if channel.owner != request.user:
@@ -594,11 +584,11 @@ def search_users_for_camera(request, channel_id):
 
 @login_required
 @require_http_methods(["POST"])
-def add_channel_camera_operator(request, channel_id):
+def add_channel_camera_operator(request, channel_uuid):
     """
     Add a user as a camera operator for a channel.
     """
-    channel = get_object_or_404(Channel, id=channel_id)
+    channel = get_object_or_404(Channel, uuid=channel_uuid)
     
     # Check if user is channel owner
     if channel.owner != request.user:
@@ -626,11 +616,11 @@ def add_channel_camera_operator(request, channel_id):
 
 @login_required
 @require_http_methods(["POST"])
-def remove_channel_camera_operator(request, channel_id):
+def remove_channel_camera_operator(request, channel_uuid):
     """
     Remove a user from camera operators for a channel.
     """
-    channel = get_object_or_404(Channel, id=channel_id)
+    channel = get_object_or_404(Channel, uuid=channel_uuid)
     
     # Check if user is channel owner
     if channel.owner != request.user:

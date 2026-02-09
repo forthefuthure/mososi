@@ -27,7 +27,7 @@
 
               <!-- Action Buttons -->
               <div class="text-end">
-                <a href="{% url 'accounts:profile-view' mate.username %}" class="btn btn-outline-primary btn-sm">
+                <a href="{% url 'profile-view' mate.username %}" class="btn btn-outline-primary btn-sm">
                   <i class="bi bi-person"></i> Profile
                 </a>
                 <a href="{% url 'connection:unlink' mate.id %}" class="btn btn-outline-danger btn-sm mt-1">

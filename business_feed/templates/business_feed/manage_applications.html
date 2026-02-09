@@ -1,11 +1,12 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}Manage Applications - {{ post.title }}{% endblock %}
 
 {% block content %}
 <div class="container py-3" style="max-width: 800px;">
     <!-- Header -->
     <div class="mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
-        <a href="{% url 'business_feed:view_post' post.id %}" class="btn btn-light rounded-pill btn-sm fw-bold text-secondary">
+        <a href="{% url 'business_feed:view_post' post.uuid %}" class="btn btn-light rounded-pill btn-sm fw-bold text-secondary">
             <i class="bi bi-arrow-left me-1"></i> Back to Post
         </a>
         <h5 class="fw-bold mb-0 flex-grow-1 text-center"><i class="bi bi-people me-2 text-success"></i>Applications</h5>
@@ -21,7 +22,7 @@
                     <h5 class="fw-bold mb-1">{{ post.title }}</h5>
                     <p class="mb-0 opacity-75 small">{{ post.description|truncatechars:100 }}</p>
                 </div>
-                <a href="{% url 'business_feed:edit_post' post.id %}" class="btn btn-light btn-sm rounded-pill">
+                <a href="{% url 'business_feed:edit_post' post.uuid %}" class="btn btn-light btn-sm rounded-pill">
                     <i class="bi bi-pencil"></i>
                 </a>
             </div>
@@ -37,7 +38,7 @@
 
     <!-- Filter Tabs -->
     <div class="d-flex gap-2 mb-4 overflow-auto pb-2 flex-nowrap">
-        <a href="{% url 'business_feed:manage_applications' post.id %}" class="btn btn-sm rounded-pill px-3 {% if not status_filter %}btn-primary{% else %}btn-light{% endif %} text-nowrap">
+        <a href="{% url 'business_feed:manage_applications' post.uuid %}" class="btn btn-sm rounded-pill px-3 {% if not status_filter %}btn-primary{% else %}btn-light{% endif %} text-nowrap">
             All ({{ applications|length }})
         </a>
         <a href="?status=pending" class="btn btn-sm rounded-pill px-3 {% if status_filter == 'pending' %}btn-warning text-dark{% else %}btn-light{% endif %} text-nowrap">
@@ -60,18 +61,18 @@
     <!-- Applications List -->
     <div class="applications-list">
         {% for application in applications %}
-        <div class="card border-0 shadow-sm rounded-4 mb-3 overflow-hidden application-card" id="app-{{ application.id }}">
+        <div class="card border-0 shadow-sm rounded-4 mb-3 overflow-hidden application-card" id="app-{{ application.uuid }}">
             <div class="card-body p-0">
                 <!-- Applicant Header -->
                 <div class="d-flex align-items-center p-4 pb-3 border-bottom">
-                    <a href="{% url 'accounts:profile-view' application.applicant.username %}" class="text-decoration-none">
-                        <img src="{{ application.applicant.profile.profile_picture.url }}" 
+                    <a href="{% url 'profile-view' application.applicant.username %}" class="text-decoration-none">
+                        <img src="{% if application.applicant.profile %}{{ application.applicant.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
                              class="rounded-circle me-3 border border-2" 
                              style="width:56px; height:56px; object-fit:cover;">
                     </a>
                     <div class="flex-grow-1">
                         <div class="d-flex align-items-center gap-2 mb-1">
-                            <a href="{% url 'accounts:profile-view' application.applicant.username %}" class="text-decoration-none">
+                            <a href="{% url 'profile-view' application.applicant.username %}" class="text-decoration-none">
                                 <h6 class="fw-bold mb-0 text-dark">{{ application.applicant.get_full_name|default:application.applicant.username }}</h6>
                             </a>
                             <span class="badge rounded-pill status-badge-{{ application.status }} px-2 py-1 small">
@@ -84,7 +85,7 @@
                         <a href="{% url 'chat:chat_room' application.applicant.username %}" class="btn btn-light btn-sm rounded-circle" title="Message">
                             <i class="bi bi-chat-dots"></i>
                         </a>
-                        <a href="{% url 'accounts:profile-view' application.applicant.username %}" class="btn btn-light btn-sm rounded-circle" title="View Profile">
+                        <a href="{% url 'profile-view' application.applicant.username %}" class="btn btn-light btn-sm rounded-circle" title="View Profile">
                             <i class="bi bi-person"></i>
                         </a>
                     </div>
@@ -134,8 +135,8 @@
                         <textarea class="form-control rounded-4 bg-light border-0 small" 
                                   rows="2" 
                                   placeholder="Add private notes about this applicant..."
-                                  id="adminNotes-{{ application.id }}"
-                                  onchange="saveAdminNotes({{ application.id }})">{{ application.admin_notes }}</textarea>
+                                  id="adminNotes-{{ application.uuid }}"
+                                  onchange="saveAdminNotes({{ application.uuid }})">{{ application.admin_notes }}</textarea>
                     </div>
 
                     <!-- Status Update Actions -->
@@ -143,31 +144,31 @@
                         <span class="small text-muted me-2 align-self-center">Update Status:</span>
                         
                         <button class="btn btn-sm rounded-pill {% if application.status == 'reviewing' %}btn-info text-white{% else %}btn-outline-info{% endif %}"
-                                onclick="updateStatus({{ application.id }}, 'reviewing')"
+                                onclick="updateStatus({{ application.uuid }}, 'reviewing')"
                                 {% if application.status == 'reviewing' %}disabled{% endif %}>
                             <i class="bi bi-eye me-1"></i>Reviewing
                         </button>
                         
                         <button class="btn btn-sm rounded-pill {% if application.status == 'shortlisted' %}bg-purple text-white{% else %}btn-outline-secondary{% endif %}"
-                                onclick="updateStatus({{ application.id }}, 'shortlisted')"
+                                onclick="updateStatus({{ application.uuid }}, 'shortlisted')"
                                 {% if application.status == 'shortlisted' %}disabled{% endif %}>
                             <i class="bi bi-star me-1"></i>Shortlist
                         </button>
                         
                         <button class="btn btn-sm rounded-pill {% if application.status == 'interview' %}btn-primary{% else %}btn-outline-primary{% endif %}"
-                                onclick="updateStatus({{ application.id }}, 'interview')"
+                                onclick="updateStatus({{ application.uuid }}, 'interview')"
                                 {% if application.status == 'interview' %}disabled{% endif %}>
                             <i class="bi bi-calendar-event me-1"></i>Interview
                         </button>
                         
                         <button class="btn btn-sm rounded-pill {% if application.status == 'accepted' %}btn-success{% else %}btn-outline-success{% endif %}"
-                                onclick="updateStatus({{ application.id }}, 'accepted')"
+                                onclick="updateStatus({{ application.uuid }}, 'accepted')"
                                 {% if application.status == 'accepted' %}disabled{% endif %}>
                             <i class="bi bi-check-circle me-1"></i>Accept
                         </button>
                         
                         <button class="btn btn-sm rounded-pill {% if application.status == 'rejected' %}btn-secondary{% else %}btn-outline-secondary{% endif %}"
-                                onclick="updateStatus({{ application.id }}, 'rejected')"
+                                onclick="updateStatus({{ application.uuid }}, 'rejected')"
                                 {% if application.status == 'rejected' %}disabled{% endif %}>
                             <i class="bi bi-x-circle me-1"></i>Reject
                         </button>

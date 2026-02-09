@@ -61,7 +61,7 @@ def discovery_view(request):
         recommended_posts = engine.get_recommended_content(limit=6)
         recent_searches = SearchLog.objects.filter(
             user=request.user
-        ).order_by('-created_at').values('id', 'query').distinct()[:5]
+        ).order_by('-created_at')[:5]
         
         context.update({
             'trending_tags': trending_tags,
@@ -151,7 +151,7 @@ def instant_search(request):
         content__icontains=query
     ).select_related('author')[:3]
     posts_data = [{
-        'id': p.id,
+        'uuid': p.uuid,
         'preview': p.content[:60] + '...' if len(p.content) > 60 else p.content,
         'author': p.author.username
     } for p in posts]
@@ -166,6 +166,7 @@ def instant_search(request):
 
 
 @login_required
+@login_required
 @require_POST
 def clear_search_history(request):
     """Clear all search history for the user."""
@@ -175,9 +176,9 @@ def clear_search_history(request):
 
 @login_required
 @require_POST
-def remove_search_item(request, search_id):
+def remove_search_item(request, search_uuid):
     """Remove a single search history item."""
-    SearchLog.objects.filter(id=search_id, user=request.user).delete()
+    SearchLog.objects.filter(uuid=search_uuid, user=request.user).delete()
     return JsonResponse({'status': 'ok'})
 
 

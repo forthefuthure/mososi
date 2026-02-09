@@ -276,58 +276,96 @@ def logout_view(request):
     return redirect("accounts:login-view")
 
 
-from connection.models import Link
+from connection.models import Follow
 from normal_feed.models import NormalPost
 
 from django.shortcuts import render, get_object_or_404
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
-from connection.models import Link  # adjust to your app name
 from .models import Profile
 
-@login_required
+@login_required(login_url="accounts:login-view")
+def my_profile_view(request):
+    """View for /profile/ - shows current user's own profile without redirect."""
+    target_user = request.user
+    user_profile = get_object_or_404(Profile, user=target_user)
+    
+    # Get followers and following using Follow model
+    followers = User.objects.filter(following__following=target_user)
+    following = User.objects.filter(followers__follower=target_user)
+    
+    # Get counts
+    followers_count = followers.count()
+    following_count = following.count()
+    
+    # People You May Know logic - only for authenticated users
+    people_you_may_know = []
+    # exclude logged-in user and already followed users
+    following_ids = list(Follow.objects.filter(follower=request.user).values_list('following_id', flat=True))
+    following_ids.append(request.user.id)
+    people_you_may_know = User.objects.exclude(id__in=following_ids)[:10]
+    
+    # Get user's posts from NORMAL FEED (user sees all their own posts)
+    user_posts = NormalPost.objects.filter(author=target_user).order_by('-created_at')
+    
+    context = {
+        'target_user': target_user,
+        'user_profile': user_profile,
+        'followers': followers,
+        'following': following,
+        'followers_count': followers_count,
+        'following_count': following_count,
+        'people_you_may_know': people_you_may_know,
+        'is_following': False,  # Can't follow yourself
+        'posts': user_posts,
+        'is_my_profile': True,  # Flag to indicate this is the user's own profile
+    }
+    return render(request, 'accounts/profile.html', context)
+
+
 def profile_view(request, username):
+    """View for /@username/ - shows any user's profile."""
     target_user = get_object_or_404(User, username=username)
     user_profile = get_object_or_404(Profile, user=target_user)
 
-    # Get connections for both sides
-    connections = Link.objects.filter(status='accepted')
-    linked_users = [
-        conn.receiver for conn in connections if conn.sender == target_user
-    ] + [
-        conn.sender for conn in connections if conn.receiver == target_user
-    ]
-
-    # Determine link status between logged-in user and target_user
-    try:
-        link = Link.objects.get(
-            (Q(sender=request.user, receiver=target_user) | Q(sender=target_user, receiver=request.user))
-        )
-        if link.status == 'accepted':
-            link_status = 'accepted'
-        elif link.status == 'pending':
-            link_status = 'pending'
-        link_is_sender = (link.sender == request.user)
-    except Link.DoesNotExist:
-        link_status = None
-        link_is_sender = False
-
-    # People You May Know logic
-    # exclude logged-in user, current profile, and already linked users
-    all_users = User.objects.exclude(id__in=[request.user.id, target_user.id])
-    known_ids = [u.id for u in linked_users]
-    people_you_may_know = all_users.exclude(id__in=known_ids)[:10]  # limit for performance
+    # Get followers and following using Follow model
+    followers = User.objects.filter(following__following=target_user)
+    following = User.objects.filter(followers__follower=target_user)
     
-    # Get user's posts from NORMAL FEED
-    user_posts = NormalPost.objects.filter(author=target_user).order_by('-created_at')
+    # Get counts
+    followers_count = followers.count()
+    following_count = following.count()
+
+    # Determine follow status between logged-in user and target_user
+    is_following = False
+    if request.user.is_authenticated and request.user != target_user:
+        is_following = Follow.objects.filter(follower=request.user, following=target_user).exists()
+
+    # People You May Know logic - only for authenticated users
+    people_you_may_know = []
+    if request.user.is_authenticated:
+        # exclude logged-in user, current profile, and already followed users
+        following_ids = list(Follow.objects.filter(follower=request.user).values_list('following_id', flat=True))
+        following_ids.extend([request.user.id, target_user.id])
+        people_you_may_know = User.objects.exclude(id__in=following_ids)[:10]
+    
+    # Get user's posts from NORMAL FEED (respect visibility)
+    if request.user == target_user:
+        # User sees all their own posts
+        user_posts = NormalPost.objects.filter(author=target_user).order_by('-created_at')
+    else:
+        # Others see only public posts
+        user_posts = NormalPost.objects.filter(author=target_user, visibility='public').order_by('-created_at')
 
     context = {
         'target_user': target_user,
         'user_profile': user_profile,
-        'linked_users': linked_users,
+        'followers': followers,
+        'following': following,
+        'followers_count': followers_count,
+        'following_count': following_count,
         'people_you_may_know': people_you_may_know,
-        'link_status': link_status,
-        'link_is_sender': link_is_sender,
+        'is_following': is_following,
         'posts': user_posts,
     }
     return render(request, 'accounts/profile.html', context)
@@ -482,14 +520,12 @@ def load_linked_friends(request, username):
     page = int(request.GET.get("page", 1))
     target_user = get_object_or_404(User, username=username)
 
-    linked_users = User.objects.filter(
-        received_links__sender=target_user, received_links__status="accepted"
-    ) | User.objects.filter(
-        sent_links__receiver=target_user, sent_links__status="accepted"
-    )
-    linked_users = linked_users.distinct().order_by('username')  # Fix UnorderedObjectListWarning
+    # Get users that target_user is following (using Follow model)
+    following_users = User.objects.filter(
+        followers__follower=target_user
+    ).distinct().order_by('username')
 
-    paginator = Paginator(linked_users, 10)
+    paginator = Paginator(following_users, 10)
     page_obj = paginator.get_page(page)
 
     data = []
@@ -521,20 +557,17 @@ def load_linked_friends(request, username):
 
 @login_required
 def load_people_you_may_know(request):
-    """AJAX: Load paginated suggestions with randomization for 'coolness'"""
+    """AJAX: Load paginated suggestions with randomization"""
     page = int(request.GET.get("page", 1))
     user = request.user
 
-    # Get IDs of all connected users
-    linked_users = User.objects.filter(
-        received_links__sender=user, received_links__status="accepted"
-    ) | User.objects.filter(
-        sent_links__receiver=user, sent_links__status="accepted"
-    )
-    linked_ids = list(linked_users.values_list("id", flat=True))
+    # Get IDs of all users the current user is following
+    following_ids = list(Follow.objects.filter(
+        follower=user
+    ).values_list("following_id", flat=True))
     
-    # Exclude self and already connected users
-    excluded_ids = linked_ids + [user.id]
+    # Exclude self and already followed users
+    excluded_ids = following_ids + [user.id]
 
     # Efficient random sampling (replaces slow order_by('?'))
     from socialnet.utils import get_random_sample
@@ -566,7 +599,7 @@ def load_people_you_may_know(request):
             'full_name': suggested.get_full_name() or suggested.username,
             'profile_picture': profile_pic,
             'profile_url': reverse('accounts:profile-view', args=[suggested.username]),
-            'connect_url': reverse('connection:send_link', args=[suggested.id]),
+            'follow_url': reverse('connection:follow_user', args=[suggested.id]),
             'mutual_count': mutual_count
         })
 

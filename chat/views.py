@@ -369,11 +369,11 @@ def get_cloudinary_signature(request):
 
 @login_required
 @require_POST
-def add_reaction(request, message_id):
+def add_reaction(request, message_uuid):
     """
     Add or update a reaction to a message.
     """
-    message = get_object_or_404(ChatMessage, id=message_id)
+    message = get_object_or_404(ChatMessage, uuid=message_uuid)
     
     # Verify user is part of this conversation
     if request.user not in [message.sender, message.receiver]:
@@ -417,11 +417,11 @@ def add_reaction(request, message_id):
 
 @login_required
 @require_POST
-def remove_reaction(request, message_id):
+def remove_reaction(request, message_uuid):
     """
     Remove user's reaction from a message.
     """
-    message = get_object_or_404(ChatMessage, id=message_id)
+    message = get_object_or_404(ChatMessage, uuid=message_uuid)
     
     MessageReaction.objects.filter(
         message=message,
@@ -464,11 +464,11 @@ def delete_chat(request, user_id):
 
 @login_required
 @require_POST
-def delete_message(request, message_id):
+def delete_message(request, message_uuid):
     """
     Delete a specific message (only for sender, within time limit).
     """
-    message = get_object_or_404(ChatMessage, id=message_id, sender=request.user)
+    message = get_object_or_404(ChatMessage, uuid=message_uuid, sender=request.user)
     
     # Allow deletion within 5 minutes
     time_limit = timezone.now() - timezone.timedelta(minutes=5)

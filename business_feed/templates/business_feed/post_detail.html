@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% load interaction_tags %}
 {% block title %}{{ post.title }} - Business Opportunity{% endblock %}
 
@@ -37,11 +38,11 @@
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-4">
                         {% if request.user == post.author %}
-                            <li><a class="dropdown-item small fw-bold" href="{% url 'business_feed:edit_post' post.id %}"><i class="bi bi-pencil me-2"></i>Edit</a></li>
-                            <li><a class="dropdown-item text-danger small fw-bold" href="{% url 'business_feed:delete_post' post.id %}" onclick="return confirm('Delete this opportunity?')"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                            <li><a class="dropdown-item small fw-bold" href="{% url 'business_feed:edit_post' post.uuid %}"><i class="bi bi-pencil me-2"></i>Edit</a></li>
+                            <li><a class="dropdown-item text-danger small fw-bold" href="{% url 'business_feed:delete_post' post.uuid %}" onclick="return confirm('Delete this opportunity?')"><i class="bi bi-trash me-2"></i>Delete</a></li>
                             <li><hr class="dropdown-divider"></li>
                         {% endif %}
-                        <li><button class="dropdown-item text-danger small fw-bold" onclick="openReportModal('business_feed.businesspost', {{ post.id }})"><i class="bi bi-flag-fill me-2"></i>Report</button></li>
+                        <li><button class="dropdown-item text-danger small fw-bold" onclick="openReportModal('business_feed.businesspost', {{ post.uuid }})"><i class="bi bi-flag-fill me-2"></i>Report</button></li>
                     </ul>
                 </div>
             </div>
@@ -51,11 +52,11 @@
         <div class="p-4">
             <!-- Author Info -->
             <div class="d-flex align-items-center mb-4 pb-3 border-bottom">
-                <a href="{% url 'accounts:profile-view' post.author.username %}" class="text-decoration-none">
-                    <img src="{{ post.author.profile.profile_picture.url }}" class="rounded-circle me-3 border border-2" style="width:56px; height:56px; object-fit:cover;">
+                <a href="{% url 'profile-view' post.author.username %}" class="text-decoration-none">
+                    <img src="{% if post.author.profile %}{{ post.author.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" class="rounded-circle me-3 border border-2" style="width:56px; height:56px; object-fit:cover;">
                 </a>
                 <div class="flex-grow-1">
-                    <a href="{% url 'accounts:profile-view' post.author.username %}" class="text-decoration-none">
+                    <a href="{% url 'profile-view' post.author.username %}" class="text-decoration-none">
                         <h6 class="mb-0 fw-bold text-dark">{{ post.author.get_full_name|default:post.author.username }}</h6>
                         <small class="text-muted">@{{ post.author.username }}</small>
                     </a>
@@ -227,7 +228,7 @@
                         <i class="bi bi-check-circle-fill me-2"></i>Applied ({{ application.get_status_display }})
                     </button>
                 {% elif request.user == post.author %}
-                    <a href="{% url 'business_feed:manage_applications' post.id %}" class="btn btn-primary rounded-pill flex-grow-1 fw-bold py-3">
+                    <a href="{% url 'business_feed:manage_applications' post.uuid %}" class="btn btn-primary rounded-pill flex-grow-1 fw-bold py-3">
                         <i class="bi bi-people me-2"></i>View Applications ({{ post.applications_count }})
                     </a>
                 {% elif post.is_collaboration_open %}
@@ -236,7 +237,7 @@
                     </button>
                 {% endif %}
                 
-                <button class="btn btn-light rounded-pill px-4 py-3" onclick="toggleSavePost(this, {{ post.id }})" id="saveBtn">
+                <button class="btn btn-light rounded-pill px-4 py-3" onclick="toggleSavePost(this, {{ post.uuid }})" id="saveBtn">
                     {% if user in post.saved_by.all %}
                         <i class="bi bi-bookmark-fill text-primary"></i>
                     {% else %}
@@ -373,7 +374,7 @@ document.getElementById('applicationForm').addEventListener('submit', function(e
     
     const formData = new FormData(this);
     
-    fetch('{% url "business_feed:apply" post.id %}', {
+    fetch('{% url "business_feed:apply" post.uuid %}', {
         method: 'POST',
         body: formData,
         headers: {

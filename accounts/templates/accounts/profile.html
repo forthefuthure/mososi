@@ -1,7 +1,24 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}{{ target_user.get_full_name|default:target_user.username }} (@{{ target_user.username }}){% endblock %}
+{% block title %}{{ target_user.get_full_name|default:target_user.username }} (@{{ target_user.username }}) | Mososi{% endblock %}
+
+<!-- Dynamic Meta Tags for SEO -->
+{% block meta_description %}{{ user_profile.bios|default:target_user.get_full_name|default:target_user.username }} - Follow @{{ target_user.username }} on Mososi. {{ followers_count }} followers, {{ following_count }} following.{% endblock %}
+{% block meta_keywords %}{{ target_user.username }}, profile, social media, {{ target_user.get_full_name|default:'' }}{% endblock %}
+
+<!-- Open Graph -->
+{% block og_type %}profile{% endblock %}
+{% block og_title %}{{ target_user.get_full_name|default:target_user.username }} (@{{ target_user.username }}){% endblock %}
+{% block og_description %}{{ user_profile.bios|default:target_user.get_full_name|default:target_user.username }} - Follow @{{ target_user.username }} on Mososi. {{ followers_count }} followers, {{ following_count }} following.{% endblock %}
+{% block og_image %}{% if user_profile.get_profile_picture_url %}{{ user_profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}{% endblock %}
+
+<!-- Twitter -->
+{% block twitter_card %}summary{% endblock %}
+{% block twitter_title %}{{ target_user.get_full_name|default:target_user.username }} (@{{ target_user.username }}){% endblock %}
+{% block twitter_description %}{{ user_profile.bios|default:target_user.get_full_name|default:target_user.username }} - Follow @{{ target_user.username }} on Mososi. {{ followers_count }} followers, {{ following_count }} following.{% endblock %}
+{% block twitter_image %}{% if user_profile.get_profile_picture_url %}{{ user_profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}{% endblock %}
+{% block twitter_creator %}@{{ target_user.username }}{% endblock %}
 
 {% block pagestyle %}
 <style>
@@ -137,6 +154,234 @@
   text-align: center;
 }
 .about-item:last-child { border-bottom: none; }
+
+/* Profile Timeline Posts Styling */
+#posts-pane {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 0 15px;
+}
+
+#posts-pane .post-card {
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+#posts-pane .post-header {
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#posts-pane .post-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #f0f0f0;
+}
+
+#posts-pane .post-author-info {
+  flex: 1;
+  min-width: 0;
+}
+
+#posts-pane .post-author-name {
+  font-weight: 700;
+  color: #1a1a1a;
+  text-decoration: none;
+  font-size: 0.95rem;
+  display: block;
+  line-height: 1.3;
+}
+
+#posts-pane .post-author-name:hover {
+  color: var(--primary-color);
+}
+
+#posts-pane .text-muted {
+  font-size: 0.85rem;
+  color: #65676b !important;
+}
+
+#posts-pane .post-timestamp {
+  font-size: 0.8rem;
+  color: #65676b;
+}
+
+#posts-pane .post-content {
+  padding: 0 20px 16px;
+}
+
+#posts-pane .post-content p {
+  margin-bottom: 12px;
+  line-height: 1.5;
+  color: #1a1a1a;
+  font-size: 0.95rem;
+}
+
+#posts-pane .post-image {
+  width: 100%;
+  max-height: 500px;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-top: 12px;
+}
+
+#posts-pane .post-stats {
+  display: flex;
+  padding: 12px 20px;
+  border-top: 1px solid #f0f2f5;
+  border-bottom: 1px solid #f0f2f5;
+  font-size: 0.9rem;
+  color: #65676b;
+  gap: 20px;
+}
+
+#posts-pane .post-actions {
+  display: flex;
+  padding: 8px 20px;
+  justify-content: space-around;
+}
+
+#posts-pane .post-action-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: transparent;
+  border: none;
+  color: #65676b;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+
+#posts-pane .post-action-btn:hover {
+  background: #f0f2f5;
+  color: var(--primary-color);
+}
+
+#posts-pane .post-action-btn.active {
+  color: #e74c3c;
+}
+
+#posts-pane .post-action-btn.active i {
+  color: #e74c3c;
+}
+
+#posts-pane .post-comments {
+  background: #f8f9fa;
+  padding: 16px 20px;
+  border-top: 1px solid #e4e6eb;
+}
+
+#posts-pane .comment {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+#posts-pane .comment-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+#posts-pane .comment-content {
+  flex: 1;
+  background: white;
+  padding: 10px 14px;
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+#posts-pane .comment-author {
+  font-weight: 700;
+  color: #1a1a1a;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+#posts-pane .comment-time {
+  font-size: 0.75rem;
+  color: #65676b;
+  margin-left: 8px;
+}
+
+#posts-pane .comment-form {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+#posts-pane .comment-input {
+  flex: 1;
+  padding: 10px 16px;
+  border: 1px solid #e4e6eb;
+  border-radius: 20px;
+  outline: none;
+  font-size: 0.9rem;
+}
+
+#posts-pane .comment-input:focus {
+  border-color: var(--primary-color);
+}
+
+#posts-pane .comment-submit-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--primary-color);
+  color: white;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+#posts-pane .see-more-btn {
+  color: var(--primary-color);
+  font-weight: 600;
+  padding: 0;
+  margin-left: 4px;
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+  #posts-pane {
+    padding: 0 12px;
+  }
+  
+  #posts-pane .post-card {
+    border-radius: 12px;
+    margin-bottom: 16px;
+  }
+  
+  #posts-pane .post-header {
+    padding: 12px 16px;
+  }
+  
+  #posts-pane .post-content {
+    padding: 0 16px 12px;
+  }
+  
+  #posts-pane .post-stats,
+  #posts-pane .post-actions {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
 </style>
 {% endblock %}
 
@@ -157,22 +402,25 @@
       {% if target_user == request.user %}
         <a href="{% url 'accounts:edit-profile-view' %}" class="btn btn-outline-secondary btn-sm rounded-pill fw-bold">Edit Profile</a>
       {% else %}
-        <!-- Link Logic -->
-        {% if link_status == 'accepted' %}
-           <a href="{% url 'chat:chat_room' username=target_user.username %}" class="btn btn-primary btn-sm rounded-pill px-3">
-             <i class="bi bi-chat-dots-fill"></i> Message
-           </a>
-           <a href="{% url 'connection:unlink' user_id=target_user.id %}" class="btn btn-outline-danger btn-sm rounded-pill px-3">
-             <i class="bi bi-person-dash"></i>
-           </a>
-        {% elif link_status == 'pending' and link_is_sender %}
-           <button class="btn btn-warning btn-sm rounded-pill text-white" disabled>Pending</button>
-        {% elif link_status == 'pending' and not link_is_sender %}
-           <a href="{% url 'connection:accept_link' user_id=target_user.id %}" class="btn btn-success btn-sm rounded-pill">Accept</a>
+        {% if request.user.is_authenticated %}
+          <!-- Follow Logic (X-style) for logged-in users -->
+          {% if is_following %}
+             <a href="{% url 'chat:chat_room' username=target_user.username %}" class="btn btn-primary btn-sm rounded-pill px-3">
+               <i class="bi bi-chat-dots-fill"></i> Message
+             </a>
+             <a href="{% url 'connection:unfollow_user' user_id=target_user.id %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+               <i class="bi bi-person-check-fill"></i> Following
+             </a>
+          {% else %}
+              <a href="{% url 'connection:follow_user' user_id=target_user.id %}" class="btn btn-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-person-plus-fill"></i> Follow
+              </a>
+          {% endif %}
         {% else %}
-           <a href="{% url 'connection:send_link' user_id=target_user.id %}" class="btn btn-primary btn-sm rounded-pill px-3">
-             <i class="bi bi-person-plus-fill"></i> Connect
-           </a>
+          <!-- Login prompt for non-logged users -->
+          <button class="btn btn-primary btn-sm rounded-pill px-3" onclick="showLoginModal()">
+            <i class="bi bi-person-plus-fill"></i> Follow
+          </button>
         {% endif %}
       {% endif %}
     </div>
@@ -189,13 +437,13 @@
 
     <div class="profile-stats">
       <div class="stat-item">
-        <strong>{{ linked_users|length }}</strong> Connections
+        <strong>{{ following_count }}</strong> Following
+      </div>
+      <div class="stat-item">
+        <strong>{{ followers_count }}</strong> Followers
       </div>
       <div class="stat-item">
         <strong>{{ posts.count }}</strong> Posts
-      </div>
-      <div class="stat-item">
-        <i class="bi bi-calendar3"></i> Joined {{ target_user.date_joined|date:"F Y" }}
       </div>
     </div>
 
@@ -402,7 +650,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             ${mutualText}
                         </div>
                         <div class="user-item-action">
-                            <button onclick="event.stopPropagation(); window.location.href='${user.connect_url}'" class="btn btn-outline-primary btn-sm rounded-pill">Connect</button>
+                            <button onclick="event.stopPropagation(); window.location.href='${user.follow_url}'" class="btn btn-outline-primary btn-sm rounded-pill">Follow</button>
                         </div>
                     </div>
                 `;
@@ -426,6 +674,103 @@ document.addEventListener("DOMContentLoaded", function() {
             friendsLoaded = true;
         }
     });
+});
+
+// Toggle comments visibility
+function toggleCommentsList(postId) {
+    const commentsSection = document.getElementById(`comments-${postId}`);
+    if (commentsSection) {
+        commentsSection.style.display = commentsSection.style.display === 'none' ? 'block' : 'none';
+    }
+}
+
+// Toggle post content (see more/less)
+function togglePostContent(btn) {
+    const p = btn.closest('p[data-full-content]');
+    const truncatedSpan = p.querySelector('.post-content-truncated');
+    const isExpanded = btn.textContent === 'see less';
+    
+    if (isExpanded) {
+        // Collapse
+        truncatedSpan.textContent = p.dataset.fullContent.substring(0, 300) + '...';
+        btn.textContent = 'see more';
+    } else {
+        // Expand
+        truncatedSpan.textContent = p.dataset.fullContent;
+        btn.textContent = 'see less';
+    }
+}
+
+// Handle like form submissions
+document.addEventListener('submit', function(e) {
+    if (e.target.classList.contains('like-form')) {
+        e.preventDefault();
+        const form = e.target;
+        const button = form.querySelector('button');
+        const icon = button.querySelector('i');
+        const url = form.action;
+        
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': form.querySelector('[name=csrfmiddlewaretoken]').value,
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            credentials: 'same-origin'
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.liked) {
+                button.classList.add('active');
+                icon.classList.remove('bi-heart');
+                icon.classList.add('bi-heart-fill', 'text-danger');
+            } else {
+                button.classList.remove('active');
+                icon.classList.remove('bi-heart-fill', 'text-danger');
+                icon.classList.add('bi-heart');
+            }
+        });
+    }
+});
+
+// Handle comment form submissions
+document.addEventListener('submit', function(e) {
+    if (e.target.classList.contains('comment-form')) {
+        e.preventDefault();
+        const form = e.target;
+        const url = form.action;
+        const formData = new FormData(form);
+        const commentsList = form.closest('.post-comments').querySelector('.comments-list');
+        
+        fetch(url, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            credentials: 'same-origin'
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'ok') {
+                // Add new comment to list
+                const commentHtml = `
+                    <div class="comment">
+                        <img src="${data.avatar}" class="comment-avatar">
+                        <div class="comment-content">
+                            <div class="comment-header">
+                                <span class="comment-author">${data.full_name}</span>
+                                <span class="comment-time">Just now</span>
+                            </div>
+                            <p>${formData.get('text')}</p>
+                        </div>
+                    </div>
+                `;
+                commentsList.insertAdjacentHTML('beforeend', commentHtml);
+                form.reset();
+            }
+        });
+    }
 });
 </script>
 {% endblock %}

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% load interaction_tags %}
 {% block title %}Business Network - Mososi{% endblock %}
 
@@ -15,6 +16,7 @@
             <i class="bi bi-briefcase-fill me-2"></i>Opportunities
         </h4>
         <div class="d-flex gap-2">
+            {% if request.user.is_authenticated %}
             <a href="{% url 'business_feed:my_applications' %}" class="btn btn-light rounded-pill btn-sm px-3 fw-bold text-secondary">
                 <i class="bi bi-file-earmark-person me-1"></i>Applications
             </a>
@@ -24,6 +26,11 @@
             <button class="btn btn-success rounded-pill btn-sm px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#createBusinessPostModal">
                 <i class="bi bi-plus-lg me-1"></i>Post
             </button>
+            {% else %}
+            <button class="btn btn-success rounded-pill btn-sm px-3 fw-bold" onclick="showLoginModal()">
+                <i class="bi bi-plus-lg me-1"></i>Post
+            </button>
+            {% endif %}
         </div>
     </div>
 
@@ -97,7 +104,7 @@
     <!-- Posts Stream -->
     <div id="business-stream">
         {% for post in posts %}
-        <div class="card mb-3 border-0 shadow-sm rounded-4 overflow-hidden business-post-card {% if post.is_featured %}featured-post{% endif %}" id="post-{{ post.id }}">
+        <div class="card mb-3 border-0 shadow-sm rounded-4 overflow-hidden business-post-card {% if post.is_featured %}featured-post{% endif %}" id="post-{{ post.uuid }}">
             <!-- Header Bar with Type Badge -->
             <div class="card-header-bar d-flex justify-content-between align-items-center">
                 <div class="d-flex align-items-center gap-2">
@@ -132,12 +139,12 @@
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-4">
                             {% if request.user == post.author %}
-                                <li><a class="dropdown-item small fw-bold" href="{% url 'business_feed:edit_post' post.id %}"><i class="bi bi-pencil me-2"></i>Edit</a></li>
-                                <li><a class="dropdown-item small fw-bold" href="{% url 'business_feed:manage_applications' post.id %}"><i class="bi bi-people me-2"></i>Applications</a></li>
-                                <li><a class="dropdown-item text-danger small fw-bold" href="{% url 'business_feed:delete_post' post.id %}" onclick="return confirm('Remove this opportunity?')"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                                <li><a class="dropdown-item small fw-bold" href="{% url 'business_feed:edit_post' post.uuid %}"><i class="bi bi-pencil me-2"></i>Edit</a></li>
+                                <li><a class="dropdown-item small fw-bold" href="{% url 'business_feed:manage_applications' post.uuid %}"><i class="bi bi-people me-2"></i>Applications</a></li>
+                                <li><a class="dropdown-item text-danger small fw-bold" href="{% url 'business_feed:delete_post' post.uuid %}" onclick="return confirm('Remove this opportunity?')"><i class="bi bi-trash me-2"></i>Delete</a></li>
                                 <li><hr class="dropdown-divider"></li>
                             {% endif %}
-                            <li><button class="dropdown-item text-danger small fw-bold" onclick="openReportModal('business_feed.businesspost', {{ post.id }})"><i class="bi bi-flag-fill me-2"></i>Report</button></li>
+                            <li><button class="dropdown-item text-danger small fw-bold" onclick="openReportModal('business_feed.businesspost', {{ post.uuid }})"><i class="bi bi-flag-fill me-2"></i>Report</button></li>
                         </ul>
                     </div>
                 </div>
@@ -146,11 +153,11 @@
             <div class="p-3">
                 <!-- Author Info -->
                 <div class="d-flex align-items-center mb-3">
-                    <a href="{% url 'accounts:profile-view' post.author.username %}" class="text-decoration-none">
-                        <img src="{{ post.author.profile.profile_picture.url }}" class="rounded-circle me-2 border" style="width:42px; height:42px; object-fit:cover;">
+                    <a href="{% url 'profile-view' post.author.username %}" class="text-decoration-none">
+                        <img src="{% if post.author.profile %}{{ post.author.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" class="rounded-circle me-2 border" style="width:42px; height:42px; object-fit:cover;">
                     </a>
                     <div class="flex-grow-1">
-                        <a href="{% url 'accounts:profile-view' post.author.username %}" class="text-decoration-none">
+                        <a href="{% url 'profile-view' post.author.username %}" class="text-decoration-none">
                             <h6 class="mb-0 fw-bold text-dark" style="line-height: 1.2;">{{ post.author.get_full_name|default:post.author.username }}</h6>
                         </a>
                         <small class="text-muted" style="font-size: 0.75rem;">
@@ -168,7 +175,7 @@
                 </div>
 
                 <!-- Title & Description -->
-                <a href="{% url 'business_feed:view_post' post.id %}" class="text-decoration-none">
+                <a href="{% url 'business_feed:view_post' post.uuid %}" class="text-decoration-none">
                     <h5 class="fw-bold text-dark mb-2">{{ post.title }}</h5>
                 </a>
                 <p class="text-secondary small mb-3">{{ post.description|truncatechars:180|urlize_interactions }}</p>
@@ -223,7 +230,7 @@
 
                 <!-- Post Image -->
                 {% if post.image %}
-                <a href="{% url 'business_feed:view_post' post.id %}">
+                <a href="{% url 'business_feed:view_post' post.uuid %}">
                     <img src="{{ post.image.url }}" class="img-fluid rounded-4 mb-3 w-100" style="max-height: 250px; object-fit: cover;" alt="{{ post.title }}">
                 </a>
                 {% endif %}
@@ -240,8 +247,16 @@
 
                 <!-- Action Buttons -->
                 <div class="d-flex gap-2">
-                    {% if request.user == post.author %}
-                        <a href="{% url 'business_feed:manage_applications' post.id %}" class="btn btn-success btn-sm rounded-pill flex-grow-1 fw-bold">
+                    {% if not request.user.is_authenticated %}
+                        <!-- Non-authenticated user - show login modal -->
+                        <button class="btn btn-success btn-sm rounded-pill flex-grow-1 fw-bold" onclick="showLoginModal()">
+                            <i class="bi bi-send me-1"></i>Apply Now
+                        </button>
+                        <button class="btn btn-light btn-sm rounded-pill px-3" onclick="showLoginModal()">
+                            <i class="bi bi-bookmark"></i>
+                        </button>
+                    {% elif request.user == post.author %}
+                        <a href="{% url 'business_feed:manage_applications' post.uuid %}" class="btn btn-success btn-sm rounded-pill flex-grow-1 fw-bold">
                             <i class="bi bi-people me-1"></i>View Applications
                         </a>
                     {% elif post.is_expired %}
@@ -249,18 +264,20 @@
                             <i class="bi bi-calendar-x me-1"></i>Closed
                         </button>
                     {% elif post.is_collaboration_open %}
-                        <a href="{% url 'business_feed:view_post' post.id %}" class="btn btn-success btn-sm rounded-pill flex-grow-1 fw-bold">
+                        <a href="{% url 'business_feed:view_post' post.uuid %}" class="btn btn-success btn-sm rounded-pill flex-grow-1 fw-bold">
                             <i class="bi bi-send me-1"></i>Apply Now
                         </a>
                     {% endif %}
-                    <button class="btn btn-light btn-sm rounded-pill px-3" onclick="toggleSaveFeed(this, {{ post.id }})">
+                    {% if request.user.is_authenticated %}
+                    <button class="btn btn-light btn-sm rounded-pill px-3" onclick="toggleSaveFeed(this, {{ post.uuid }})">
                         {% if user in post.saved_by.all %}
                             <i class="bi bi-bookmark-fill text-primary"></i>
                         {% else %}
                             <i class="bi bi-bookmark"></i>
                         {% endif %}
                     </button>
-                    <button class="btn btn-light btn-sm rounded-pill px-3" onclick="openShareModal('{% url 'business_feed:view_post' post.id %}')">
+                    {% endif %}
+                    <button class="btn btn-light btn-sm rounded-pill px-3" onclick="openShareModal('{% url 'business_feed:view_post' post.uuid %}')">
                         <i class="bi bi-share"></i>
                     </button>
                 </div>

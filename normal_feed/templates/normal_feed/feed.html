@@ -19,6 +19,7 @@
             <div class="card border-0 shadow-sm rounded-4 mb-4" id="create-post-card">
                 <div class="card-body p-3">
                     <div class="d-flex gap-3 align-items-start">
+                        {% if user.is_authenticated %}
                         <img src="{{ user.profile.get_profile_picture_url }}" 
                              class="rounded-circle border" style="width: 48px; height: 48px; object-fit: cover;">
                         <div class="flex-grow-1">
@@ -26,6 +27,15 @@
                                  onclick="document.getElementById('postContent').focus(); document.getElementById('create-post-expanded').classList.remove('d-none');">
                                 <span class="text-muted">What's on your mind, {{ user.first_name|default:user.username }}?</span>
                             </div>
+                        {% else %}
+                        <div class="bg-light rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                            <i class="bi bi-person fs-4 text-muted"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="bg-light rounded-4 p-3 cursor-pointer hover-bg-secondary" onclick="showLoginModal()">
+                                <span class="text-muted">What's on your mind? Login to share...</span>
+                            </div>
+                        {% endif %}
                             
                             <!-- Expanded Create Post Form -->
                             <div id="create-post-expanded" class="d-none mt-3">
@@ -203,6 +213,7 @@
             </div>
 
             <!-- Quick Actions -->
+            {% if user.is_authenticated %}
             <div class="sidebar-card">
                 <div class="card-body">
                     <h6>Quick Actions</h6>
@@ -210,12 +221,13 @@
                         <a href="{% url 'normal_feed:bookmarked_posts' %}" class="sidebar-action-btn">
                             <i class="bi bi-bookmark-fill text-primary"></i> Saved Posts
                         </a>
-                        <a href="{% url 'accounts:profile-view' user.username %}" class="sidebar-action-btn">
+                        <a href="{% url 'profile-view' user.username %}" class="sidebar-action-btn">
                             <i class="bi bi-person-fill text-info"></i> My Profile
                         </a>
                     </div>
                 </div>
             </div>
+            {% endif %}
             
             <!-- Feed Layers Info -->
             <div class="sidebar-card">
@@ -765,5 +777,22 @@ document.addEventListener('click', function(e) {
         hideAutocomplete();
     }
 });
+
+// === SEE MORE / SEE LESS FOR LONG POSTS ===
+function togglePostContent(btn) {
+    const p = btn.closest('p.post-content-text');
+    const truncatedSpan = p.querySelector('.post-content-truncated');
+    const isExpanded = btn.textContent === 'see less';
+    
+    if (isExpanded) {
+        // Collapse
+        truncatedSpan.textContent = p.dataset.fullContent.substring(0, 300) + '...';
+        btn.textContent = 'see more';
+    } else {
+        // Expand
+        truncatedSpan.textContent = p.dataset.fullContent;
+        btn.textContent = 'see less';
+    }
+}
 </script>
 {% endblock %}

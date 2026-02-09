@@ -276,6 +276,7 @@ def get_reserved_usernames():
         "api", "static", "media", "staff", "system",
         "mososi", "live", "channel", "channels",
         "login", "register", "signup", "logout",
+        "profile", "edit", "settings", "search", "explore",
     }
     extra = set(getattr(settings, "ACCOUNT_RESERVED_USERNAMES", []))
     return {u.lower() for u in (default_reserved | extra)}

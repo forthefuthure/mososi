@@ -1,9 +1,11 @@
+import uuid
 from django.db import models
 from django.contrib.auth.models import User
 
 from django.urls import reverse
 
 class KnowledgePost(models.Model):
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True, db_index=True)
     author = models.ForeignKey(User, on_delete=models.CASCADE, related_name='knowledge_posts')
     question = models.CharField(max_length=500)
     context_details = models.TextField(blank=True)
@@ -25,6 +27,7 @@ class KnowledgePost(models.Model):
         return f"[Learn] {self.question[:50]}"
 
 class Answer(models.Model):
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True, db_index=True)
     post = models.ForeignKey(KnowledgePost, on_delete=models.CASCADE, related_name='answers')
     author = models.ForeignKey(User, on_delete=models.CASCADE)
     content = models.TextField()

@@ -1,6 +1,6 @@
 {% for friend in friends %}
   <div class="user-item">
-    <a href="{% url 'accounts:profile-view' username=friend.username %}" class="d-flex align-items-center flex-grow-1 text-decoration-none">
+    <a href="{% url 'profile-view' username=friend.username %}" class="d-flex align-items-center flex-grow-1 text-decoration-none">
       <img src="{{ friend.profile.profile_picture.url }}" class="user-item-avatar" alt="{{ friend.username }}">
       <div class="user-item-info">
         <p class="user-item-name">{{ friend.get_full_name|default:friend.username }}</p>

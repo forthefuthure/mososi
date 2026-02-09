@@ -1,9 +1,11 @@
+import uuid
 from django.db import models
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator
 from django.utils import timezone
 
 class CompanyProfile(models.Model):
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True, db_index=True)
     """Company/Business profile for organizations posting opportunities"""
     owner = models.OneToOneField(User, on_delete=models.CASCADE, related_name='company_profile')
     company_name = models.CharField(max_length=255)
@@ -37,6 +39,7 @@ class CompanyProfile(models.Model):
 
 
 class BusinessPost(models.Model):
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True, db_index=True)
     author = models.ForeignKey(User, on_delete=models.CASCADE, related_name='business_posts')
     company = models.ForeignKey(CompanyProfile, on_delete=models.SET_NULL, null=True, blank=True, related_name='posts')
     title = models.CharField(max_length=255)
@@ -127,6 +130,7 @@ class BusinessPost(models.Model):
 
 class BusinessApplication(models.Model):
     """Track applications to business opportunities"""
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True, db_index=True)
     STATUS_CHOICES = [
         ('pending', 'Pending'),
         ('reviewing', 'Under Review'),
@@ -158,6 +162,7 @@ class BusinessApplication(models.Model):
 
 class SavedSearch(models.Model):
     """Saved searches with alerts for users"""
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True, db_index=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='saved_searches')
     name = models.CharField(max_length=100)
     search_params = models.JSONField(default=dict, help_text="Stored search filters")

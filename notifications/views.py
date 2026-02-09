@@ -19,7 +19,7 @@ def get_notifications(request):
         url = NotificationService.get_target_url(n.content_object, n.notification_type)
         
         data.append({
-            'id': n.id,
+            'uuid': n.uuid,
             'sender': sender.username,
             'sender_avatar': sender_avatar,
             'text': text,
@@ -65,8 +65,8 @@ def mark_all_read(request):
     return redirect('all_notifications')
 
 @login_required
-def mark_read(request, notif_id):
+def mark_read(request, notif_uuid):
     if request.method == 'POST':
-        Notification.objects.filter(id=notif_id, recipient=request.user).update(is_read=True)
+        Notification.objects.filter(uuid=notif_uuid, recipient=request.user).update(is_read=True)
         return JsonResponse({'status': 'ok'})
     return JsonResponse({'status': 'error'})

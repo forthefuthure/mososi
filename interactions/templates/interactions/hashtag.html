@@ -63,13 +63,13 @@
                         <div class="card-body p-3">
                             <!-- Post Header -->
                             <div class="d-flex align-items-start gap-3 mb-3">
-                                <a href="{% url 'accounts:profile-view' post.author.username %}">
-                                    <img src="{% if post.author.profile.profile_picture %}{{ post.author.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+                                <a href="{% url 'profile-view' post.author.username %}">
+                                    <img src="{% if post.author.profile %}{{ post.author.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
                                          class="rounded-circle" style="width: 48px; height: 48px; object-fit: cover;">
                                 </a>
                                 <div class="flex-grow-1">
                                     <div class="d-flex align-items-center gap-2">
-                                        <a href="{% url 'accounts:profile-view' post.author.username %}" class="fw-bold text-dark text-decoration-none">
+                                        <a href="{% url 'profile-view' post.author.username %}" class="fw-bold text-dark text-decoration-none">
                                             {{ post.author.get_full_name|default:post.author.username }}
                                         </a>
                                         {% if post.author.profile.is_verified %}

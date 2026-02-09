@@ -23,7 +23,7 @@
                     <textarea name="context_details" class="form-control rounded-4 bg-light border-0 p-3" rows="5">{{ question.context_details }}</textarea>
                 </div>
                 <div class="d-flex justify-content-end gap-2">
-                    <a href="{% url 'learn_feed:question_detail' question.id %}" class="btn btn-light rounded-pill fw-bold px-4">Cancel</a>
+                    <a href="{% url 'learn_feed:question_detail' question.uuid %}" class="btn btn-light rounded-pill fw-bold px-4">Cancel</a>
                     <button type="submit" class="btn btn-info text-white rounded-pill fw-bold px-4">Save Changes</button>
                 </div>
             </form>

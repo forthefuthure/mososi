@@ -12,9 +12,8 @@ from django.utils import timezone
 from django.core.paginator import Paginator
 import json
 
-@login_required
 def business_feed_view(request):
-    """Enhanced business feed with advanced filtering"""
+    """Enhanced business feed with advanced filtering - PUBLIC ACCESS"""
     posts = BusinessPost.objects.select_related('author', 'author__profile', 'company').prefetch_related('saved_by', 'applications')
     
     # Advanced filtering
@@ -184,16 +183,16 @@ def create_business_post_view(request):
     return redirect('business_feed:feed')
 
 @login_required
-def delete_post(request, post_id):
-    post = get_object_or_404(BusinessPost, id=post_id)
+def delete_post(request, post_uuid):
+    post = get_object_or_404(BusinessPost, uuid=post_uuid)
     if request.user == post.author:
         post.delete()
         messages.success(request, "Opportunity removed.")
     return redirect('business_feed:feed')
 
 @login_required
-def edit_post(request, post_id):
-    post = get_object_or_404(BusinessPost, id=post_id)
+def edit_post(request, post_uuid):
+    post = get_object_or_404(BusinessPost, uuid=post_uuid)
     if request.user != post.author:
         return redirect('business_feed:feed')
         
@@ -228,8 +227,8 @@ def edit_post(request, post_id):
     return render(request, 'business_feed/edit_post.html', {'post': post})
 
 @login_required
-def toggle_save_business_post(request, post_id):
-    post = get_object_or_404(BusinessPost, id=post_id)
+def toggle_save_business_post(request, post_uuid):
+    post = get_object_or_404(BusinessPost, uuid=post_uuid)
     if request.user in post.saved_by.all():
         post.saved_by.remove(request.user)
         saved = False
@@ -244,9 +243,9 @@ from notifications.services import NotificationService
 
 @login_required
 
-def request_collaboration(request, post_id):
+def request_collaboration(request, post_uuid):
 
-    post = get_object_or_404(BusinessPost, id=post_id)
+    post = get_object_or_404(BusinessPost, uuid=post_uuid)
 
     target_user = post.author
 
@@ -286,9 +285,9 @@ def request_collaboration(request, post_id):
 # New views for enhanced features
 
 @login_required
-def apply_to_opportunity(request, post_id):
+def apply_to_opportunity(request, post_uuid):
     """Apply to a business opportunity"""
-    post = get_object_or_404(BusinessPost, id=post_id)
+    post = get_object_or_404(BusinessPost, uuid=post_uuid)
     
     # Check if already applied
     if BusinessApplication.objects.filter(post=post, applicant=request.user).exists():
@@ -351,9 +350,9 @@ def my_applications_view(request):
 
 
 @login_required
-def manage_applications_view(request, post_id):
+def manage_applications_view(request, post_uuid):
     """Manage applications for a post (post author only)"""
-    post = get_object_or_404(BusinessPost, id=post_id)
+    post = get_object_or_404(BusinessPost, uuid=post_uuid)
     
     if post.author != request.user:
         messages.error(request, "You don't have permission to manage this post's applications.")
@@ -375,9 +374,9 @@ def manage_applications_view(request, post_id):
 
 
 @login_required
-def update_application_status(request, application_id):
+def update_application_status(request, application_uuid):
     """Update application status (AJAX)"""
-    application = get_object_or_404(BusinessApplication, id=application_id)
+    application = get_object_or_404(BusinessApplication, uuid=application_uuid)
     
     # Check permission
     if application.post.author != request.user:
@@ -406,9 +405,9 @@ def update_application_status(request, application_id):
 
 
 @login_required
-def view_post(request, post_id):
+def view_post(request, post_uuid):
     """View single post with details"""
-    post = get_object_or_404(BusinessPost, id=post_id)
+    post = get_object_or_404(BusinessPost, uuid=post_uuid)
     
     # Increment view count
     post.increment_views()
@@ -477,16 +476,16 @@ def save_search(request):
 
 
 @login_required
-def delete_saved_search(request, search_id):
+def delete_saved_search(request, search_uuid):
     """Delete a saved search"""
-    saved_search = get_object_or_404(SavedSearch, id=search_id, user=request.user)
+    saved_search = get_object_or_404(SavedSearch, uuid=search_uuid, user=request.user)
     saved_search.delete()
     return JsonResponse({'status': 'success'})
 
 
 @login_required
-def increment_post_views(request, post_id):
+def increment_post_views(request, post_uuid):
     """Increment post view count (AJAX)"""
-    post = get_object_or_404(BusinessPost, id=post_id)
+    post = get_object_or_404(BusinessPost, uuid=post_uuid)
     post.increment_views()
     return JsonResponse({'views': post.views_count})
