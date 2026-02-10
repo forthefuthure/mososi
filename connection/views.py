@@ -19,7 +19,7 @@ def follow_user(request, user_id):
     target = get_object_or_404(User, id=user_id)
     if target == request.user:
         messages.error(request, "You cannot follow yourself.")
-        return redirect('accounts:profile-view', username=target.username)
+        return redirect('profile-view', username=target.username)
     
     follow, created = Follow.objects.get_or_create(follower=request.user, following=target)
     if not created:
@@ -27,7 +27,7 @@ def follow_user(request, user_id):
     else:
         messages.success(request, f"You are now following {target.username}!")
     
-    return redirect('accounts:profile-view', username=target.username)
+    return redirect('profile-view', username=target.username)
 
 
 @login_required
@@ -43,7 +43,7 @@ def unfollow_user(request, user_id):
     except Follow.DoesNotExist:
         messages.error(request, "You are not following this user.")
     
-    return redirect('accounts:profile-view', username=target.username)
+    return redirect('profile-view', username=target.username)
 
 
 @login_required
@@ -106,7 +106,7 @@ def send_link(request, user_id):
     target = get_object_or_404(User, id=user_id)
     if target == request.user:
         messages.error(request, "You cannot link yourself.")
-        return redirect('accounts:profile-view', username=target.username)
+        return redirect('profile-view', username=target.username)
 
     # Prevent duplicate Link Calls
     link, created = Link.objects.get_or_create(sender=request.user, receiver=target)
@@ -114,7 +114,7 @@ def send_link(request, user_id):
         messages.info(request, "You already sent a Link Call.")
     else:
         messages.success(request, f"Link Call sent to {target.username}!")
-    return redirect('accounts:profile-view', username=target.username)
+    return redirect('profile-view', username=target.username)
 
 
 @login_required
@@ -130,7 +130,7 @@ def accept_link(request, user_id):
         messages.success(request, f"You are now linked with {sender.username}.")
     except Link.DoesNotExist:
         messages.error(request, "No pending Link Call found.")
-    return redirect('accounts:profile-view', username=sender.username)
+    return redirect('profile-view', username=sender.username)
 
 
 @login_required
@@ -145,7 +145,7 @@ def cancel_link(request, user_id):
         messages.info(request, "Link Call cancelled.")
     except Link.DoesNotExist:
         messages.error(request, "No pending Link Call to cancel.")
-    return redirect('accounts:profile-view', username=target.username)
+    return redirect('profile-view', username=target.username)
 
 
 @login_required
@@ -164,7 +164,7 @@ def unlink(request, user_id):
         messages.warning(request, f"You have unlinked from {target.username}.")
     except Link.DoesNotExist:
         messages.error(request, "You are not linked with this user.")
-    return redirect('accounts:profile-view', username=target.username)
+    return redirect('profile-view', username=target.username)
 
 
 # -----------------------------
@@ -622,7 +622,7 @@ def send_request(request, username):
     
     if target_user == request.user:
         messages.error(request, "You cannot connect with yourself.")
-        return redirect('accounts:profile-view', username=username)
+        return redirect('profile-view', username=username)
     
     # Check if link already exists
     existing_link = Link.objects.filter(

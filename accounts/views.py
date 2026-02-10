@@ -26,7 +26,7 @@ def register_step1_view(request):
     Step 1: Basic identity (first name, last name, birth date, country).
     """
     if request.user.is_authenticated:
-        return redirect("accounts:profile-view", username=request.user.username)
+        return redirect("profile-view", username=request.user.username)
 
     session_data = request.session.get("registration_step1", {})
     min_age = getattr(settings, "MINIMUM_REGISTRATION_AGE", 13)
@@ -65,7 +65,7 @@ def register_step2_view(request):
     Step 2: Account credentials (username, email, password).
     """
     if request.user.is_authenticated:
-        return redirect("accounts:profile-view", username=request.user.username)
+        return redirect("profile-view", username=request.user.username)
 
     step1_data = request.session.get("registration_step1")
     if not step1_data:
@@ -195,7 +195,7 @@ def login_view(request):
 
     # Redirect if already logged in
     if request.user.is_authenticated:
-        return redirect("accounts:profile-view", username=request.user.username)
+        return redirect("profile-view", username=request.user.username)
 
     if request.method == "POST":
         username_or_email = request.POST.get("username_or_email")  # match your input name
@@ -240,7 +240,7 @@ def login_view(request):
         # Check result
         if user is not None:
             login(request, user)
-            return redirect("accounts:profile-view", username=user.username)
+            return redirect("profile-view", username=user.username)
         else:
             messages.error(request, "Invalid credentials. Please check your username/email/phone and password.")
             return redirect("accounts:login-view")
@@ -463,7 +463,7 @@ def edit_profile_view(request):
         profile.save()
 
         messages.success(request, "✅ Your profile has been updated successfully!")
-        return redirect("accounts:profile-view", username=user.username)
+        return redirect("profile-view", username=user.username)
 
     # GET request
     return render(request, "accounts/edit_profile.html", {
@@ -549,7 +549,7 @@ def load_linked_friends(request, username):
             'username': friend.username,
             'full_name': friend.get_full_name() or friend.username,
             'profile_picture': profile_pic,
-            'profile_url': reverse('accounts:profile-view', args=[friend.username]),
+            'profile_url': reverse('profile-view', args=[friend.username]),
             'chat_url': reverse('connection:chat', args=[friend.username]),
             'mutual_count': mutual_count
         })
@@ -604,7 +604,7 @@ def load_people_you_may_know(request):
             'username': suggested.username,
             'full_name': suggested.get_full_name() or suggested.username,
             'profile_picture': profile_pic,
-            'profile_url': reverse('accounts:profile-view', args=[suggested.username]),
+            'profile_url': reverse('profile-view', args=[suggested.username]),
             'follow_url': reverse('connection:follow_user', args=[suggested.id]),
             'mutual_count': mutual_count
         })

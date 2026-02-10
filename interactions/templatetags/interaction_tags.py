@@ -31,7 +31,7 @@ def urlize_interactions(value):
         def replace_mention(match):
             username = match.group(1)
             if username in valid_usernames:
-                url = reverse('accounts:profile-view', args=[username])
+                url = reverse('profile-view', args=[username])
                 return f'<a href="{url}" class="mention-link">@{username}</a>'
             return match.group(0) # Return original text if user doesn't exist
 
