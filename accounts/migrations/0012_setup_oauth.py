@@ -60,6 +60,7 @@ def remove_oauth_apps(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
+        ('accounts', '0011_add_uuid'),
         ('socialaccount', '0006_alter_socialaccount_extra_data'),
         ('sites', '0002_alter_domain_unique'),
     ]
