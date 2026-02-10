@@ -511,17 +511,7 @@
         {% if user_profile.gender == 'M' %}Male{% elif user_profile.gender == 'F' %}Female{% else %}Not specified{% endif %}
       </div>
       
-      {% if user_profile.facebook or user_profile.instagram or user_profile.twitter or user_profile.linkedin %}
-        <div class="mt-4">
-          <h6 class="fw-bold mb-2">Social Profiles</h6>
-          <div class="d-flex gap-3">
-             {% if user_profile.facebook %}<a href="{{ user_profile.facebook }}" class="fs-4 text-primary"><i class="bi bi-facebook"></i></a>{% endif %}
-             {% if user_profile.instagram %}<a href="{{ user_profile.instagram }}" class="fs-4 text-danger"><i class="bi bi-instagram"></i></a>{% endif %}
-             {% if user_profile.twitter %}<a href="{{ user_profile.twitter }}" class="fs-4 text-dark"><i class="bi bi-twitter-x"></i></a>{% endif %}
-             {% if user_profile.linkedin %}<a href="{{ user_profile.linkedin }}" class="fs-4 text-primary"><i class="bi bi-linkedin"></i></a>{% endif %}
-          </div>
-        </div>
-      {% endif %}
+
     </div>
   </div>
 

@@ -401,10 +401,6 @@ def edit_profile_view(request):
         birth_date = request.POST.get("birth_date", None)
         website = request.POST.get("website", "").strip()
         phone = request.POST.get("phone", "").strip()
-        facebook = request.POST.get("facebook", "").strip()
-        instagram = request.POST.get("instagram", "").strip()
-        twitter = request.POST.get("twitter", "").strip()
-        linkedin = request.POST.get("linkedin", "").strip()
         profile_picture = request.FILES.get("profile_picture")
         cover_photo = request.FILES.get("cover_photo")
         website_name = request.POST.get("website_name", "").strip()
@@ -444,10 +440,6 @@ def edit_profile_view(request):
         profile.website = website
         profile.website_name = website_name
         profile.phone = phone
-        profile.facebook = facebook
-        profile.instagram = instagram
-        profile.twitter = twitter
-        profile.linkedin = linkedin
         if birth_date:
             profile.birth_date = birth_date
         if profile_picture:

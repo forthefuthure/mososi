@@ -293,35 +293,6 @@
                 </div>
             </div>
 
-            <!-- 🔗 Socials -->
-            <div class="accordion-item">
-                <h2 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#socialInfo">
-                        <i class="bi bi-share-fill me-2 fs-5 text-secondary"></i> Social Links
-                    </button>
-                </h2>
-                <div id="socialInfo" class="accordion-collapse collapse" data-bs-parent="#editProfileAccordion">
-                    <div class="accordion-body pb-4">
-                        <div class="input-group mb-3">
-                            <span class="input-group-text text-primary"><i class="bi bi-facebook"></i></span>
-                            <input type="url" name="facebook" class="form-control" placeholder="Facebook URL" value="{{ profile.facebook|default:'' }}">
-                        </div>
-                        <div class="input-group mb-3">
-                            <span class="input-group-text text-danger"><i class="bi bi-instagram"></i></span>
-                            <input type="url" name="instagram" class="form-control" placeholder="Instagram URL" value="{{ profile.instagram|default:'' }}">
-                        </div>
-                        <div class="input-group mb-3">
-                            <span class="input-group-text text-dark"><i class="bi bi-twitter-x"></i></span>
-                            <input type="url" name="twitter" class="form-control" placeholder="Twitter/X URL" value="{{ profile.twitter|default:'' }}">
-                        </div>
-                         <div class="input-group mb-3">
-                            <span class="input-group-text text-primary"><i class="bi bi-linkedin"></i></span>
-                            <input type="url" name="linkedin" class="form-control" placeholder="LinkedIn URL" value="{{ profile.linkedin|default:'' }}">
-                        </div>
-                    </div>
-                </div>
-            </div>
-
         </div>
 
         <!-- Sticky Footer -->

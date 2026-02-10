@@ -77,12 +77,6 @@ class Profile(models.Model):
         blank=True
     )
 
-    # Social links (optional)
-    facebook = models.URLField(blank=True, null=True)
-    instagram = models.URLField(blank=True, null=True)
-    twitter = models.URLField(blank=True, null=True)
-    linkedin = models.URLField(blank=True, null=True)
-
     def __str__(self):
         return f"{self.user.username}'s profile"
     
