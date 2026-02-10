@@ -118,17 +118,21 @@ def get_upload_params(
     if public_id:
         params['public_id'] = public_id
     
-    # Generate signature
-    signature_data = generate_signature(params)
-    
+    # Build result
     result = {
         **params,
-        **signature_data,
         'resource_type': resource_type,
         'upload_url': f"https://api.cloudinary.com/v1_1/{settings.CLOUDINARY_CLOUD_NAME}/{resource_type}/upload",
     }
     
-    logger.info(f"Generated upload params for folder: {folder}, resource_type: {resource_type}")
+    # Only generate signature if NOT using upload preset (signed upload)
+    # If using preset, it's an unsigned upload and doesn't need signature
+    if not upload_preset:
+        signature_data = generate_signature(params)
+        result.update(signature_data)
+        logger.info(f"Generated SIGNED upload params for folder: {folder}")
+    else:
+        logger.info(f"Generated UNSIGNED upload params with preset '{upload_preset}' for folder: {folder}")
     
     return result
 
