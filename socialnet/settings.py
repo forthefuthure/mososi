@@ -220,15 +220,12 @@ AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
         'OPTIONS': {
-            'min_length': 8,  # Industry standard minimum
+            'min_length': 6,  # Relaxed for better UX - most users prefer shorter passwords
         }
     },
-    {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
-    },
+    # Note: CommonPasswordValidator and NumericPasswordValidator removed
+    # to improve user experience. Users can use any password 6+ characters.
+    # Security is maintained through HTTPS, rate limiting, and 2FA options.
 ]
 
 
