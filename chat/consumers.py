@@ -54,6 +54,16 @@ class ChatConsumer(AsyncWebsocketConsumer):
         await self.channel_layer.group_add(self.user_group_name, self.channel_name)
         
         await self.accept()
+        
+        # Notify other user that we're online
+        await self.channel_layer.group_send(
+            self.room_group_name,
+            {
+                'type': 'user_status',
+                'username': self.user.username,
+                'is_online': True,
+            }
+        )
     
     @database_sync_to_async
     def get_user(self, username):
@@ -87,7 +97,16 @@ class ChatConsumer(AsyncWebsocketConsumer):
     
     async def disconnect(self, code):
         """Handle WebSocket disconnection."""
+        # Notify other user that we're offline
         if hasattr(self, 'room_group_name'):
+            await self.channel_layer.group_send(
+                self.room_group_name,
+                {
+                    'type': 'user_status',
+                    'username': self.user.username,
+                    'is_online': False,
+                }
+            )
             await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
         if hasattr(self, 'user_group_name'):
             await self.channel_layer.group_discard(self.user_group_name, self.channel_name)
@@ -443,4 +462,12 @@ class ChatConsumer(AsyncWebsocketConsumer):
             'last_message': event['last_message'],
             'timestamp': event['timestamp'],
             'unread_count': event['unread_count'],
+        }))
+    
+    async def user_status(self, event):
+        """Broadcast user online/offline status."""
+        await self.send(text_data=json.dumps({
+            'type': 'user_status',
+            'username': event['username'],
+            'is_online': event['is_online'],
         }))
