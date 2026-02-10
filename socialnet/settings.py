@@ -410,6 +410,9 @@ ACCOUNT_SIGNUP_PASSWORD_ENTER_TWICE = False
 ACCOUNT_SESSION_REMEMBER = True
 ACCOUNT_UNIQUE_EMAIL = True
 
+# Force HTTPS for OAuth redirect URIs
+ACCOUNT_DEFAULT_HTTP_PROTOCOL = 'https'
+
 # Social Account Settings
 SOCIALACCOUNT_AUTO_SIGNUP = True  # Create account automatically on first OAuth login
 SOCIALACCOUNT_LOGIN_ON_GET = True  # Allow GET requests for login (simpler UX)
