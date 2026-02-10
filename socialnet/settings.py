@@ -406,26 +406,6 @@ SOCIALACCOUNT_PROVIDERS = {
     # Note: Facebook OAuth disabled - Facebook is our direct competitor
 }
 
-# OAuth Apps Configuration (from environment variables)
-SOCIALACCOUNT_APPS = [
-    {
-        'provider': 'google',
-        'name': 'Google',
-        'client_id': os.environ.get('GOOGLE_CLIENT_ID', ''),
-        'secret': os.environ.get('GOOGLE_CLIENT_SECRET', ''),
-        'key': '',
-        'sites': [1],  # Site ID 1
-    },
-    {
-        'provider': 'github',
-        'name': 'GitHub',
-        'client_id': os.environ.get('GITHUB_CLIENT_ID', ''),
-        'secret': os.environ.get('GITHUB_CLIENT_SECRET', ''),
-        'key': '',
-        'sites': [1],  # Site ID 1
-    },
-]
-
 # Login/Logout Redirects
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
