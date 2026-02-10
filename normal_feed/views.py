@@ -241,7 +241,7 @@ def add_comment(request, post_uuid):
     if request.method == 'POST':
         post = get_object_or_404(NormalPost, uuid=post_uuid)
         text = request.POST.get('text', '').strip()
-        parent_uuid = request.POST.get('parent_uuid')
+        parent_uuid = request.POST.get('parent_id')
         
         if text:
             parent_comment = None
@@ -277,7 +277,7 @@ def add_comment(request, post_uuid):
                     'full_name': request.user.get_full_name() or request.user.username,
                     'text': text,
                     'avatar': request.user.profile.get_profile_picture_url(),
-                    'is_reply': bool(parent_id),
+                    'is_reply': bool(parent_comment),
                     'created_at': 'Just now'
                 })
                 

@@ -446,6 +446,16 @@ function toggleLike(btn, postId) {
                 if (text) text.textContent = 'Like';
                 btn.dataset.liked = 'false';
             }
+            // Update the like count in the reactions summary
+            const postCard = btn.closest('.post-card') || btn.closest('.card');
+            if (postCard) {
+                const summaryDiv = postCard.querySelector('.d-flex.align-items-center.gap-1');
+                if (summaryDiv && data.total_likes > 0) {
+                    summaryDiv.innerHTML = '<div class="reaction-icons d-flex"><span class="reaction-icon">❤️</span></div><span class="ms-1">' + data.total_likes + '</span>';
+                } else if (summaryDiv && data.total_likes === 0) {
+                    summaryDiv.innerHTML = '';
+                }
+            }
         });
 }
 

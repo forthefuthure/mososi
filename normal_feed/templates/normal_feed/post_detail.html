@@ -67,7 +67,7 @@
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-4">
                     <li>
-                        <button class="dropdown-item py-2" onclick="toggleBookmark({{ post.uuid }}, this)">
+                        <button class="dropdown-item py-2" onclick="toggleBookmark('{{ post.uuid }}', this)">
                             <i class="bi {% if request.user in post.bookmarked_by.all %}bi-bookmark-fill text-primary{% else %}bi-bookmark{% endif %} me-2"></i>
                             {% if request.user in post.bookmarked_by.all %}Saved{% else %}Save Post{% endif %}
                         </button>
@@ -77,7 +77,7 @@
                         <li><a class="dropdown-item py-2" href="{% url 'normal_feed:edit_post' post.uuid %}"><i class="bi bi-pencil me-2"></i>Edit</a></li>
                         <li><a class="dropdown-item py-2 text-danger" href="{% url 'normal_feed:delete_post' post.uuid %}" onclick="return confirm('Delete post?')"><i class="bi bi-trash me-2"></i>Delete</a></li>
                     {% else %}
-                        <li><button class="dropdown-item py-2 text-danger" onclick="openReportModal('normal_feed.normalpost', {{ post.uuid }})"><i class="bi bi-flag-fill me-2"></i>Report</button></li>
+                        <li><button class="dropdown-item py-2 text-danger" onclick="openReportModal('normal_feed.normalpost', '{{ post.uuid }}')"><i class="bi bi-flag-fill me-2"></i>Report</button></li>
                     {% endif %}
                 </ul>
             </div>
@@ -91,10 +91,10 @@
         </div>
         
         <!-- Image -->
-        {% if post.image %}
+        {% if post.has_image %}
             <div class="post-image-container">
-                <img src="{{ post.image.url }}" class="img-fluid w-100" style="max-height: 500px; object-fit: cover; cursor: pointer;" 
-                     onclick="openImageViewer('{{ post.image.url }}')">
+                <img src="{{ post.get_image_url }}" class="img-fluid w-100" style="max-height: 500px; object-fit: cover; cursor: pointer;" 
+                     onclick="openImageViewer('{{ post.get_image_url }}')">
             </div>
         {% endif %}
 
@@ -116,19 +116,19 @@
             <!-- Like with Reaction Picker -->
             <div class="position-relative reaction-wrapper flex-grow-1">
                 <button class="btn btn-light w-100 rounded-pill like-btn d-flex align-items-center justify-content-center gap-2" 
-                        onclick="toggleLike(this, {{ post.uuid }})"
+                        onclick="toggleLike(this, '{{ post.uuid }}')"
                         onmouseenter="showReactionPicker(this)">
                     <i class="bi {% if request.user in post.likes.all %}bi-heart-fill text-danger{% else %}bi-heart{% endif %}"></i>
                     <span>{% if request.user in post.likes.all %}Liked{% else %}Like{% endif %}</span>
                 </button>
                 <div class="reaction-picker d-none position-absolute bottom-100 start-50 translate-middle-x mb-2 bg-white rounded-pill shadow-lg p-2 d-flex gap-1"
                      onmouseleave="hideReactionPicker(this)">
-                    <button class="btn btn-sm reaction-option" onclick="setReaction({{ post.uuid }}, 'like', this)" title="Like">👍</button>
-                    <button class="btn btn-sm reaction-option" onclick="setReaction({{ post.uuid }}, 'love', this)" title="Love">❤️</button>
-                    <button class="btn btn-sm reaction-option" onclick="setReaction({{ post.uuid }}, 'haha', this)" title="Haha">😂</button>
-                    <button class="btn btn-sm reaction-option" onclick="setReaction({{ post.uuid }}, 'wow', this)" title="Wow">😮</button>
-                    <button class="btn btn-sm reaction-option" onclick="setReaction({{ post.uuid }}, 'sad', this)" title="Sad">😢</button>
-                    <button class="btn btn-sm reaction-option" onclick="setReaction({{ post.uuid }}, 'angry', this)" title="Angry">😠</button>
+                    <button class="btn btn-sm reaction-option" onclick="setReaction('{{ post.uuid }}', 'like', this)" title="Like">👍</button>
+                    <button class="btn btn-sm reaction-option" onclick="setReaction('{{ post.uuid }}', 'love', this)" title="Love">❤️</button>
+                    <button class="btn btn-sm reaction-option" onclick="setReaction('{{ post.uuid }}', 'haha', this)" title="Haha">😂</button>
+                    <button class="btn btn-sm reaction-option" onclick="setReaction('{{ post.uuid }}', 'wow', this)" title="Wow">😮</button>
+                    <button class="btn btn-sm reaction-option" onclick="setReaction('{{ post.uuid }}', 'sad', this)" title="Sad">😢</button>
+                    <button class="btn btn-sm reaction-option" onclick="setReaction('{{ post.uuid }}', 'angry', this)" title="Angry">😠</button>
                 </div>
             </div>
             
@@ -178,7 +178,7 @@
                             
                             {% if request.user == comment.author or request.user == post.author %}
                             <button class="btn btn-link btn-sm p-0 text-danger position-absolute top-0 end-0 me-2 mt-2 opacity-50" 
-                                    onclick="deleteComment({{ comment.uuid }})">
+                                    onclick="deleteComment('{{ comment.uuid }}')">
                                 <i class="bi bi-x-lg"></i>
                             </button>
                             {% endif %}
@@ -189,13 +189,13 @@
                             <span class="text-muted">{{ comment.created_at|timesince }}</span>
                             
                             <button class="btn btn-link btn-sm p-0 text-decoration-none d-flex align-items-center gap-1 text-secondary fw-bold" 
-                                    onclick="toggleCommentLike(this, {{ comment.uuid }})">
+                                    onclick="toggleCommentLike(this, '{{ comment.uuid }}')">
                                 <i class="bi {% if request.user in comment.likes.all %}bi-heart-fill text-danger{% else %}bi-heart{% endif %}"></i>
                                 <span>{% if comment.total_likes > 0 %}{{ comment.total_likes }}{% else %}Like{% endif %}</span>
                             </button>
 
                             <button class="btn btn-link btn-sm p-0 text-decoration-none text-secondary fw-bold" 
-                                    onclick="prepareReply({{ comment.uuid }}, '{{ comment.author.username }}')">
+                                    onclick="prepareReply('{{ comment.uuid }}', '{{ comment.author.username }}')">
                                 <i class="bi bi-reply-fill me-1"></i>Reply
                             </button>
                         </div>
@@ -204,7 +204,7 @@
                         {% if comment.replies.count > 0 %}
                         <div class="replies ms-4 mt-3 ps-3 border-start border-2" id="replies-{{ comment.uuid }}">
                             {% for reply in comment.replies.all %}
-                            <div class="d-flex gap-2 mb-2" id="comment-{{ reply.id }}">
+                            <div class="d-flex gap-2 mb-2" id="comment-{{ reply.uuid }}">
                                 <a href="{% url 'profile-view' reply.author.username %}">
                                     <img src="{% if reply.author.profile %}{{ reply.author.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
                                          class="rounded-circle" style="width:28px; height:28px; object-fit:cover;">
@@ -216,13 +216,13 @@
                                         </a>
                                         <p class="mb-0 small">{{ reply.text|urlize_interactions }}</p>
                                         {% if request.user == reply.author or request.user == post.author %}
-                                        <button class="btn btn-link btn-sm p-0 text-danger position-absolute top-0 end-0 me-1 mt-1 opacity-50" onclick="deleteComment({{ reply.id }})"><i class="bi bi-x-lg" style="font-size: 0.7rem;"></i></button>
+                                        <button class="btn btn-link btn-sm p-0 text-danger position-absolute top-0 end-0 me-1 mt-1 opacity-50" onclick="deleteComment('{{ reply.uuid }}')"><i class="bi bi-x-lg" style="font-size: 0.7rem;"></i></button>
                                         {% endif %}
                                     </div>
                                     <div class="d-flex align-items-center gap-2 mt-1 ms-1" style="font-size: 0.7rem;">
                                         <span class="text-muted">{{ reply.created_at|timesince }}</span>
                                         <button class="btn btn-link btn-sm p-0 text-decoration-none text-secondary fw-bold" 
-                                                onclick="toggleCommentLike(this, {{ reply.id }})">
+                                                onclick="toggleCommentLike(this, '{{ reply.uuid }}')">
                                             <i class="bi {% if request.user in reply.likes.all %}bi-heart-fill text-danger{% else %}bi-heart{% endif %}"></i>
                                         </button>
                                     </div>
@@ -302,7 +302,7 @@
 
 {% block extra_js %}
 <script>
-const postId = {{ post.uuid }};
+const postId = '{{ post.uuid }}';
 const shareUrl = window.location.href;
 
 // Like Functions
@@ -316,6 +316,13 @@ function toggleLike(btn, postId) {
         } else { 
             icon.className = "bi bi-heart"; 
             text.textContent = 'Like';
+        }
+        // Update like count in engagement stats
+        const statsDiv = document.querySelector('.px-3.py-2.border-top.d-flex.justify-content-between .d-flex.align-items-center.gap-1');
+        if (statsDiv && data.total_likes > 0) {
+            statsDiv.innerHTML = '<span class="reaction-icons">❤️</span><span class="ms-1 fw-bold">' + data.total_likes + '</span>';
+        } else if (statsDiv && data.total_likes === 0) {
+            statsDiv.innerHTML = '';
         }
     });
 }
