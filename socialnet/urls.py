@@ -58,6 +58,9 @@ urlpatterns = [
     
     # MOBILE API
     path('api/v1/', include('socialnet.api_urls')),
+    
+    # Health Check
+    path('health/', accounts_views.health_check, name='health-check'),
 ]
 
 

@@ -608,3 +608,78 @@ def load_people_you_may_know(request):
         'has_next': page_obj.has_next(),
         'next_page_number': page_obj.next_page_number() if page_obj.has_next() else None
     })
+
+# =============================================================================
+# HEALTH CHECK VIEW
+# =============================================================================
+
+from django.http import JsonResponse
+from django.db import connections
+from django.core.cache import cache
+from django.conf import settings
+
+def health_check(request):
+    """
+    Health check endpoint to verify PostgreSQL and Redis are working.
+    Accessible at /health/
+    """
+    status = {
+        'status': 'healthy',
+        'services': {}
+    }
+    
+    # Check PostgreSQL
+    try:
+        with connections['default'].cursor() as cursor:
+            cursor.execute("SELECT version(), COUNT(*) FROM auth_user;")
+            version, user_count = cursor.fetchone()
+            status['services']['postgresql'] = {
+                'status': 'connected',
+                'version': version.split()[1] if version else 'unknown',
+                'users_in_db': user_count
+            }
+    except Exception as e:
+        status['services']['postgresql'] = {
+            'status': 'error',
+            'error': str(e)
+        }
+        status['status'] = 'unhealthy'
+    
+    # Check Redis
+    try:
+        cache.set('health_check', 'OK', timeout=10)
+        redis_value = cache.get('health_check')
+        if redis_value == 'OK':
+            status['services']['redis'] = {
+                'status': 'connected',
+                'test': 'passed'
+            }
+        else:
+            status['services']['redis'] = {
+                'status': 'warning',
+                'message': 'Cache value mismatch'
+            }
+    except Exception as e:
+        status['services']['redis'] = {
+            'status': 'error',
+            'error': str(e)
+        }
+        status['status'] = 'unhealthy'
+    
+    # Check Channel Layers (Redis for WebSockets)
+    try:
+        channel_backend = settings.CHANNEL_LAYERS['default']['BACKEND']
+        status['services']['channel_layers'] = {
+            'status': 'configured',
+            'backend': channel_backend.split('.')[-1] if '.' in channel_backend else channel_backend
+        }
+    except Exception as e:
+        status['services']['channel_layers'] = {
+            'status': 'error',
+            'error': str(e)
+        }
+    
+    # Overall status code
+    http_status = 200 if status['status'] == 'healthy' else 503
+    
+    return JsonResponse(status, status=http_status)
