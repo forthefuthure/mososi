@@ -1,5 +1,6 @@
 from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
+from django.conf import settings
 from normal_feed.models import NormalPost
 from accounts.models import Profile
 from django.contrib.auth.models import User
@@ -9,6 +10,7 @@ class StaticViewSitemap(Sitemap):
     """Sitemap for static pages."""
     priority = 0.8
     changefreq = 'daily'
+    protocol = 'https'  # Force HTTPS
     
     def items(self):
         return ['home', 'normal_feed:feed', 'business_feed:feed', 'learn_feed:feed', 
@@ -23,6 +25,7 @@ class NormalPostSitemap(Sitemap):
     changefreq = 'hourly'
     priority = 0.9
     limit = 50000  # Maximum URLs per sitemap
+    protocol = 'https'  # Force HTTPS
     
     def items(self):
         # Only include public posts
@@ -40,6 +43,7 @@ class ProfileSitemap(Sitemap):
     changefreq = 'daily'
     priority = 0.7
     limit = 50000
+    protocol = 'https'  # Force HTTPS
     
     def items(self):
         # Include all active users
