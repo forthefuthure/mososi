@@ -314,13 +314,35 @@ class RegistrationStep1Form(forms.Form):
             "autocomplete": "family-name"
         }),
     )
-    birth_date = forms.DateField(
+    # Birth date broken into separate dropdowns (like Google) for better UX
+    birth_day = forms.ChoiceField(
         required=True,
-        widget=forms.DateInput(attrs={
-            "type": "date",
-            "class": "auth-form-control",
-            "max": date.today().strftime("%Y-%m-%d"),
-        }),
+        choices=[('', 'Day')] + [(str(i), str(i)) for i in range(1, 32)],
+        widget=forms.Select(attrs={"class": "auth-form-select"}),
+    )
+    birth_month = forms.ChoiceField(
+        required=True,
+        choices=[
+            ('', 'Month'),
+            ('1', 'January'),
+            ('2', 'February'),
+            ('3', 'March'),
+            ('4', 'April'),
+            ('5', 'May'),
+            ('6', 'June'),
+            ('7', 'July'),
+            ('8', 'August'),
+            ('9', 'September'),
+            ('10', 'October'),
+            ('11', 'November'),
+            ('12', 'December'),
+        ],
+        widget=forms.Select(attrs={"class": "auth-form-select"}),
+    )
+    birth_year = forms.ChoiceField(
+        required=True,
+        choices=[('', 'Year')] + [(str(i), str(i)) for i in range(date.today().year - 13, date.today().year - 120, -1)],
+        widget=forms.Select(attrs={"class": "auth-form-select"}),
     )
     country = forms.ChoiceField(
         choices=COUNTRY_CHOICES,
@@ -363,31 +385,50 @@ class RegistrationStep1Form(forms.Form):
             raise forms.ValidationError("Last name can only contain letters, spaces, hyphens, and apostrophes.")
         return value
 
-    def clean_birth_date(self):
-        birth_date = self.cleaned_data.get("birth_date")
-        if not birth_date:
-            return birth_date
-
-        # Get minimum age from settings (default to 13)
-        min_age = getattr(settings, "MINIMUM_REGISTRATION_AGE", 13)
-        today = date.today()
-        age = today.year - birth_date.year - ((today.month, today.day) < (birth_date.month, birth_date.day))
-
-        if age < min_age:
-            raise forms.ValidationError(
-                f"You must be at least {min_age} years old to register. "
-                f"Your age is {age} years."
-            )
-
-        # Check if birth date is not in the future
-        if birth_date > today:
-            raise forms.ValidationError("Birth date cannot be in the future.")
-
-        # Check if birth date is not too far in the past (reasonable limit: 120 years)
-        if birth_date.year < today.year - 120:
-            raise forms.ValidationError("Please enter a valid birth date.")
-
-        return birth_date
+    def clean(self):
+        cleaned = super().clean()
+        
+        # Combine birth date fields into a single date
+        birth_day = cleaned.get("birth_day")
+        birth_month = cleaned.get("birth_month")
+        birth_year = cleaned.get("birth_year")
+        
+        # Validate all date fields are filled
+        if not birth_day:
+            self.add_error("birth_day", "Please select a day.")
+        if not birth_month:
+            self.add_error("birth_month", "Please select a month.")
+        if not birth_year:
+            self.add_error("birth_year", "Please select a year.")
+        
+        # If all fields present, validate the complete date
+        if birth_day and birth_month and birth_year:
+            try:
+                birth_date = date(int(birth_year), int(birth_month), int(birth_day))
+                cleaned["birth_date"] = birth_date
+                
+                # Validate age
+                min_age = getattr(settings, "MINIMUM_REGISTRATION_AGE", 13)
+                today = date.today()
+                age = today.year - birth_date.year - ((today.month, today.day) < (birth_date.month, birth_date.day))
+                
+                if age < min_age:
+                    raise forms.ValidationError(
+                        f"You must be at least {min_age} years old to register."
+                    )
+                
+                # Check if birth date is not in the future
+                if birth_date > today:
+                    raise forms.ValidationError("Birth date cannot be in the future.")
+                
+                # Check if birth date is not too far in the past
+                if birth_date.year < today.year - 120:
+                    raise forms.ValidationError("Please enter a valid birth date.")
+                    
+            except ValueError:
+                raise forms.ValidationError("Please enter a valid date.")
+        
+        return cleaned
 
     def clean_country(self):
         country = self.cleaned_data.get("country")

@@ -75,12 +75,31 @@ body { padding-top: 0 !important; padding-bottom: 0 !important; }
         {% endif %}
       </div>
 
-      <!-- Date of Birth -->
+      <!-- Date of Birth (3 dropdowns like Google) -->
       <div class="auth-form-group">
-        <label for="{{ form.birth_date.id_for_label }}" class="auth-form-label">Date of Birth</label>
-        {{ form.birth_date }}
-        {% if form.birth_date.errors %}
-          <span class="auth-error">{{ form.birth_date.errors.0 }}</span>
+        <label class="auth-form-label">Date of Birth</label>
+        <div class="d-flex gap-2">
+          <div class="flex-fill">
+            {{ form.birth_month }}
+            {% if form.birth_month.errors %}
+              <span class="auth-error d-block">{{ form.birth_month.errors.0 }}</span>
+            {% endif %}
+          </div>
+          <div class="flex-fill">
+            {{ form.birth_day }}
+            {% if form.birth_day.errors %}
+              <span class="auth-error d-block">{{ form.birth_day.errors.0 }}</span>
+            {% endif %}
+          </div>
+          <div class="flex-fill">
+            {{ form.birth_year }}
+            {% if form.birth_year.errors %}
+              <span class="auth-error d-block">{{ form.birth_year.errors.0 }}</span>
+            {% endif %}
+          </div>
+        </div>
+        {% if form.non_field_errors %}
+          <span class="auth-error d-block">{{ form.non_field_errors.0 }}</span>
         {% endif %}
         <span class="auth-help-text">You must be at least {{ min_age|default:13 }} years old</span>
       </div>

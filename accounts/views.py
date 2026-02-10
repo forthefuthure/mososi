@@ -71,15 +71,29 @@ def register_step2_view(request):
     if not step1_data:
         return redirect("accounts:register-step1")
 
-    # Convert date string back to date object for create_user_and_profile
+    # Process birth date from separate fields
     step1_data_processed = step1_data.copy()
-    if 'birth_date' in step1_data_processed and isinstance(step1_data_processed['birth_date'], str):
-        try:
-            step1_data_processed['birth_date'] = date.fromisoformat(step1_data_processed['birth_date'])
-        except (ValueError, TypeError):
-            # If date is invalid, redirect back to step 1
+    
+    # birth_date should already be a date object from the form's clean() method
+    # But if it's not there, try to reconstruct it from day/month/year
+    if 'birth_date' not in step1_data_processed:
+        birth_day = step1_data_processed.get('birth_day')
+        birth_month = step1_data_processed.get('birth_month')
+        birth_year = step1_data_processed.get('birth_year')
+        
+        if birth_day and birth_month and birth_year:
+            try:
+                step1_data_processed['birth_date'] = date(
+                    int(birth_year), int(birth_month), int(birth_day)
+                )
+            except (ValueError, TypeError):
+                request.session.pop("registration_step1", None)
+                messages.error(request, "Invalid birth date. Please try again.")
+                return redirect("accounts:register-step1")
+        else:
+            # Missing date components
             request.session.pop("registration_step1", None)
-            messages.error(request, "Invalid date. Please try again.")
+            messages.error(request, "Please complete your birth date.")
             return redirect("accounts:register-step1")
 
     if request.method == "POST":
