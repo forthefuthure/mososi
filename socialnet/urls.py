@@ -36,8 +36,8 @@ urlpatterns = [
     path('robots.txt', TemplateView.as_view(template_name='robots.txt', content_type='text/plain')),
     path('sitemap.xml', sitemap, {'sitemaps': sitemaps}, name='django.contrib.sitemaps.views.sitemap'),
     
-    # Health Check
-    path('health/', accounts_views.health_check, name='health-check'),
+    # Health Check (DISABLED - uncomment if needed for monitoring)
+    # path('health/', accounts_views.health_check, name='health-check'),
     
     # App URLs
     path('accounts/', include("accounts.urls")),
