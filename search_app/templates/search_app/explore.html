@@ -146,7 +146,7 @@
                     </div>
                     <div class="posts-results">
                         {% for post in results_social %}
-                        <a href="{% url 'normal_feed:post_detail' post.id %}" class="post-result-item">
+                        <a href="{% url 'normal_feed:post_detail' post.uuid %}" class="post-result-item">
                             <div class="post-author">
                                  <img src="{% if post.author.profile %}{{ post.author.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
                                      class="author-avatar" alt="">
@@ -363,7 +363,7 @@
                 </div>
                 <div class="recommended-posts-grid">
                     {% for post in recommended_posts %}
-                    <a href="{% url 'normal_feed:post_detail' post.id %}" class="recommended-post-card">
+                    <a href="{% url 'normal_feed:post_detail' post.uuid %}" class="recommended-post-card">
                         {% if post.image %}
                         <div class="post-image">
                             <img src="{{ post.image.url }}" alt="">
