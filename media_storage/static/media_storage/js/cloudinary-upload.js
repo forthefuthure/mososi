@@ -43,18 +43,27 @@ const CloudinaryUpload = (function() {
 
     /**
      * Upload file directly to Cloudinary
+     * Supports both signed uploads (with signature) and unsigned uploads (with preset)
      */
     async function uploadToCloudinary(file, params, onProgress) {
         return new Promise((resolve, reject) => {
             const formData = new FormData();
             formData.append('file', file);
-            formData.append('api_key', params.api_key);
-            formData.append('timestamp', params.timestamp);
-            formData.append('signature', params.signature);
+            
+            // Check if we have an upload preset (unsigned upload) or signature (signed upload)
+            if (params.upload_preset) {
+                // Unsigned upload with preset
+                formData.append('upload_preset', params.upload_preset);
+            } else {
+                // Signed upload
+                formData.append('api_key', params.api_key);
+                formData.append('timestamp', params.timestamp);
+                formData.append('signature', params.signature);
+            }
             
             if (params.folder) formData.append('folder', params.folder);
             if (params.tags) formData.append('tags', params.tags);
-            if (params.eager) formData.append('eager', JSON.stringify(params.eager));
+            if (params.eager) formData.append('eager', params.eager);
             
             const xhr = new XMLHttpRequest();
             
