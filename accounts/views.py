@@ -376,41 +376,46 @@ def profile_view(request, username):
     can_message = False
     needs_request = False
     has_pending_request = False
+    has_incoming_request = False
     
     if request.user.is_authenticated and request.user != target_user:
-        # Check if there's an accepted message request
+        # Check if there's an accepted message request in either direction
         has_accepted_request = MessageRequest.objects.filter(
-            sender=request.user,
-            receiver=target_user,
-            status='accepted'
-        ).exists() or MessageRequest.objects.filter(
-            sender=target_user,
-            receiver=request.user,
+            (Q(sender=request.user, receiver=target_user) | 
+             Q(sender=target_user, receiver=request.user)),
             status='accepted'
         ).exists()
         
         # Check if there's an existing conversation
         has_conversation = ChatMessage.objects.filter(
-            sender=request.user,
-            receiver=target_user
+            Q(sender=request.user, receiver=target_user) |
+            Q(sender=target_user, receiver=request.user)
         ).exists()
         
         can_message = has_accepted_request or has_conversation
         
         # Check if receiver accepts message requests
         if not can_message:
-            if user_profile.accept_message_requests:
-                # Check if there's a pending request
-                pending_request = MessageRequest.objects.filter(
-                    sender=request.user,
-                    receiver=target_user,
-                    status='pending'
-                ).first()
-                
-                if pending_request:
-                    has_pending_request = True
-                else:
-                    needs_request = True
+            # Check if current user sent a request to target (pending)
+            pending_request_sent = MessageRequest.objects.filter(
+                sender=request.user,
+                receiver=target_user,
+                status='pending'
+            ).first()
+            
+            # Check if target sent a request to current user (incoming)
+            pending_request_received = MessageRequest.objects.filter(
+                sender=target_user,
+                receiver=request.user,
+                status='pending'
+            ).first()
+            
+            if pending_request_sent:
+                has_pending_request = True
+            elif pending_request_received:
+                has_incoming_request = True
+            elif user_profile.accept_message_requests:
+                needs_request = True
 
     context = {
         'target_user': target_user,
@@ -425,6 +430,7 @@ def profile_view(request, username):
         'can_message': can_message,
         'needs_request': needs_request,
         'has_pending_request': has_pending_request,
+        'has_incoming_request': has_incoming_request,
     }
     return render(request, 'accounts/profile.html', context)
 

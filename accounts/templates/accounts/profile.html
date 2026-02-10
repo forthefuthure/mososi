@@ -408,9 +408,13 @@
              <a href="{% url 'chat:chat_room' username=target_user.username %}" class="btn btn-primary btn-sm rounded-pill px-3">
                <i class="bi bi-chat-dots-fill"></i> Message
              </a>
+          {% elif has_incoming_request %}
+             <a href="{% url 'chat:message_requests' %}" class="btn btn-success btn-sm rounded-pill px-3">
+               <i class="bi bi-check-circle"></i> Accept Request
+             </a>
           {% elif has_pending_request %}
              <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" disabled>
-               <i class="bi bi-clock"></i> Request Pending
+               <i class="bi bi-clock"></i> Request Sent
              </button>
           {% elif needs_request %}
              <button class="btn btn-primary btn-sm rounded-pill px-3" onclick="sendMessageRequestFromProfile()">

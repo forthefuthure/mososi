@@ -20,6 +20,7 @@ from django.views.decorators.csrf import csrf_exempt
 from .models import ChatMessage, MessageAttachment, MessageReaction, MessageRequest
 from connection.models import Link
 from accounts.models import Profile
+from notifications.services import NotificationService
 
 # Try to import Cloudinary (optional for production)
 try:
@@ -605,6 +606,14 @@ def send_message_request(request, username):
         )
         message_request.first_message = first_message
         message_request.save()
+    
+    # Send push notification to receiver
+    NotificationService.create_notification(
+        sender=request.user,
+        recipient=receiver,
+        type='message_request',
+        target_object=message_request
+    )
     
     return JsonResponse({
         'success': True,

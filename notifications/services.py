@@ -48,7 +48,8 @@ class NotificationService:
             'collab': 'requested a collaboration.',
             'live': 'is live now!',
             'answer': 'answered your question.',
-            'solved': 'marked your answer as correct.'
+            'solved': 'marked your answer as correct.',
+            'message_request': 'sent you a message request.'
         }
         return texts.get(type, 'sent a notification.')
 
@@ -72,6 +73,9 @@ class NotificationService:
             elif model_name == 'comment':
                 # Link to the post the comment belongs to
                 return f'/feed/normal/#post-{obj.post.id}'
+            elif model_name == 'messagerequest':
+                # Link to message requests page
+                return '/chat/requests/'
         except:
             return '#'
         return '#'
