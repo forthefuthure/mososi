@@ -29,14 +29,17 @@ from .sitemaps import sitemaps
 urlpatterns = [
     path('', normal_feed_views.feed_view, name='home'),
     
-    # Profile URLs at root level (SEO-friendly like Instagram/LinkedIn)
-    path('<str:username>/', accounts_views.profile_view, name='profile-view'),
-    
+    # System URLs (MUST be before profile URLs)
     path('admin/', admin.site.urls),
     
     # SEO URLs
     path('robots.txt', TemplateView.as_view(template_name='robots.txt', content_type='text/plain')),
     path('sitemap.xml', sitemap, {'sitemaps': sitemaps}, name='django.contrib.sitemaps.views.sitemap'),
+    
+    # Health Check
+    path('health/', accounts_views.health_check, name='health-check'),
+    
+    # App URLs
     path('accounts/', include("accounts.urls")),
     path('accounts/', include('allauth.urls')),  # OAuth/Social auth
     path('connection/', include("connection.urls")),
@@ -59,8 +62,9 @@ urlpatterns = [
     # MOBILE API
     path('api/v1/', include('socialnet.api_urls')),
     
-    # Health Check
-    path('health/', accounts_views.health_check, name='health-check'),
+    # Profile URLs at root level (SEO-friendly like Instagram/LinkedIn)
+    # MUST be LAST to avoid catching system paths like /admin/, /health/, etc.
+    path('<str:username>/', accounts_views.profile_view, name='profile-view'),
 ]
 
 

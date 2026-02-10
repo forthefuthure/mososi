@@ -272,11 +272,21 @@ def get_reserved_usernames():
     - Project owner can extend/override via settings.ACCOUNT_RESERVED_USERNAMES.
     """
     default_reserved = {
+        # System/admin paths
         "admin", "root", "support", "help", "contact",
         "api", "static", "media", "staff", "system",
         "mososi", "live", "channel", "channels",
         "login", "register", "signup", "logout",
         "profile", "edit", "settings", "search", "explore",
+        # URL paths that must be reserved
+        "health", "sitemap", "robots", "sitemap.xml", "robots.txt",
+        # Django system paths
+        "accounts", "password-reset", "password_change",
+        # Feed paths
+        "feed", "normal", "business", "learn", "live",
+        # App paths
+        "chat", "notifications", "connection", "interactions",
+        "moderation", "explore", "search_app",
     }
     extra = set(getattr(settings, "ACCOUNT_RESERVED_USERNAMES", []))
     return {u.lower() for u in (default_reserved | extra)}
