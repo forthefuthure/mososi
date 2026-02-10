@@ -294,6 +294,17 @@ if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
         'allowed_formats': ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'mov'],
         'max_file_size': 10485760,  # 10MB
     }
+    
+    # Upload presets for different use cases (optional, for unsigned uploads)
+    # Create these in your Cloudinary dashboard: Settings > Upload > Upload presets
+    CLOUDINARY_UPLOAD_PRESETS = {
+        'default': os.environ.get('CLOUDINARY_UPLOAD_PRESET', None),
+        'posts': os.environ.get('CLOUDINARY_UPLOAD_PRESET_POSTS', os.environ.get('CLOUDINARY_UPLOAD_PRESET', None)),
+        'chat': os.environ.get('CLOUDINARY_UPLOAD_PRESET_CHAT', os.environ.get('CLOUDINARY_UPLOAD_PRESET', None)),
+        'audio': os.environ.get('CLOUDINARY_UPLOAD_PRESET_AUDIO', os.environ.get('CLOUDINARY_UPLOAD_PRESET', None)),
+        'profile': os.environ.get('CLOUDINARY_UPLOAD_PRESET_PROFILE', os.environ.get('CLOUDINARY_UPLOAD_PRESET', None)),
+        'cover': os.environ.get('CLOUDINARY_UPLOAD_PRESET_COVER', os.environ.get('CLOUDINARY_UPLOAD_PRESET', None)),
+    }
 
 
 # Default primary key field type

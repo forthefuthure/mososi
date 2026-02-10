@@ -378,35 +378,27 @@ def get_cloudinary_signature(request):
     if not CLOUDINARY_AVAILABLE:
         return JsonResponse({'error': 'Cloudinary not configured'}, status=400)
     
-    timestamp = int(timezone.now().timestamp())
     attachment_type = request.GET.get('type', 'document')
     
     # Validate attachment type
     if attachment_type not in ['image', 'audio', 'document']:
         return JsonResponse({'error': 'Invalid attachment type'}, status=400)
     
-    # Create params for signature
-    params = {
-        'timestamp': timestamp,
-        'folder': f'mososi_chat/{attachment_type}',
-    }
-    
-    # Add transformations for images
-    if attachment_type == 'image':
-        params['transformation'] = 'q_auto:good,f_auto/w_1920,h_1920,c_limit'
-    
-    # Generate signature
-    signature = cloudinary.utils.api_sign_request(
-        params,
-        settings.CLOUDINARY_API_SECRET
+    # Use the centralized cloudinary_utils for consistency
+    from media_storage import cloudinary_utils
+    params = cloudinary_utils.get_chat_attachment_params(
+        request.user.id, 
+        attachment_type
     )
     
     return JsonResponse({
-        'signature': signature,
-        'timestamp': timestamp,
-        'cloud_name': settings.CLOUDINARY_CLOUD_NAME,
-        'api_key': settings.CLOUDINARY_API_KEY,
+        'signature': params['signature'],
+        'timestamp': params['timestamp'],
+        'cloud_name': params['cloud_name'],
+        'api_key': params['api_key'],
         'folder': params['folder'],
+        'upload_preset': params.get('upload_preset'),
+        'upload_url': params['upload_url'],
     })
 
 

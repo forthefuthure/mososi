@@ -13,13 +13,27 @@ class NormalPostSerializer(serializers.ModelSerializer):
     total_likes = serializers.ReadOnlyField()
     comments = CommentSerializer(many=True, read_only=True)
     is_liked = serializers.SerializerMethodField()
+    image_url = serializers.SerializerMethodField()
+    has_image = serializers.SerializerMethodField()
 
     class Meta:
         model = NormalPost
-        fields = ('id', 'author', 'content', 'image', 'created_at', 'total_likes', 'is_liked', 'comments')
+        fields = (
+            'id', 'uuid', 'author', 'content', 'image', 'cloudinary_image',
+            'image_url', 'has_image', 'feeling', 'location', 'visibility',
+            'created_at', 'total_likes', 'is_liked', 'comments'
+        )
 
     def get_is_liked(self, obj):
         user = self.context.get('request').user
         if user.is_authenticated:
             return obj.likes.filter(id=user.id).exists()
         return False
+
+    def get_image_url(self, obj):
+        """Get image URL from Cloudinary or local storage."""
+        return obj.get_image_url()
+
+    def get_has_image(self, obj):
+        """Check if post has an image."""
+        return obj.has_image()

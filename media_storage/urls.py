@@ -18,4 +18,7 @@ urlpatterns = [
     
     # Get Cloudinary config for widget
     path('config/', views.get_cloudinary_config, name='config'),
+    
+    # Test Cloudinary connection (staff only)
+    path('test-connection/', views.test_cloudinary_connection, name='test_connection'),
 ]

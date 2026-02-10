@@ -40,10 +40,49 @@ class NormalPostListCreateAPIView(generics.ListCreateAPIView):
         return context
 
     def perform_create(self, serializer):
-        post = serializer.save(author=self.request.user)
+        # Get Cloudinary media ID from request if provided
+        cloudinary_media_id = self.request.data.get('cloudinary_media_id')
+        cloudinary_image = None
+        
+        if cloudinary_media_id:
+            from media_storage.models import CloudinaryMedia
+            try:
+                cloudinary_image = CloudinaryMedia.objects.get(
+                    id=cloudinary_media_id,
+                    uploaded_by=self.request.user
+                )
+            except CloudinaryMedia.DoesNotExist:
+                pass
+        
+        post = serializer.save(
+            author=self.request.user,
+            cloudinary_image=cloudinary_image
+        )
+        
+        # Link the media to this post
+        if cloudinary_image:
+            from django.contrib.contenttypes.models import ContentType
+            cloudinary_image.content_type = ContentType.objects.get_for_model(post)
+            cloudinary_image.object_id = post.id
+            cloudinary_image.save()
+        
         # Process interactions (mentions, hashtags)
         from interactions.services import InteractionService
         InteractionService.process_content(post.content, self.request.user, post)
+        
+        return post
+    
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        post = self.perform_create(serializer)
+        headers = self.get_success_headers(serializer.data)
+        
+        return Response({
+            'success': True,
+            'message': 'Post created successfully.',
+            'data': serializer.data
+        }, status=status.HTTP_201_CREATED, headers=headers)
 
 class NormalPostDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
     queryset = NormalPost.objects.select_related('author__profile').prefetch_related(
