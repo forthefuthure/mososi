@@ -249,7 +249,12 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # WhiteNoise for serving static files in production
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+# Use CompressedStaticFilesStorage instead of CompressedManifestStaticFilesStorage
+# The Manifest variant uses manifest_strict=True by default (Django 5.x),
+# which crashes with ValueError if ANY referenced static file is missing.
+# CompressedStaticFilesStorage still gzips/brotli-compresses files but
+# skips hashed filenames, avoiding the strict manifest crash.
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
 
 
 # Media files (User uploads)
