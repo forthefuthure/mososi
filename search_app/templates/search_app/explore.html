@@ -567,7 +567,7 @@ function clearAllSearches() {
 }
 
 function removeSearch(id) {
-    const url = '{% url 'search_app:remove_search' 0 %}'.replace('0', id);
+    const url = '/explore/remove-search/' + id + '/';
     fetch(url, { 
         method: 'POST', 
         headers: {
