@@ -520,6 +520,26 @@ main.container {
     cursor: pointer;
 }
 
+.recording-ui .send-recording-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: transform 0.2s;
+    margin-left: 8px;
+}
+
+.recording-ui .send-recording-btn:hover {
+    transform: scale(1.1);
+}
+
 /* ===== QUICK REACTION BUTTON ===== */
 .quick-reaction-btn {
     position: absolute;
@@ -742,6 +762,9 @@ main.container {
             <span class="cancel-recording" onclick="cancelRecording()">
                 <i class="bi bi-x-lg"></i> Cancel
             </span>
+            <button type="button" class="send-recording-btn" onclick="stopRecording()" title="Send Recording">
+                <i class="bi bi-send-fill"></i>
+            </button>
         </div>
         
         <!-- Attachment Preview -->
@@ -1229,6 +1252,7 @@ main.container {
             el.recordingUI.classList.remove('show');
         }
     }
+    window.stopRecording = stopRecording;
     
     window.cancelRecording = function() {
         if (state.mediaRecorder && state.isRecording) {
