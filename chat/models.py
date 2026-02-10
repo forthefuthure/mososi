@@ -238,3 +238,89 @@ class MessageReaction(models.Model):
         """Get the actual emoji character."""
         emoji_map = dict(self.REACTION_CHOICES)
         return emoji_map.get(self.emoji, self.emoji)
+
+
+class MessageRequest(models.Model):
+    """
+    Message requests for users who have accept_message_requests enabled.
+    Allows users to control who can message them without requiring mutual following.
+    """
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('accepted', 'Accepted'),
+        ('rejected', 'Rejected'),
+    ]
+    
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True, db_index=True)
+    sender = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='sent_message_requests'
+    )
+    receiver = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='received_message_requests'
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='pending',
+        db_index=True
+    )
+    first_message = models.ForeignKey(
+        ChatMessage,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='message_request'
+    )
+    created_at = models.DateField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        ordering = ['-created_at']
+        unique_together = ['sender', 'receiver']
+        indexes = [
+            models.Index(fields=['receiver', 'status']),
+            models.Index(fields=['sender', 'receiver']),
+        ]
+    
+    def __str__(self):
+        return f"{self.sender.username} -> {self.receiver.username} ({self.status})"
+    
+    def accept(self):
+        """Accept the message request."""
+        self.status = 'accepted'
+        self.save(update_fields=['status', 'updated_at'])
+    
+    def reject(self):
+        """Reject the message request."""
+        self.status = 'rejected'
+        self.save(update_fields=['status', 'updated_at'])
+    
+    @classmethod
+    def can_message(cls, sender, receiver):
+        """
+        Check if sender can message receiver.
+        Returns True if:
+        - They have an accepted message request
+        - Or sender has an existing conversation with receiver (has sent messages before)
+        """
+        # Check if there's an accepted request
+        has_accepted_request = cls.objects.filter(
+            sender=sender,
+            receiver=receiver,
+            status='accepted'
+        ).exists()
+        
+        if has_accepted_request:
+            return True
+        
+        # Check if sender has sent messages to receiver before
+        has_conversation = ChatMessage.objects.filter(
+            sender=sender,
+            receiver=receiver
+        ).exists()
+        
+        return has_conversation

@@ -17,8 +17,9 @@ from django.utils import timezone
 from django.conf import settings
 from django.views.decorators.csrf import csrf_exempt
 
-from .models import ChatMessage, MessageAttachment, MessageReaction
+from .models import ChatMessage, MessageAttachment, MessageReaction, MessageRequest
 from connection.models import Link
+from accounts.models import Profile
 
 # Try to import Cloudinary (optional for production)
 try:
@@ -72,6 +73,53 @@ def chat_list_view(request):
 
 # ===== CHAT ROOM VIEW =====
 
+def can_message_user(sender, receiver):
+    """
+    Check if sender can message receiver based on message request settings.
+    Returns (can_message: bool, needs_request: bool, existing_request: MessageRequest or None)
+    """
+    # Check if sender has an accepted message request
+    existing_request = MessageRequest.objects.filter(
+        sender=sender,
+        receiver=receiver,
+        status='accepted'
+    ).first()
+    
+    if existing_request:
+        return True, False, existing_request
+    
+    # Check if sender has sent messages to receiver before (existing conversation)
+    has_conversation = ChatMessage.objects.filter(
+        sender=sender,
+        receiver=receiver
+    ).exists()
+    
+    if has_conversation:
+        return True, False, None
+    
+    # Check if receiver accepts message requests
+    try:
+        receiver_profile = Profile.objects.get(user=receiver)
+        if receiver_profile.accept_message_requests:
+            # Check if there's a pending request
+            pending_request = MessageRequest.objects.filter(
+                sender=sender,
+                receiver=receiver,
+                status='pending'
+            ).first()
+            
+            if pending_request:
+                return False, True, pending_request
+            
+            # New conversation, needs a request
+            return False, True, None
+    except Profile.DoesNotExist:
+        pass
+    
+    # Receiver doesn't accept requests and no existing conversation
+    return False, False, None
+
+
 @login_required
 def chat_room_view(request, username):
     """
@@ -80,15 +128,11 @@ def chat_room_view(request, username):
     """
     chat_user = get_object_or_404(User, username=username)
     
-    # Verify users are linked (friends)
-    is_linked = Link.objects.filter(
-        Q(sender=request.user, receiver=chat_user) |
-        Q(sender=chat_user, receiver=request.user),
-        status='accepted'
-    ).exists()
+    # Check if user can message this person
+    can_msg, needs_request, existing_request = can_message_user(request.user, chat_user)
     
-    if not is_linked:
-        return HttpResponse("You can only chat with users you are linked with.", status=403)
+    if not can_msg and not needs_request:
+        return HttpResponse("This user does not accept messages from people they don't follow.", status=403)
     
     # Mark unread messages as read
     ChatMessage.objects.filter(
@@ -120,6 +164,8 @@ def chat_room_view(request, username):
         'has_more': has_more,
         'oldest_message_id': oldest_message_id,
         'reaction_choices': reaction_choices,
+        'needs_request': needs_request,
+        'existing_request': existing_request,
     })
 
 
@@ -486,3 +532,141 @@ def delete_message(request, message_uuid):
     message.delete()
     
     return JsonResponse({'success': True})
+
+
+# ===== MESSAGE REQUESTS =====
+
+@login_required
+def message_requests_view(request):
+    """
+    Display list of pending message requests for the current user.
+    """
+    pending_requests = MessageRequest.objects.filter(
+        receiver=request.user,
+        status='pending'
+    ).select_related('sender').order_by('-created_at')
+    
+    return render(request, 'chat/message_requests.html', {
+        'pending_requests': pending_requests
+    })
+
+
+@login_required
+@require_POST
+def send_message_request(request, username):
+    """
+    Send a message request to a user.
+    """
+    receiver = get_object_or_404(User, username=username)
+    
+    # Check if already has an accepted request or conversation
+    can_msg, needs_request, existing_request = can_message_user(request.user, receiver)
+    
+    if can_msg:
+        return JsonResponse({
+            'success': True,
+            'message': 'You can already message this user.',
+            'redirect_url': f'/chat/{receiver.username}/'
+        })
+    
+    if existing_request:
+        return JsonResponse({
+            'success': False,
+            'error': 'You already have a pending request.'
+        }, status=400)
+    
+    # Check if receiver accepts message requests
+    try:
+        receiver_profile = Profile.objects.get(user=receiver)
+        if not receiver_profile.accept_message_requests:
+            return JsonResponse({
+                'success': False,
+                'error': 'This user does not accept message requests.'
+            }, status=403)
+    except Profile.DoesNotExist:
+        pass
+    
+    # Create the message request with optional first message
+    try:
+        data = json.loads(request.body)
+        content = data.get('content', '').strip()
+    except json.JSONDecodeError:
+        content = ''
+    
+    message_request = MessageRequest.objects.create(
+        sender=request.user,
+        receiver=receiver
+    )
+    
+    # If content provided, save it as the first message
+    if content:
+        first_message = ChatMessage.objects.create(
+            sender=request.user,
+            receiver=receiver,
+            content=content
+        )
+        message_request.first_message = first_message
+        message_request.save()
+    
+    return JsonResponse({
+        'success': True,
+        'message': 'Message request sent successfully.',
+        'request_id': str(message_request.uuid)
+    })
+
+
+@login_required
+@require_POST
+def respond_message_request(request, request_uuid):
+    """
+    Accept or reject a message request.
+    """
+    message_request = get_object_or_404(
+        MessageRequest,
+        uuid=request_uuid,
+        receiver=request.user,
+        status='pending'
+    )
+    
+    try:
+        data = json.loads(request.body)
+        action = data.get('action')
+    except json.JSONDecodeError:
+        return JsonResponse({'error': 'Invalid JSON'}, status=400)
+    
+    if action not in ['accept', 'reject']:
+        return JsonResponse({'error': 'Invalid action'}, status=400)
+    
+    if action == 'accept':
+        message_request.accept()
+        return JsonResponse({
+            'success': True,
+            'message': 'Request accepted. You can now chat with this user.',
+            'redirect_url': f'/chat/{message_request.sender.username}/'
+        })
+    else:
+        message_request.reject()
+        return JsonResponse({
+            'success': True,
+            'message': 'Request rejected.'
+        })
+
+
+@login_required
+def check_message_permission(request, username):
+    """
+    API endpoint to check if user can message another user.
+    Returns permission status and whether a request is needed.
+    """
+    target_user = get_object_or_404(User, username=username)
+    can_msg, needs_request, existing_request = can_message_user(request.user, target_user)
+    
+    return JsonResponse({
+        'can_message': can_msg,
+        'needs_request': needs_request,
+        'has_pending_request': existing_request is not None and existing_request.status == 'pending',
+        'target_user': {
+            'username': target_user.username,
+            'id': target_user.id,
+        }
+    })

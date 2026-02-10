@@ -686,13 +686,41 @@ main.container {
                 </button>
             </div>
         {% empty %}
+            {% if not needs_request %}
             <div class="empty-chat text-center py-5">
                 <img src="{{ chat_user.profile.get_profile_picture_url }}" class="rounded-circle mb-3" 
                      style="width: 80px; height: 80px; object-fit: cover; opacity: 0.6;">
                 <p class="text-muted">Start a conversation with <strong>{{ chat_user.first_name|default:chat_user.username }}</strong></p>
             </div>
+            {% endif %}
         {% endfor %}
     </div>
+
+    <!-- Message Request Form (shown when request is needed) -->
+    {% if needs_request %}
+    <div id="messageRequestForm" class="message-request-form" style="padding: 20px; background: #fff; border-radius: 12px; margin: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+        <div class="text-center mb-4">
+            <img src="{{ chat_user.profile.get_profile_picture_url }}" class="rounded-circle mb-3" 
+                 style="width: 80px; height: 80px; object-fit: cover;">
+            <h5>Send a message request to {{ chat_user.get_full_name|default:chat_user.username }}</h5>
+            <p class="text-muted">{{ chat_user.first_name|default:chat_user.username }} accepts message requests. Send a message to start a conversation.</p>
+        </div>
+        
+        {% if existing_request %}
+        <div class="alert alert-info text-center">
+            <i class="bi bi-clock-history me-2"></i>
+            You have already sent a message request. Waiting for {{ chat_user.first_name|default:chat_user.username }} to respond.
+        </div>
+        {% else %}
+        <div class="mb-3">
+            <textarea id="requestMessage" class="form-control" rows="3" placeholder="Write a message..." maxlength="500"></textarea>
+        </div>
+        <button type="button" id="sendRequestBtn" class="btn btn-primary w-100" onclick="sendMessageRequest()">
+            <i class="bi bi-send me-2"></i>Send Message Request
+        </button>
+        {% endif %}
+    </div>
+    {% endif %}
 
     <!-- Typing Indicator -->
     <div id="typingIndicator" class="typing-indicator">
@@ -701,7 +729,7 @@ main.container {
     </div>
 
     <!-- Input Area -->
-    <div class="chat-input-area">
+    <div class="chat-input-area" {% if needs_request %}style="display: none;"{% endif %}>
         <!-- Recording UI -->
         <div id="recordingUI" class="recording-ui">
             <div class="recording-indicator"></div>
@@ -1314,5 +1342,53 @@ main.container {
     connect();
     
 })();
+
+// ===== Message Request Functions =====
+async function sendMessageRequest() {
+    const messageInput = document.getElementById('requestMessage');
+    const sendBtn = document.getElementById('sendRequestBtn');
+    const content = messageInput.value.trim();
+    
+    if (!content) {
+        alert('Please write a message first.');
+        return;
+    }
+    
+    sendBtn.disabled = true;
+    sendBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Sending...';
+    
+    try {
+        const response = await fetch('/chat/api/request/{{ chat_user.username }}/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify({ content: content })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            // Replace form with success message
+            const formDiv = document.getElementById('messageRequestForm');
+            formDiv.innerHTML = `
+                <div class="alert alert-success text-center">
+                    <i class="bi bi-check-circle me-2"></i>
+                    Message request sent successfully! You'll be able to chat once ${data.receiver_name || 'they'} accept${data.receiver_name ? 's' : ''} your request.
+                </div>
+            `;
+        } else {
+            alert(data.error || 'Failed to send message request.');
+            sendBtn.disabled = false;
+            sendBtn.innerHTML = '<i class="bi bi-send me-2"></i>Send Message Request';
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Failed to send message request. Please try again.');
+        sendBtn.disabled = false;
+        sendBtn.innerHTML = '<i class="bi bi-send me-2"></i>Send Message Request';
+    }
+}
 </script>
 {% endblock %}

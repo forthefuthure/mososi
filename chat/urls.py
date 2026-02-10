@@ -30,4 +30,10 @@ urlpatterns = [
     
     # Delete entire chat conversation
     path('delete/<int:user_id>/', views.delete_chat, name='delete_chat'),
+    
+    # Message Requests
+    path('requests/', views.message_requests_view, name='message_requests'),
+    path('api/request/<str:username>/', views.send_message_request, name='send_message_request'),
+    path('api/request/<uuid:request_uuid>/respond/', views.respond_message_request, name='respond_message_request'),
+    path('api/permission/<str:username>/', views.check_message_permission, name='check_permission'),
 ]

@@ -53,6 +53,10 @@ class Profile(models.Model):
         default=True,
         help_text="Allow others to find you via phone number"
     )
+    accept_message_requests = models.BooleanField(
+        default=True,
+        help_text="Allow anyone to send you message requests. When disabled, only people you follow can message you directly."
+    )
     
     joined_at = models.DateTimeField(auto_now_add=True)
     

@@ -11,8 +11,7 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 from django.db.models import Q
 
-from .models import ChatMessage, MessageAttachment, MessageReaction
-from connection.models import Link
+from .models import ChatMessage, MessageAttachment, MessageReaction, MessageRequest
 
 
 class ChatConsumer(AsyncWebsocketConsumer):
@@ -37,8 +36,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
             await self.close(code=4004)
             return
         
-        # Verify users are linked
-        if not await self.check_users_linked():
+        # Verify users can message each other
+        if not await self.check_can_message():
             await self.close(code=4003)
             return
         
@@ -61,12 +60,30 @@ class ChatConsumer(AsyncWebsocketConsumer):
         return User.objects.get(username=username)
     
     @database_sync_to_async
-    def check_users_linked(self):
-        return Link.objects.filter(
-            Q(sender=self.user, receiver=self.other_user) |
-            Q(sender=self.other_user, receiver=self.user),
+    def check_can_message(self):
+        """
+        Check if users can message each other based on message request system.
+        Returns True if:
+        - There's an accepted message request
+        - They have an existing conversation (sender has sent messages before)
+        """
+        # Check if there's an accepted message request
+        has_accepted_request = MessageRequest.objects.filter(
+            sender=self.user,
+            receiver=self.other_user,
             status='accepted'
         ).exists()
+        
+        if has_accepted_request:
+            return True
+        
+        # Check if sender has sent messages to receiver before
+        has_conversation = ChatMessage.objects.filter(
+            sender=self.user,
+            receiver=self.other_user
+        ).exists()
+        
+        return has_conversation
     
     async def disconnect(self, code):
         """Handle WebSocket disconnection."""

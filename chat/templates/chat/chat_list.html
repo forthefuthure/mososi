@@ -264,9 +264,14 @@
 <div class="messages-container">
     <div class="messages-header">
         <h4>Messages</h4>
-        <button class="btn-refresh" onclick="window.location.reload()" title="Refresh">
-            <i class="bi bi-arrow-clockwise"></i>
-        </button>
+        <div class="d-flex gap-2">
+            <a href="{% url 'chat:message_requests' %}" class="btn-refresh" title="Message Requests">
+                <i class="bi bi-envelope-open"></i>
+            </a>
+            <button class="btn-refresh" onclick="window.location.reload()" title="Refresh">
+                <i class="bi bi-arrow-clockwise"></i>
+            </button>
+        </div>
     </div>
 
     <!-- Optional Search Bar -->

@@ -1,0 +1,306 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Message Requests{% endblock %}
+
+{% block pagestyle %}
+<style>
+/* Message Requests Container */
+.requests-container {
+    max-width: 700px;
+    margin: 0 auto;
+    padding-bottom: 80px;
+}
+
+/* Header */
+.requests-header {
+    padding: 20px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.requests-header h4 {
+    margin: 0;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.requests-header .btn-back {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(102, 126, 234, 0.1);
+    color: #667eea;
+    border: none;
+    transition: all 0.2s;
+    text-decoration: none;
+}
+
+.requests-header .btn-back:hover {
+    background: #667eea;
+    color: #fff;
+}
+
+/* Request Item */
+.request-item {
+    display: flex;
+    align-items: flex-start;
+    padding: 16px;
+    background: #fff;
+    border-bottom: 1px solid rgba(0,0,0,0.03);
+    transition: all 0.2s;
+    position: relative;
+}
+
+.request-item:hover {
+    background: #f8f9fa;
+}
+
+.request-item:first-child {
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+}
+
+.request-item:last-child {
+    border-bottom: none;
+    border-bottom-left-radius: 16px;
+    border-bottom-right-radius: 16px;
+}
+
+/* Avatar */
+.request-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    margin-right: 16px;
+}
+
+/* Request Content */
+.request-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.request-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.request-name {
+    font-weight: 600;
+    color: var(--text-primary);
+    font-size: 1rem;
+    margin: 0;
+}
+
+.request-time {
+    font-size: 0.75rem;
+    color: #888;
+}
+
+.request-preview {
+    color: #666;
+    font-size: 0.9rem;
+    margin: 4px 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+/* Action Buttons */
+.request-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.request-actions .btn {
+    flex: 1;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.request-actions .btn-accept {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    color: #fff;
+}
+
+.request-actions .btn-accept:hover {
+    opacity: 0.9;
+}
+
+.request-actions .btn-decline {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    color: #666;
+}
+
+.request-actions .btn-decline:hover {
+    background: #e9ecef;
+}
+
+/* Empty State */
+.empty-requests {
+    text-align: center;
+    padding: 60px 20px;
+}
+
+.empty-requests i {
+    font-size: 4rem;
+    color: #ccc;
+    margin-bottom: 16px;
+}
+
+.empty-requests h5 {
+    color: #666;
+    margin-bottom: 8px;
+}
+
+.empty-requests p {
+    color: #888;
+    font-size: 0.9rem;
+}
+
+/* Badge */
+.requests-badge {
+    background: #e74c3c;
+    color: #fff;
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-left: 8px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="requests-container">
+    <!-- Header -->
+    <div class="requests-header">
+        <div class="d-flex align-items-center">
+            <a href="{% url 'chat:chat_list' %}" class="btn-back me-3">
+                <i class="bi bi-arrow-left"></i>
+            </a>
+            <h4>Message Requests</h4>
+        </div>
+    </div>
+
+    <!-- Requests List -->
+    {% if pending_requests %}
+        <div class="requests-list">
+            {% for request in pending_requests %}
+            <div class="request-item" data-request-id="{{ request.uuid }}">
+                <a href="{% url 'profile-view' request.sender.username %}">
+                    <img src="{{ request.sender.profile.get_profile_picture_url }}" 
+                         class="request-avatar" alt="">
+                </a>
+                <div class="request-content">
+                    <div class="request-header">
+                        <a href="{% url 'profile-view' request.sender.username %}" 
+                           style="text-decoration: none; color: inherit;">
+                            <h6 class="request-name">{{ request.sender.get_full_name|default:request.sender.username }}</h6>
+                        </a>
+                        <span class="request-time">{{ request.created_at|date:"M d" }}</span>
+                    </div>
+                    
+                    {% if request.first_message %}
+                    <p class="request-preview">{{ request.first_message.content }}</p>
+                    {% else %}
+                    <p class="request-preview text-muted">wants to message you</p>
+                    {% endif %}
+                    
+                    <div class="request-actions">
+                        <button class="btn btn-accept" onclick="respondRequest('{{ request.uuid }}', 'accept')">
+                            <i class="bi bi-check-lg me-1"></i>Accept
+                        </button>
+                        <button class="btn btn-decline" onclick="respondRequest('{{ request.uuid }}', 'reject')">
+                            <i class="bi bi-x-lg me-1"></i>Decline
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <!-- Empty State -->
+        <div class="empty-requests">
+            <i class="bi bi-inbox"></i>
+            <h5>No message requests</h5>
+            <p>When someone sends you a message request, it will appear here.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function respondRequest(requestUuid, action) {
+    const btn = event.target.closest('.btn');
+    const requestItem = btn.closest('.request-item');
+    
+    // Disable buttons
+    requestItem.querySelectorAll('.btn').forEach(b => b.disabled = true);
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    
+    try {
+        const response = await fetch(`/chat/api/request/${requestUuid}/respond/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify({ action: action })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            if (action === 'accept' && data.redirect_url) {
+                // Redirect to chat
+                window.location.href = data.redirect_url;
+            } else {
+                // Remove the request item with animation
+                requestItem.style.transition = 'all 0.3s';
+                requestItem.style.opacity = '0';
+                requestItem.style.transform = 'translateX(100px)';
+                
+                setTimeout(() => {
+                    requestItem.remove();
+                    
+                    // Check if no more requests
+                    if (document.querySelectorAll('.request-item').length === 0) {
+                        location.reload(); // Show empty state
+                    }
+                }, 300);
+            }
+        } else {
+            alert(data.error || 'Failed to respond to request.');
+            requestItem.querySelectorAll('.btn').forEach(b => b.disabled = false);
+            btn.innerHTML = action === 'accept' ? 
+                '<i class="bi bi-check-lg me-1"></i>Accept' : 
+                '<i class="bi bi-x-lg me-1"></i>Decline';
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Failed to respond. Please try again.');
+        requestItem.querySelectorAll('.btn').forEach(b => b.disabled = false);
+        btn.innerHTML = action === 'accept' ? 
+            '<i class="bi bi-check-lg me-1"></i>Accept' : 
+            '<i class="bi bi-x-lg me-1"></i>Decline';
+    }
+}
+</script>
+{% endblock %}
