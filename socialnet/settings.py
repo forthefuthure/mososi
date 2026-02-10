@@ -62,6 +62,14 @@ if not DEBUG:
     CSRF_TRUSTED_ORIGINS.extend([
         'https://*.railway.app',
         'https://*.up.railway.app',
+        'https://mososi.up.railway.app',
+        'https://mososi.railway.app',
+    ])
+else:
+    # Also add in debug mode for testing
+    CSRF_TRUSTED_ORIGINS.extend([
+        'https://mososi.up.railway.app',
+        'https://mososi.railway.app',
     ])
 
 
