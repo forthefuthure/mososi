@@ -100,7 +100,7 @@ INSTALLED_APPS = [
     'allauth.socialaccount',
     'allauth.socialaccount.providers.google',
     'allauth.socialaccount.providers.github',
-    'allauth.socialaccount.providers.facebook',
+    # Note: Facebook OAuth disabled - Facebook is our direct competitor
 ]
 
 # Entertainment feed disabled to save Cloudinary quota (videos are expensive)
@@ -403,28 +403,7 @@ SOCIALACCOUNT_PROVIDERS = {
             'user:email',
         ],
     },
-    'facebook': {
-        'METHOD': 'oauth2',
-        'SCOPE': ['email', 'public_profile'],
-        'AUTH_PARAMS': {'auth_type': 'reauthenticate'},
-        'FIELDS': [
-            'id',
-            'email',
-            'name',
-            'first_name',
-            'last_name',
-            'verified',
-            'locale',
-            'timezone',
-            'link',
-            'gender',
-            'updated_time',
-        ],
-        'EXCHANGE_TOKEN': True,
-        'LOCALE_FUNC': lambda request: 'en_US',
-        'VERIFIED_EMAIL': False,
-        'VERSION': 'v13.0',
-    }
+    # Note: Facebook OAuth disabled - Facebook is our direct competitor
 }
 
 # Login/Logout Redirects
