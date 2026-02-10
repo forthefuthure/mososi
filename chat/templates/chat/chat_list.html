@@ -432,28 +432,8 @@
     }
     
     // ===== Presence (Online Status) =====
-    const presenceWsUrl = (location.protocol === 'https:' ? 'wss://' : 'ws://') + 
-                          location.host + '/ws/presence/';
-    let presenceSocket = null;
-    
-    function connectPresence() {
-        presenceSocket = new WebSocket(presenceWsUrl);
-        
-        presenceSocket.onmessage = function(e) {
-            const data = JSON.parse(e.data);
-            
-            if (data.type === 'presence') {
-                const dot = document.getElementById('online-' + data.username);
-                if (dot) {
-                    dot.classList.toggle('show', data.online);
-                }
-            }
-        };
-        
-        presenceSocket.onclose = function() {
-            setTimeout(connectPresence, 3000);
-        };
-    }
+    // Handled by the global presence.js loaded from base.html.
+    // It updates #online-{username} dots automatically via updateUserPresence().
     
     // ===== Search/Filter =====
     window.filterMessages = function() {
@@ -472,7 +452,6 @@
     
     // ===== Initialize =====
     connect();
-    connectPresence();
     
 })();
 </script>

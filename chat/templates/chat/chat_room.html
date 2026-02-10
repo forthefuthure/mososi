@@ -543,6 +543,36 @@ main.container {
     display: flex;
 }
 
+/* ===== DELETE MESSAGE BUTTON ===== */
+.msg-delete-btn {
+    position: absolute;
+    left: -8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #fff;
+    border: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: #dc3545;
+    z-index: 2;
+    transition: background 0.2s;
+}
+
+.msg-delete-btn:hover {
+    background: #fee;
+}
+
+.message.sent:hover .msg-delete-btn {
+    display: flex;
+}
+
 /* ===== HIDDEN INPUTS ===== */
 .hidden-input {
     display: none;
@@ -601,7 +631,7 @@ main.container {
                 <div class="date-separator"><span>{{ msg.created_at|date:"M d, Y" }}</span></div>
             {% endifchanged %}
 
-            <div class="message {% if msg.sender == request.user %}sent{% else %}received{% endif %}" data-msg-id="{{ msg.id }}">
+            <div class="message {% if msg.sender == request.user %}sent{% else %}received{% endif %}" data-msg-id="{{ msg.id }}" data-msg-uuid="{{ msg.uuid }}">
                 <div class="msg-content">{{ msg.content }}</div>
                 
                 {% if msg.attachments.all %}
@@ -654,6 +684,11 @@ main.container {
                 <button class="quick-reaction-btn" onclick="showReactionPicker(this, {{ msg.id }})">
                     <i class="bi bi-emoji-smile"></i>
                 </button>
+                {% if msg.sender == request.user %}
+                <button class="msg-delete-btn" onclick="deleteMessage('{{ msg.uuid }}', this)" title="Delete message">
+                    <i class="bi bi-trash"></i>
+                </button>
+                {% endif %}
             </div>
         {% empty %}
             {% if not needs_request %}
@@ -837,6 +872,9 @@ main.container {
             case 'user_status':
                 handleUserStatus(data);
                 break;
+            case 'message_deleted':
+                handleMessageDeleted(data);
+                break;
         }
     }
     
@@ -849,6 +887,7 @@ main.container {
             if (tempMsg) {
                 tempMsg.removeAttribute('data-temp-id');
                 tempMsg.dataset.msgId = data.id;
+                tempMsg.dataset.msgUuid = data.uuid || '';
                 return;
             }
         }
@@ -917,6 +956,62 @@ main.container {
         }
     }
     
+    // ===== Delete Message =====
+    window.deleteMessage = async function(uuid, btnEl) {
+        if (!uuid) return;
+        if (!confirm('Delete this message?')) return;
+        
+        const msgEl = btnEl ? btnEl.closest('.message') : document.querySelector(`[data-msg-uuid="${uuid}"]`);
+        
+        try {
+            const csrfToken = CONFIG.csrfToken || (document.cookie.match(/csrftoken=([^;]+)/) || ['', ''])[1];
+            const response = await fetch(`/chat/api/message/${uuid}/delete/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'Content-Type': 'application/json',
+                },
+            });
+            
+            if (response.ok) {
+                // Broadcast deletion via WebSocket so the other user sees it too
+                if (state.socket && state.isConnected) {
+                    state.socket.send(JSON.stringify({
+                        type: 'delete_message',
+                        uuid: uuid,
+                    }));
+                }
+                // Remove from our own DOM
+                if (msgEl) {
+                    msgEl.style.transition = 'opacity 0.3s, max-height 0.3s';
+                    msgEl.style.opacity = '0';
+                    msgEl.style.maxHeight = '0';
+                    msgEl.style.overflow = 'hidden';
+                    setTimeout(() => msgEl.remove(), 300);
+                }
+            } else {
+                const errData = await response.json().catch(() => ({}));
+                alert(errData.error || 'Failed to delete message');
+            }
+        } catch (err) {
+            console.error('Delete failed:', err);
+            alert('Failed to delete message');
+        }
+    };
+    
+    function handleMessageDeleted(data) {
+        const uuid = data.uuid;
+        if (!uuid) return;
+        const msgEl = document.querySelector(`[data-msg-uuid="${uuid}"]`);
+        if (msgEl) {
+            msgEl.style.transition = 'opacity 0.3s, max-height 0.3s';
+            msgEl.style.opacity = '0';
+            msgEl.style.maxHeight = '0';
+            msgEl.style.overflow = 'hidden';
+            setTimeout(() => msgEl.remove(), 300);
+        }
+    }
+    
     // ===== Send Message =====
     window.sendMessage = function() {
         const content = el.input.value.trim();
@@ -977,7 +1072,7 @@ main.container {
                             <i class="${att.icon || 'bi-file-earmark'}"></i>
                             <div class="doc-info">
                                 <div class="doc-name">${att.filename}</div>
-                                <div class="doc-size">${att.size}</div>
+                                <div class="doc-size">${typeof att.size === 'number' ? formatSize(att.size) : att.size}</div>
                             </div>
                             <i class="bi bi-download"></i>
                         </a>`;
@@ -989,6 +1084,7 @@ main.container {
         const html = `
             <div class="message ${isSent ? 'sent' : 'received'}" 
                  data-msg-id="${data.id || ''}" 
+                 data-msg-uuid="${data.uuid || ''}"
                  ${data.temp_id ? `data-temp-id="${data.temp_id}"` : ''}>
                 ${data.content ? `<div class="msg-content">${escapeHtml(data.content)}</div>` : ''}
                 ${attachmentsHtml}
@@ -999,6 +1095,7 @@ main.container {
                 <button class="quick-reaction-btn" onclick="showReactionPicker(this, ${data.id || 0})">
                     <i class="bi bi-emoji-smile"></i>
                 </button>
+                ${isSent ? `<button class="msg-delete-btn" onclick="deleteMessage('${data.uuid || ''}', this)" title="Delete message"><i class="bi bi-trash"></i></button>` : ''}
             </div>
         `;
         
@@ -1035,7 +1132,7 @@ main.container {
                         type: data.type,
                         url: data.file_url,
                         filename: data.filename,
-                        size: formatSize(data.size),
+                        size: data.size,  // Raw bytes (integer) for DB storage
                     });
                     
                     // Show preview
@@ -1342,7 +1439,7 @@ async function sendMessageRequest() {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                'X-CSRFToken': (document.cookie.match(/csrftoken=([^;]+)/) || ['', ''])[1]
             },
             body: JSON.stringify({ content: content })
         });

@@ -131,6 +131,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             'mark_read': self.handle_mark_read,
             'reaction': self.handle_reaction,
             'remove_reaction': self.handle_remove_reaction,
+            'delete_message': self.handle_delete_message,
         }
         
         handler = handlers.get(event_type)
@@ -177,6 +178,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             {
                 'type': 'chat_message',
                 'id': message.id,
+                'uuid': str(message.uuid),
                 'sender': self.user.username,
                 'content': safe_content,
                 'attachments': attachments_data,
@@ -409,6 +411,24 @@ class ChatConsumer(AsyncWebsocketConsumer):
         except ChatMessage.DoesNotExist:
             return []
     
+    # ===== DELETE MESSAGE =====
+    
+    async def handle_delete_message(self, data):
+        """Broadcast message deletion to the other user in the room."""
+        uuid = data.get('uuid', '')
+        if not uuid:
+            return
+        
+        # Broadcast to the room so the other user removes it from their DOM
+        await self.channel_layer.group_send(
+            self.room_group_name,
+            {
+                'type': 'message_deleted',
+                'uuid': uuid,
+                'sender': self.user.username,
+            }
+        )
+    
     # ===== GROUP EVENT HANDLERS =====
     
     async def chat_message(self, event):
@@ -416,6 +436,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         await self.send(text_data=json.dumps({
             'type': 'message',
             'id': event['id'],
+            'uuid': event.get('uuid', ''),
             'sender': event['sender'],
             'content': event['content'],
             'attachments': event.get('attachments', []),
@@ -470,4 +491,12 @@ class ChatConsumer(AsyncWebsocketConsumer):
             'type': 'user_status',
             'username': event['username'],
             'is_online': event['is_online'],
+        }))
+    
+    async def message_deleted(self, event):
+        """Broadcast message deletion to clients."""
+        await self.send(text_data=json.dumps({
+            'type': 'message_deleted',
+            'uuid': event['uuid'],
+            'sender': event['sender'],
         }))

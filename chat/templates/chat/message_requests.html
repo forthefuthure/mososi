@@ -260,7 +260,7 @@ async function respondRequest(requestUuid, action) {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                'X-CSRFToken': (document.cookie.match(/csrftoken=([^;]+)/) || ['', ''])[1]
             },
             body: JSON.stringify({ action: action })
         });

@@ -9,7 +9,7 @@ from . import consumers_notifications
 
 websocket_urlpatterns = [
     # Chat room WebSocket (per-user chat)
-    re_path(r"ws/chat/(?P<username>\w+)/?$", consumers.ChatConsumer.as_asgi()),
+    re_path(r"ws/chat/(?P<username>[\w.@+-]+)/?$", consumers.ChatConsumer.as_asgi()),
     
     # Presence tracking (online/offline status)
     re_path(r"ws/presence/?$", consumers_presence.PresenceConsumer.as_asgi()),

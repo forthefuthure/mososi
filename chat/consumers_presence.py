@@ -5,6 +5,7 @@ Tracks online/offline status of users for real-time presence indicators.
 
 import json
 from channels.generic.websocket import AsyncWebsocketConsumer
+from asgiref.sync import sync_to_async
 from channels.db import database_sync_to_async
 from django.contrib.auth.models import User
 from django.utils import timezone
@@ -45,7 +46,7 @@ class PresenceConsumer(AsyncWebsocketConsumer):
         # Broadcast online status
         await self.broadcast_presence(True)
     
-    async def disconnect(self, close_code):
+    async def disconnect(self, code):
         """Handle WebSocket disconnection."""
         if hasattr(self, 'user') and self.user and self.user.is_authenticated:
             # Mark user as offline
@@ -91,9 +92,9 @@ class PresenceConsumer(AsyncWebsocketConsumer):
         """Set user's online status in cache."""
         cache_key = f"user_online_{self.user.id}"
         if is_online:
-            cache.set(cache_key, timezone.now().isoformat(), timeout=self.PRESENCE_TIMEOUT)
+            await sync_to_async(cache.set)(cache_key, timezone.now().isoformat(), self.PRESENCE_TIMEOUT)
         else:
-            cache.delete(cache_key)
+            await sync_to_async(cache.delete)(cache_key)
     
     @database_sync_to_async
     def check_users_presence(self, user_ids):
