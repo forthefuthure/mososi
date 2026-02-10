@@ -78,20 +78,18 @@ def can_message_user(sender, receiver):
     Check if sender can message receiver based on message request settings.
     Returns (can_message: bool, needs_request: bool, existing_request: MessageRequest or None)
     """
-    # Check if sender has an accepted message request
+    # Check if there's an accepted message request in either direction
     existing_request = MessageRequest.objects.filter(
-        sender=sender,
-        receiver=receiver,
+        (Q(sender=sender, receiver=receiver) | Q(sender=receiver, receiver=sender)),
         status='accepted'
     ).first()
     
     if existing_request:
         return True, False, existing_request
     
-    # Check if sender has sent messages to receiver before (existing conversation)
+    # Check if there's an existing conversation in either direction
     has_conversation = ChatMessage.objects.filter(
-        sender=sender,
-        receiver=receiver
+        Q(sender=sender, receiver=receiver) | Q(sender=receiver, receiver=sender)
     ).exists()
     
     if has_conversation:
@@ -101,7 +99,7 @@ def can_message_user(sender, receiver):
     try:
         receiver_profile = Profile.objects.get(user=receiver)
         if receiver_profile.accept_message_requests:
-            # Check if there's a pending request
+            # Check if there's a pending request from sender to receiver
             pending_request = MessageRequest.objects.filter(
                 sender=sender,
                 receiver=receiver,

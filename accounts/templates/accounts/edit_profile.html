@@ -293,6 +293,24 @@
                 </div>
             </div>
 
+            <!-- Privacy Settings -->
+            <div class="col-12">
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-body">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-shield-check me-2 text-primary"></i>Privacy Settings</h6>
+                        
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="accept_message_requests" 
+                                   id="acceptMessageRequests" {% if profile.accept_message_requests %}checked{% endif %}>
+                            <label class="form-check-label" for="acceptMessageRequests">
+                                <strong>Allow message requests</strong>
+                                <small class="d-block text-muted">When enabled, anyone can send you a message request. When disabled, only people you follow can message you directly.</small>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
         </div>
 
         <!-- Sticky Footer -->

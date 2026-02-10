@@ -12,6 +12,7 @@ from django.views.decorators.http import require_http_methods
 from django.views.decorators.csrf import csrf_exempt
 import re
 from .forms import RegistrationStep1Form, RegistrationStep2Form, create_user_and_profile, get_reserved_usernames
+from chat.models import ChatMessage, MessageRequest
 
 
 def register_view(request):
@@ -371,6 +372,46 @@ def profile_view(request, username):
         # Others see only public posts
         user_posts = NormalPost.objects.filter(author=target_user, visibility='public').order_by('-created_at')
 
+    # Check messaging permissions
+    can_message = False
+    needs_request = False
+    has_pending_request = False
+    
+    if request.user.is_authenticated and request.user != target_user:
+        # Check if there's an accepted message request
+        has_accepted_request = MessageRequest.objects.filter(
+            sender=request.user,
+            receiver=target_user,
+            status='accepted'
+        ).exists() or MessageRequest.objects.filter(
+            sender=target_user,
+            receiver=request.user,
+            status='accepted'
+        ).exists()
+        
+        # Check if there's an existing conversation
+        has_conversation = ChatMessage.objects.filter(
+            sender=request.user,
+            receiver=target_user
+        ).exists()
+        
+        can_message = has_accepted_request or has_conversation
+        
+        # Check if receiver accepts message requests
+        if not can_message:
+            if user_profile.accept_message_requests:
+                # Check if there's a pending request
+                pending_request = MessageRequest.objects.filter(
+                    sender=request.user,
+                    receiver=target_user,
+                    status='pending'
+                ).first()
+                
+                if pending_request:
+                    has_pending_request = True
+                else:
+                    needs_request = True
+
     context = {
         'target_user': target_user,
         'user_profile': user_profile,
@@ -381,6 +422,9 @@ def profile_view(request, username):
         'people_you_may_know': people_you_may_know,
         'is_following': is_following,
         'posts': user_posts,
+        'can_message': can_message,
+        'needs_request': needs_request,
+        'has_pending_request': has_pending_request,
     }
     return render(request, 'accounts/profile.html', context)
 
@@ -460,6 +504,11 @@ def edit_profile_view(request):
             profile.profile_picture = profile_picture
         if cover_photo:
             profile.cover_photo = cover_photo
+        
+        # Handle accept_message_requests checkbox (checkbox only sends value when checked)
+        accept_message_requests = request.POST.get("accept_message_requests")
+        profile.accept_message_requests = accept_message_requests == "on"
+        
         profile.save()
 
         messages.success(request, "✅ Your profile has been updated successfully!")

@@ -403,16 +403,28 @@
         <a href="{% url 'accounts:edit-profile-view' %}" class="btn btn-outline-secondary btn-sm rounded-pill fw-bold">Edit Profile</a>
       {% else %}
         {% if request.user.is_authenticated %}
-          <!-- Follow Logic (X-style) for logged-in users -->
-          {% if is_following %}
+          <!-- Message Button - shown if messaging is allowed -->
+          {% if can_message %}
              <a href="{% url 'chat:chat_room' username=target_user.username %}" class="btn btn-primary btn-sm rounded-pill px-3">
                <i class="bi bi-chat-dots-fill"></i> Message
              </a>
+          {% elif has_pending_request %}
+             <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" disabled>
+               <i class="bi bi-clock"></i> Request Pending
+             </button>
+          {% elif needs_request %}
+             <button class="btn btn-primary btn-sm rounded-pill px-3" onclick="sendMessageRequestFromProfile()">
+               <i class="bi bi-envelope-plus"></i> Message Request
+             </button>
+          {% endif %}
+          
+          <!-- Follow Logic (X-style) for logged-in users -->
+          {% if is_following %}
              <a href="{% url 'connection:unfollow_user' user_id=target_user.id %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
                <i class="bi bi-person-check-fill"></i> Following
              </a>
           {% else %}
-              <a href="{% url 'connection:follow_user' user_id=target_user.id %}" class="btn btn-primary btn-sm rounded-pill px-3">
+              <a href="{% url 'connection:follow_user' user_id=target_user.id %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
                 <i class="bi bi-person-plus-fill"></i> Follow
               </a>
           {% endif %}
@@ -762,5 +774,51 @@ document.addEventListener('submit', function(e) {
         });
     }
 });
+
+// Send message request from profile
+async function sendMessageRequestFromProfile() {
+    const btn = event.target.closest('button');
+    const originalText = btn.innerHTML;
+    
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Sending...';
+    
+    try {
+        const response = await fetch('/chat/api/request/{{ target_user.username }}/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify({ content: '' })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            btn.innerHTML = '<i class="bi bi-check"></i> Request Sent';
+            btn.classList.remove('btn-primary');
+            btn.classList.add('btn-outline-secondary');
+            
+            // Show success message
+            const toast = document.createElement('div');
+            toast.className = 'alert alert-success position-fixed';
+            toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999;';
+            toast.innerHTML = 'Message request sent! You\'ll be able to chat once they accept.';
+            document.body.appendChild(toast);
+            
+            setTimeout(() => toast.remove(), 3000);
+        } else {
+            alert(data.error || 'Failed to send request.');
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Failed to send request. Please try again.');
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+    }
+}
 </script>
 {% endblock %}

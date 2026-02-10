@@ -64,23 +64,23 @@ class ChatConsumer(AsyncWebsocketConsumer):
         """
         Check if users can message each other based on message request system.
         Returns True if:
-        - There's an accepted message request
-        - They have an existing conversation (sender has sent messages before)
+        - There's an accepted message request (in either direction)
+        - They have an existing conversation (in either direction)
         """
-        # Check if there's an accepted message request
+        # Check if there's an accepted message request in either direction
         has_accepted_request = MessageRequest.objects.filter(
-            sender=self.user,
-            receiver=self.other_user,
+            Q(sender=self.user, receiver=self.other_user) |
+            Q(sender=self.other_user, receiver=self.user),
             status='accepted'
         ).exists()
         
         if has_accepted_request:
             return True
         
-        # Check if sender has sent messages to receiver before
+        # Check if either user has sent messages to the other (existing conversation)
         has_conversation = ChatMessage.objects.filter(
-            sender=self.user,
-            receiver=self.other_user
+            Q(sender=self.user, receiver=self.other_user) |
+            Q(sender=self.other_user, receiver=self.user)
         ).exists()
         
         return has_conversation
