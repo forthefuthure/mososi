@@ -101,6 +101,13 @@ const CloudinaryUpload = (function() {
      * Save upload metadata to our server
      */
     async function saveMetadata(cloudinaryResponse, purpose) {
+        console.log('saveMetadata called with purpose:', purpose);
+        console.log('Sending data:', {
+            public_id: cloudinaryResponse.public_id,
+            secure_url: cloudinaryResponse.secure_url,
+            purpose: purpose
+        });
+        
         const response = await fetch('/media/upload/save/', {
             method: 'POST',
             headers: {
@@ -174,12 +181,20 @@ const CloudinaryUpload = (function() {
             );
             
             console.log('Cloudinary upload successful:', cloudinaryResponse.public_id);
+            console.log('Full Cloudinary response:', cloudinaryResponse);
             
             // Step 3: Save metadata to our server
-            const saveResponse = await saveMetadata(cloudinaryResponse, purpose);
-            
-            if (!saveResponse.success) {
-                throw new Error(saveResponse.error || 'Failed to save metadata');
+            console.log('About to save metadata...');
+            try {
+                const saveResponse = await saveMetadata(cloudinaryResponse, purpose);
+                console.log('Save metadata response:', saveResponse);
+                
+                if (!saveResponse.success) {
+                    throw new Error(saveResponse.error || 'Failed to save metadata');
+                }
+            } catch (saveError) {
+                console.error('ERROR saving metadata:', saveError);
+                throw saveError;
             }
             
             if (onSuccess) {
