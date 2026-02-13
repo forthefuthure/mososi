@@ -40,7 +40,7 @@
                             
                             <!-- Expanded Create Post Form -->
                             <div id="create-post-expanded" class="d-none mt-3">
-                                <form action="{% url 'normal_feed:create_post' %}" method="POST" enctype="multipart/form-data" id="createPostForm" onsubmit="return handlePostSubmit(event)">
+                                <form action="{% url 'normal_feed:create_post' %}" method="POST" enctype="multipart/form-data" id="createPostForm">
                                     {% csrf_token %}
                                     <div class="position-relative">
                                         <textarea name="content" id="postContent" class="form-control border-0 bg-transparent fs-5" 
@@ -96,7 +96,7 @@
                                             <label class="btn btn-light btn-sm rounded-pill px-3" style="cursor: pointer;">
                                                 <i class="bi bi-image text-success"></i>
                                                 <span class="d-none d-md-inline ms-1">Photo</span>
-                                                <input type="file" id="postImageInput" accept="image/*" class="d-none" onchange="previewImage(this)">
+                                                <input type="file" name="image" accept="image/*" class="d-none" onchange="previewImage(this)">
                                             </label>
                                             <button type="button" class="btn btn-light btn-sm rounded-pill px-3" data-bs-toggle="dropdown">
                                                 <i class="bi bi-emoji-smile text-warning"></i>
@@ -350,16 +350,11 @@ window.addEventListener('scroll', function() {
 });
 
 // === CREATE POST FUNCTIONS ===
-let currentImageMediaId = null;
-let isUploadingToCloudinary = false;
-let uploadPromise = null;
-
-async function previewImage(input) {
+// Simple preview function - server handles Cloudinary upload
+function previewImage(input) {
     if (input.files && input.files[0]) {
         const file = input.files[0];
         const preview = document.getElementById('imagePreview');
-        const progressBar = document.getElementById('imageUploadProgress');
-        const progressBarInner = progressBar.querySelector('.progress-bar');
         
         // Show preview immediately
         const reader = new FileReader();
@@ -369,40 +364,8 @@ async function previewImage(input) {
         };
         reader.readAsDataURL(file);
         document.getElementById('create-post-expanded').classList.remove('d-none');
-        
-        // Upload to Cloudinary
-        progressBar.style.display = 'block';
-        isUploadingToCloudinary = true;
-        
-        // Store the upload promise so form can wait for it
-        uploadPromise = CloudinaryUpload.upload(file, 'post_image', {
-            onProgress: (percent) => {
-                progressBarInner.style.width = percent + '%';
-            },
-            onSuccess: (media) => {
-                currentImageMediaId = media.id;
-                document.getElementById('cloudinaryMediaId').value = media.id;
-                preview.querySelector('img').src = media.url;
-                progressBar.style.display = 'none';
-                isUploadingToCloudinary = false;
-            },
-            onError: (error) => {
-                console.error('Image upload error:', error);
-                progressBar.style.display = 'none';
-                isUploadingToCloudinary = false;
-                alert('Image upload failed. Please try again.');
-                removeImage();
-            },
-            extraParams: { feed_type: 'normal' }
-        });
-        
-        try {
-            await uploadPromise;
-        } catch (err) {
-            console.error(err);
-            progressBar.style.display = 'none';
-            isUploadingToCloudinary = false;
-        }
+    }
+}
     }
 }
 
@@ -446,14 +409,10 @@ async function handlePostSubmit(event) {
 
 function removeImage() {
     document.getElementById('imagePreview').classList.add('d-none');
-    const fileInput = document.getElementById('postImageInput');
+    const fileInput = document.querySelector('input[name="image"]');
     if (fileInput) {
         fileInput.value = '';
     }
-    document.getElementById('cloudinaryMediaId').value = '';
-    currentImageMediaId = null;
-    isUploadingToCloudinary = false;
-    uploadPromise = null;
 }
 
 function setFeeling(feeling, emoji) {

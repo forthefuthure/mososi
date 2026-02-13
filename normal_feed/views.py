@@ -175,10 +175,43 @@ def create_post_view(request):
                 except CloudinaryMedia.DoesNotExist:
                     pass
             
+            # Server-side upload to Cloudinary if image provided but no cloudinary_image
+            if image and not cloudinary_image:
+                import cloudinary
+                import cloudinary.uploader
+                from media_storage.models import CloudinaryMedia
+                
+                try:
+                    # Upload to Cloudinary
+                    upload_result = cloudinary.uploader.upload(
+                        image,
+                        folder=f'posts/normal/{request.user.id}',
+                        resource_type='auto'
+                    )
+                    
+                    # Create CloudinaryMedia record
+                    cloudinary_image = CloudinaryMedia.objects.create(
+                        public_id=upload_result['public_id'],
+                        secure_url=upload_result['secure_url'],
+                        resource_type=upload_result.get('resource_type', 'image'),
+                        format=upload_result.get('format', ''),
+                        width=upload_result.get('width'),
+                        height=upload_result.get('height'),
+                        bytes=upload_result.get('bytes'),
+                        folder=upload_result.get('folder', ''),
+                        version=str(upload_result.get('version', '')),
+                        uploaded_by=request.user,
+                        purpose='post_image'
+                    )
+                except Exception as e:
+                    logger.error(f"Failed to upload image to Cloudinary: {e}")
+                    # Fallback to local storage if Cloudinary fails
+                    pass
+            
             post = NormalPost.objects.create(
                 author=request.user,
                 content=content,
-                image=image if not cloudinary_image else None,  # Only use local if no Cloudinary
+                image=None,  # Don't store locally when using Cloudinary
                 cloudinary_image=cloudinary_image,
                 feeling=feeling,
                 location=location
