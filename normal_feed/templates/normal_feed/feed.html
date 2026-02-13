@@ -366,46 +366,6 @@ function previewImage(input) {
         document.getElementById('create-post-expanded').classList.remove('d-none');
     }
 }
-    }
-}
-
-// Handle form submission - wait for Cloudinary upload if needed
-async function handlePostSubmit(event) {
-    const cloudinaryMediaId = document.getElementById('cloudinaryMediaId').value;
-    const fileInput = document.querySelector('input[name="image"]');
-    
-    // If there's a file selected but no Cloudinary media ID yet, we need to wait
-    if (fileInput.files && fileInput.files[0] && !cloudinaryMediaId) {
-        if (isUploadingToCloudinary && uploadPromise) {
-            event.preventDefault();
-            console.log('Waiting for Cloudinary upload to complete...');
-            
-            try {
-                // Wait for upload to complete
-                await uploadPromise;
-                console.log('Upload complete, submitting form...');
-                
-                // Now submit the form
-                event.target.submit();
-            } catch (err) {
-                console.error('Upload failed:', err);
-                alert('Image upload failed. Please try again.');
-                return false;
-            }
-        } else {
-            // No upload in progress but file selected - this shouldn't happen
-            // Remove the file input so it doesn't submit locally
-            fileInput.removeAttribute('name');
-        }
-    }
-    
-    // Clear the file input name to prevent local upload if we have Cloudinary ID
-    if (cloudinaryMediaId && fileInput) {
-        fileInput.removeAttribute('name');
-    }
-    
-    return true;
-}
 
 function removeImage() {
     document.getElementById('imagePreview').classList.add('d-none');
