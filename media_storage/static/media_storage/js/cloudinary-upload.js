@@ -1,10 +1,7 @@
 /**
- * Cloudinary Direct Upload Module
+ * Cloudinary Direct Upload Module - UNSIGNED UPLOAD VERSION
  * 
- * Handles direct uploads from browser to Cloudinary:
- * 1. Gets signed upload params from server
- * 2. Uploads directly to Cloudinary (bypasses your server)
- * 3. Sends metadata back to server to save in database
+ * For unsigned uploads with upload presets (no signature needed)
  * 
  * Usage:
  *   CloudinaryUpload.upload(file, 'profile_picture', {
@@ -24,9 +21,10 @@ const CloudinaryUpload = (function() {
     }
 
     /**
-     * Get upload signature from server
+     * Get upload configuration from server
+     * Returns upload_preset and cloud_name
      */
-    async function getUploadSignature(purpose, extraParams = {}) {
+    async function getUploadConfig(purpose, extraParams = {}) {
         const params = new URLSearchParams({ purpose, ...extraParams });
         const response = await fetch(`/media/upload/signature/?${params}`, {
             headers: {
@@ -35,35 +33,32 @@ const CloudinaryUpload = (function() {
         });
         
         if (!response.ok) {
-            throw new Error('Failed to get upload signature');
+            throw new Error('Failed to get upload configuration');
         }
         
         return response.json();
     }
 
     /**
-     * Upload file directly to Cloudinary
-     * Supports both signed uploads (with signature) and unsigned uploads (with preset)
+     * Upload file directly to Cloudinary using UNSIGNED upload (with preset)
+     * 
+     * For unsigned uploads, we ONLY need:
+     * - file: The file to upload
+     * - upload_preset: The preset name from Cloudinary
+     * - cloud_name: Your Cloudinary cloud name
+     * 
+     * NO signature, NO timestamp, NO api_key needed!
      */
-    async function uploadToCloudinary(file, params, onProgress) {
+    async function uploadToCloudinary(file, config, onProgress) {
         return new Promise((resolve, reject) => {
             const formData = new FormData();
+            
+            // REQUIRED for unsigned uploads
             formData.append('file', file);
+            formData.append('upload_preset', config.upload_preset);
             
-            // Check if we have an upload preset (unsigned upload) or signature (signed upload)
-            if (params.upload_preset) {
-                // Unsigned upload with preset
-                formData.append('upload_preset', params.upload_preset);
-            } else {
-                // Signed upload
-                formData.append('api_key', params.api_key);
-                formData.append('timestamp', params.timestamp);
-                formData.append('signature', params.signature);
-            }
-            
-            if (params.folder) formData.append('folder', params.folder);
-            if (params.tags) formData.append('tags', params.tags);
-            if (params.eager) formData.append('eager', params.eager);
+            // Build upload URL
+            const uploadUrl = `https://api.cloudinary.com/v1_1/${config.cloud_name}/image/upload`;
             
             const xhr = new XMLHttpRequest();
             
@@ -85,9 +80,10 @@ const CloudinaryUpload = (function() {
                 } else {
                     try {
                         const error = JSON.parse(xhr.responseText);
-                        reject(new Error(error.error?.message || 'Upload failed'));
+                        console.error('Cloudinary upload error:', error);
+                        reject(new Error(error.error?.message || `Upload failed: ${xhr.status}`));
                     } catch (e) {
-                        reject(new Error('Upload failed'));
+                        reject(new Error(`Upload failed: ${xhr.status}`));
                     }
                 }
             });
@@ -96,7 +92,7 @@ const CloudinaryUpload = (function() {
                 reject(new Error('Network error during upload'));
             });
             
-            xhr.open('POST', params.upload_url);
+            xhr.open('POST', uploadUrl);
             xhr.send(formData);
         });
     }
@@ -144,26 +140,40 @@ const CloudinaryUpload = (function() {
      * @param {Function} options.onProgress - Progress callback (percent)
      * @param {Function} options.onSuccess - Success callback (media object)
      * @param {Function} options.onError - Error callback (error)
-     * @param {Object} options.extraParams - Extra params for signature request
+     * @param {Object} options.extraParams - Extra params for config request
      */
     async function upload(file, purpose, options = {}) {
         const { onProgress, onSuccess, onError, extraParams = {} } = options;
         
         try {
-            // Step 1: Get upload signature
+            // Step 1: Get upload config (preset name and cloud name)
             if (onProgress) onProgress(0);
-            const signatureResponse = await getUploadSignature(purpose, extraParams);
+            const configResponse = await getUploadConfig(purpose, extraParams);
             
-            if (!signatureResponse.success) {
-                throw new Error(signatureResponse.error || 'Failed to get signature');
+            if (!configResponse.success) {
+                throw new Error(configResponse.error || 'Failed to get upload configuration');
             }
             
-            // Step 2: Upload to Cloudinary
+            const config = configResponse.params;
+            
+            // Validate we have required config
+            if (!config.upload_preset) {
+                throw new Error('No upload preset configured. Please check your Cloudinary settings.');
+            }
+            if (!config.cloud_name) {
+                throw new Error('No cloud name configured. Please check your Cloudinary settings.');
+            }
+            
+            console.log('Uploading with preset:', config.upload_preset);
+            
+            // Step 2: Upload to Cloudinary (unsigned - no signature needed!)
             const cloudinaryResponse = await uploadToCloudinary(
                 file, 
-                signatureResponse.params,
+                config,
                 onProgress
             );
+            
+            console.log('Cloudinary upload successful:', cloudinaryResponse.public_id);
             
             // Step 3: Save metadata to our server
             const saveResponse = await saveMetadata(cloudinaryResponse, purpose);
@@ -257,7 +267,7 @@ const CloudinaryUpload = (function() {
         upload,
         createUploader,
         validateFile,
-        getUploadSignature,
+        getUploadConfig,
     };
 })();
 
