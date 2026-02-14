@@ -193,8 +193,11 @@
                             </a>
                             <div class="flex-grow-1">
                                 <div class="bg-light rounded-4 px-3 py-2 position-relative">
-                                    <a href="{% url 'profile-view' comment.author.username %}" class="fw-bold text-dark text-decoration-none small">
+                                    <a href="{% url 'profile-view' comment.author.username %}" class="fw-bold text-dark text-decoration-none small d-flex align-items-center gap-1">
                                         {{ comment.author.get_full_name|default:comment.author.username }}
+                                        {% if comment.author|has_verification %}
+                                            <i class="bi bi-patch-check-fill text-primary" style="font-size: 0.8em;"></i>
+                                        {% endif %}
                                     </a>
                                     <p class="mb-0 small">{{ comment.text|urlize_interactions }}</p>
                                     
@@ -232,8 +235,11 @@
                                             </a>
                                             <div class="flex-grow-1">
                                                 <div class="bg-light rounded-3 px-2 py-1 position-relative">
-                                                    <a href="{% url 'profile-view' reply.author.username %}" class="fw-bold text-dark text-decoration-none x-small">
+                                                    <a href="{% url 'profile-view' reply.author.username %}" class="fw-bold text-dark text-decoration-none x-small d-flex align-items-center gap-1">
                                                         {{ reply.author.get_full_name|default:reply.author.username }}
+                                                        {% if reply.author|has_verification %}
+                                                            <i class="bi bi-patch-check-fill text-primary" style="font-size: 0.8em;"></i>
+                                                        {% endif %}
                                                     </a>
                                                     <p class="mb-0 x-small">{{ reply.text|urlize_interactions }}</p>
                                                     
