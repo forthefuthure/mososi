@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static interaction_tags %}
+{% load verification_tags %}
 {% block title %}{{ question.question|truncatechars:30 }} - Mososi Learn{% endblock %}
 
 {% block content %}
@@ -73,7 +74,7 @@
                 <div class="d-flex align-items-center cursor-pointer" onclick="window.location.href='{% url 'profile-view' question.author.username %}'">
                     <img src="{% if question.author.profile %}{{ question.author.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" class="rounded-circle me-2 border" style="width:36px; height:36px; object-fit:cover;">
                     <div>
-                        <small class="fw-bold d-block text-dark">{{ question.author.get_full_name|default:question.author.username }}</small>
+                        <small class="fw-bold d-block text-dark d-flex align-items-center gap-1">{{ question.author.get_full_name|default:question.author.username }}{% if question.author|has_verification %}<i class="bi bi-patch-check-fill text-primary" style="font-size: 0.8em;"></i>{% endif %}</small>
                         <small class="text-muted" style="font-size: 0.75rem;">@{{ question.author.username }} &middot; {{ question.created_at|timesince }} ago</small>
                     </div>
                 </div>
@@ -121,7 +122,7 @@
                     <div class="d-flex align-items-center cursor-pointer" onclick="window.location.href='{% url 'profile-view' answer.author.username %}'">
                         <img src="{% if answer.author.profile %}{{ answer.author.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" class="rounded-circle me-2" style="width:28px; height:28px; object-fit:cover;">
                         <div>
-                            <small class="fw-bold text-dark d-block" style="line-height: 1;">{{ answer.author.get_full_name|default:answer.author.username }}</small>
+                            <small class="fw-bold text-dark d-flex align-items-center gap-1" style="line-height: 1;">{{ answer.author.get_full_name|default:answer.author.username }}{% if answer.author|has_verification %}<i class="bi bi-patch-check-fill text-primary" style="font-size: 0.75em;"></i>{% endif %}</small>
                             <small class="text-muted" style="font-size: 0.65rem;">@{{ answer.author.username }}</small>
                         </div>
                     </div>
