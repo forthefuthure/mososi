@@ -1,4 +1,4 @@
-{% load static %}
+{% load static verification_tags %}
 <header class="navbar fixed-top">
   <div class="container-fluid px-3">
     <div class="d-flex align-items-center justify-content-between w-100">
@@ -17,11 +17,21 @@
           <img src="{% if user.profile.profile_picture %}{{ user.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
                class="rounded-circle border border-2 border-primary" style="width: 36px; height: 36px; object-fit: cover;">
           <div class="text-start d-none d-sm-block">
-            <div class="fw-bold text-dark small lh-1">{{ user.get_full_name|default:user.username }}</div>
+            <div class="fw-bold text-dark small lh-1 d-flex align-items-center gap-1">
+              {{ user.get_full_name|default:user.username }}
+              {% if user|has_verification %}
+                <i class="bi bi-patch-check-fill text-primary" style="font-size: 0.9em;"></i>
+              {% endif %}
+            </div>
             <div class="text-muted" style="font-size: 0.7rem;">@{{ user.username }}</div>
           </div>
           <div class="text-start d-sm-none">
-            <div class="fw-bold text-dark" style="font-size: 0.85rem; line-height: 1.1;">{{ user.get_full_name|default:user.username }}</div>
+            <div class="fw-bold text-dark d-flex align-items-center gap-1" style="font-size: 0.85rem; line-height: 1.1;">
+              {{ user.get_full_name|default:user.username }}
+              {% if user|has_verification %}
+                <i class="bi bi-patch-check-fill text-primary" style="font-size: 0.9em;"></i>
+              {% endif %}
+            </div>
             <div class="text-muted" style="font-size: 0.7rem; line-height: 1;">@{{ user.username }}</div>
           </div>
         </button>
