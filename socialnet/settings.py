@@ -98,6 +98,7 @@ INSTALLED_APPS = [
     'search_app',
     'moderation',
     'media_storage',  # Cloudinary direct upload handling
+    'verification',  # User verification badges
     'rest_framework',
     'corsheaders',
     

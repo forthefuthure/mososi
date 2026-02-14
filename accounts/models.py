@@ -109,6 +109,23 @@ class Profile(models.Model):
         except Exception:
             pass
         return '/static/images/default-cover.jpg'
+    
+    def get_verification_badges(self):
+        """
+        Get all active verification badges for this user.
+        Returns list of Badge objects.
+        """
+        try:
+            from verification.models import UserVerification
+            return [uv.badge for uv in UserVerification.objects.filter(user=self.user)]
+        except Exception:
+            return []
+    
+    def is_verified(self):
+        """
+        Check if user has any verification badge (mainly for templates).
+        """
+        return len(self.get_verification_badges()) > 0
 
 
 class CreatorInfo(models.Model):
