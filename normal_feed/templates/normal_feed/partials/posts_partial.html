@@ -1,4 +1,4 @@
-{% load static interaction_tags %}
+{% load static interaction_tags verification_tags %}
 
 {% for post in posts %}
 <article class="card border-0 shadow-sm rounded-4 mb-4 post-card cursor-pointer" id="post-{{ post.uuid }}" onclick="window.location.href='{% url 'normal_feed:post_detail' post.uuid %}'" style="cursor: pointer;">
@@ -11,8 +11,13 @@
                          class="rounded-circle border" style="width: 44px; height: 44px; object-fit: cover;">
                 </a>
                 <div>
-                    <a href="{% url 'profile-view' post.author.username %}" class="fw-bold text-dark text-decoration-none d-block" onclick="event.stopPropagation();">
+                    <a href="{% url 'profile-view' post.author.username %}" class="fw-bold text-dark text-decoration-none d-flex align-items-center gap-1" onclick="event.stopPropagation();">
                         {{ post.author.get_full_name|default:post.author.username }}
+                        {% if post.author|has_verification %}
+                            {% with badge=post.author|verification_badges|first %}
+                                <i class="bi bi-patch-check-fill" style="color: #1d9bf0;" title="{{ badge.name }}"></i>
+                            {% endwith %}
+                        {% endif %}
                     </a>
                     <small class="text-muted">@{{ post.author.username }}</small>
                     <div class="d-flex align-items-center gap-2 text-muted" style="font-size: 0.75rem;">

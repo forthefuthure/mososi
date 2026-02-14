@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static interaction_tags %}
+{% load static interaction_tags verification_tags %}
 {% block title %}{{ post.content|truncatewords:10 }} - @{{ post.author.username }} | Mososi{% endblock %}
 
 <!-- Dynamic Meta Tags for SEO -->
@@ -38,7 +38,14 @@
                 <img src="{% if post.author.profile %}{{ post.author.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
                      class="rounded-circle border" style="width:48px; height:48px; object-fit:cover;">
                 <div>
-                    <h6 class="mb-0 fw-bold">{{ post.author.get_full_name|default:post.author.username }}</h6>
+                    <h6 class="mb-0 fw-bold d-flex align-items-center gap-1">
+                        {{ post.author.get_full_name|default:post.author.username }}
+                        {% if post.author|has_verification %}
+                            {% with badge=post.author|verification_badges|first %}
+                                <i class="bi bi-patch-check-fill" style="color: #1d9bf0;" title="{{ badge.name }}"></i>
+                            {% endwith %}
+                        {% endif %}
+                    </h6>
                     <div class="d-flex align-items-center gap-2 text-muted small">
                         <span>@{{ post.author.username }}</span>
                         <span>&middot;</span>

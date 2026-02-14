@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static verification_tags %}
 
 {% block title %}{{ target_user.get_full_name|default:target_user.username }} (@{{ target_user.username }}) | Mososi{% endblock %}
 
@@ -444,7 +444,14 @@
 
   <!-- Info -->
   <div class="profile-info">
-    <h1 class="profile-name">{{ target_user.first_name }} {{ target_user.last_name }}</h1>
+    <h1 class="profile-name d-flex align-items-center gap-2">
+      {{ target_user.first_name }} {{ target_user.last_name }}
+      {% if target_user|has_verification %}
+        {% with badge=target_user|verification_badges|first %}
+          <i class="bi bi-patch-check-fill" style="color: #1d9bf0; font-size: 0.8em;" title="{{ badge.name }}"></i>
+        {% endwith %}
+      {% endif %}
+    </h1>
     <div class="profile-handle">@{{ target_user.username }}</div>
     
     {% if user_profile.bios %}
