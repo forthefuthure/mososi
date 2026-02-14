@@ -1,17 +1,17 @@
 {% load static interaction_tags %}
 
 {% for post in posts %}
-<article class="card border-0 shadow-sm rounded-4 mb-4 post-card" id="post-{{ post.uuid }}">
+<article class="card border-0 shadow-sm rounded-4 mb-4 post-card cursor-pointer" id="post-{{ post.uuid }}" onclick="window.location.href='{% url 'normal_feed:post_detail' post.uuid %}'" style="cursor: pointer;">
     <!-- Post Header -->
     <div class="p-3 pb-2">
         <div class="d-flex align-items-start justify-content-between">
             <div class="d-flex align-items-center gap-2">
-                <a href="{% url 'profile-view' post.author.username %}">
+                <a href="{% url 'profile-view' post.author.username %}" onclick="event.stopPropagation();">
                     <img src="{% if post.author.profile %}{{ post.author.profile.get_profile_picture_url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
                          class="rounded-circle border" style="width: 44px; height: 44px; object-fit: cover;">
                 </a>
                 <div>
-                    <a href="{% url 'profile-view' post.author.username %}" class="fw-bold text-dark text-decoration-none d-block">
+                    <a href="{% url 'profile-view' post.author.username %}" class="fw-bold text-dark text-decoration-none d-block" onclick="event.stopPropagation();">
                         {{ post.author.get_full_name|default:post.author.username }}
                     </a>
                     <small class="text-muted">@{{ post.author.username }}</small>
@@ -35,8 +35,8 @@
             </div>
             
             <!-- Post Menu -->
-            <div class="dropdown">
-                <button class="btn btn-light btn-sm rounded-circle" data-bs-toggle="dropdown">
+            <div class="dropdown" onclick="event.stopPropagation();">
+                <button class="btn btn-light btn-sm rounded-circle" data-bs-toggle="dropdown" onclick="event.stopPropagation();">
                     <i class="bi bi-three-dots"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-4">
@@ -115,14 +115,14 @@
         {% if request.user.is_authenticated %}
         <!-- Like Button -->
         <button class="btn btn-light flex-grow-1 rounded-pill like-btn d-flex align-items-center justify-content-center gap-2" 
-                onclick="toggleLike(this, '{{ post.uuid }}')"
+                onclick="event.stopPropagation(); toggleLike(this, '{{ post.uuid }}')"
                 data-liked="{% if request.user in post.likes.all %}true{% else %}false{% endif %}">
             <i class="bi {% if request.user in post.likes.all %}bi-heart-fill text-danger{% else %}bi-heart{% endif %}"></i>
             <span class="d-none d-sm-inline">{% if request.user in post.likes.all %}Liked{% else %}Like{% endif %}</span>
         </button>
         {% else %}
         <!-- Like Button (Login Required) -->
-        <button class="btn btn-light flex-grow-1 rounded-pill d-flex align-items-center justify-content-center gap-2" onclick="showLoginModal()">
+        <button class="btn btn-light flex-grow-1 rounded-pill d-flex align-items-center justify-content-center gap-2" onclick="event.stopPropagation(); showLoginModal()">
             <i class="bi bi-heart"></i>
             <span class="d-none d-sm-inline">Like</span>
         </button>
@@ -130,21 +130,21 @@
         
         <!-- Comment Button -->
         <button class="btn btn-light flex-grow-1 rounded-pill d-flex align-items-center justify-content-center gap-2" 
-                onclick="toggleComments('{{ post.uuid }}')">
+                onclick="event.stopPropagation(); toggleComments('{{ post.uuid }}')">
             <i class="bi bi-chat"></i>
             <span class="d-none d-sm-inline">Comment</span>
         </button>
         
         <!-- Share Button -->
         <button class="btn btn-light flex-grow-1 rounded-pill d-flex align-items-center justify-content-center gap-2" 
-                onclick="openShareModal('{{ post.uuid }}', '{{ post.get_absolute_url }}')">
+                onclick="event.stopPropagation(); openShareModal('{{ post.uuid }}', '{{ post.get_absolute_url }}')">
             <i class="bi bi-share"></i>
             <span class="d-none d-sm-inline">Share</span>
         </button>
     </div>
     
     <!-- Comments Section (Collapsed by default) -->
-    <div class="comments-section border-top d-none" id="comments-{{ post.uuid }}">
+    <div class="comments-section border-top d-none" id="comments-{{ post.uuid }}" onclick="event.stopPropagation();">
         <div class="p-3">
             {% if user.is_authenticated %}
             <!-- Comment Input -->
