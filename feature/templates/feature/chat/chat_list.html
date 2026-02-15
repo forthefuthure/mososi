@@ -1,0 +1,36 @@
+{% extends 'feature/base.html' %}
+
+{% block title %}Messages - Mososi{% endblock %}
+
+{% block content %}
+<h2>Your Messages</h2>
+
+{% if chats %}
+    {% for chat in chats %}
+    <div class="post">
+        <div class="author">
+            <a href="{% url 'feature:chat_room' username=chat.user.username %}">
+                {{ chat.user.get_full_name|default:chat.user.username }}
+            </a>
+            {% if chat.unread > 0 %}
+                <span class="badge">{{ chat.unread }}</span>
+            {% endif %}
+        </div>
+        
+        {% if chat.last_message %}
+            <div class="time">{{ chat.last_message.created_at|timesince }} ago</div>
+            <p>{{ chat.last_message.content|truncatechars:100 }}</p>
+        {% else %}
+            <p><em>No messages yet</em></p>
+        {% endif %}
+        
+        <div class="actions">
+            <a href="{% url 'feature:chat_room' username=chat.user.username %}">Open Chat</a>
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+    <p>No messages yet. Start a conversation from someone's profile!</p>
+{% endif %}
+
+{% endblock %}

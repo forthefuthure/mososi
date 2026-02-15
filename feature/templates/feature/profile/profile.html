@@ -1,0 +1,40 @@
+{% extends 'feature/base.html' %}
+
+{% block title %}{{ profile_user.username }} - Mososi{% endblock %}
+
+{% block content %}
+<h2>{{ profile_user.get_full_name|default:profile_user.username }}</h2>
+
+<p>Username: @{{ profile_user.username }}</p>
+
+<p>
+    {{ followers_count }} followers | {{ following_count }} following
+</p>
+
+{% if not is_own_profile %}
+    <p>
+        <a href="{% url 'feature:chat_room' username=profile_user.username %}">
+            [ Send Message ]
+        </a>
+    </p>
+{% endif %}
+
+<h3>Recent Posts</h3>
+
+{% if posts %}
+    {% for post in posts %}
+    <div class="post">
+        <div class="time">{{ post.created_at|timesince }} ago</div>
+        <p>{{ post.content|truncatechars:150 }}</p>
+        <div class="actions">
+            <a href="{% url 'feature:post_detail' post.uuid %}">View Post</a>
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+    <p>No posts yet.</p>
+{% endif %}
+
+<p><a href="{% url 'feature:feed' %}">&laquo; Back to Feed</a></p>
+
+{% endblock %}

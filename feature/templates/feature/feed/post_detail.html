@@ -1,0 +1,42 @@
+{% extends 'feature/base.html' %}
+
+{% block title %}{{ post.author.username }}'s Post - Mososi{% endblock %}
+
+{% block content %}
+<h2>Post by {{ post.author.get_full_name|default:post.author.username }}</h2>
+
+<div class="post">
+    <div class="author">{{ post.author.get_full_name|default:post.author.username }}</div>
+    <div class="time">{{ post.created_at|timesince }} ago</div>
+    
+    <p>{{ post.content }}</p>
+    
+    {% if post.has_image %}
+        <div class="image-placeholder">
+            [ Image ]<br/>
+            <small><a href="{{ post.get_image_url }}">View Image</a></small>
+        </div>
+    {% endif %}
+    
+    <div class="actions">
+        {{ post.like_count }} likes | {{ post.comment_count }} comments
+    </div>
+</div>
+
+<h3>Comments</h3>
+
+{% if comments %}
+    {% for comment in comments %}
+    <div class="post">
+        <div class="author">{{ comment.author.get_full_name|default:comment.author.username }}</div>
+        <div class="time">{{ comment.created_at|timesince }} ago</div>
+        <p>{{ comment.text }}</p>
+    </div>
+    {% endfor %}
+{% else %}
+    <p>No comments yet.</p>
+{% endif %}
+
+<p><a href="{% url 'feature:feed' %}">&laquo; Back to Feed</a></p>
+
+{% endblock %}

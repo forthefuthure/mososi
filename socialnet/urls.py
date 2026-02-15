@@ -59,6 +59,9 @@ urlpatterns = [
     # Media Storage (Cloudinary direct upload)
     path('media/', include('media_storage.urls')),
     
+    # Feature Phone Support (Basic Mode)
+    path('feature/', include('feature.urls')),
+    
     # MOBILE API
     path('api/v1/', include('socialnet.api_urls')),
     

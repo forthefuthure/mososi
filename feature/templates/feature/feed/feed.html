@@ -1,0 +1,52 @@
+{% extends 'feature/base.html' %}
+
+{% block title %}Feed - Mososi{% endblock %}
+
+{% block content %}
+
+<h2>Recent Posts (Page {{ page }})</h2>
+
+<p><a href="{% url 'feature:create_post' %}">[ + Create New Post ]</a></p>
+
+{% if posts %}
+    {% for post in posts %}
+    <div class="post">
+        <div class="author">
+            {{ post.author.get_full_name|default:post.author.username }}
+        </div>
+        <div class="time">{{ post.created_at|timesince }} ago</div>
+        
+        <p>{{ post.content|truncatechars:200 }}</p>
+        
+        {% if post.has_image %}
+            <div class="image-placeholder">
+                [ Image ]<br/>
+                <small><a href="{{ post.get_image_url }}">View Image</a></small>
+            </div>
+        {% endif %}
+        
+        <div class="actions">
+            <a href="{% url 'feature:post_detail' post.uuid %}">
+                Comments ({{ post.comment_count }})
+            </a> | 
+            <a href="{% url 'normal_feed:post_detail' post.uuid %}">Full View</a>
+        </div>
+    </div>
+    {% endfor %}
+    
+    <div class="pagination">
+        {% if has_previous %}
+            <a href="{% url 'feature:feed_page' page=page|add:-1 %}">&laquo; Previous</a>
+        {% endif %}
+        
+        <span>Page {{ page }}</span>
+        
+        {% if has_next %}
+            <a href="{% url 'feature:feed_page' page=page|add:1 %}">Next &raquo;</a>
+        {% endif %}
+    </div>
+{% else %}
+    <p>No posts yet. Be the first to post!</p>
+{% endif %}
+
+{% endblock %}

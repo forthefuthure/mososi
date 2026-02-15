@@ -1,0 +1,33 @@
+{% extends 'feature/base.html' %}
+
+{% block title %}Login - Mososi{% endblock %}
+
+{% block content %}
+<h2>Login to Mososi</h2>
+
+<p>Welcome! Please enter your username and password.</p>
+
+<form method="post" action="{% url 'feature:login' %}">
+    {% csrf_token %}
+    
+    <p>
+        <label>Username:</label><br/>
+        <input type="text" name="username" required />
+    </p>
+    
+    <p>
+        <label>Password:</label><br/>
+        <input type="password" name="password" required />
+    </p>
+    
+    {% if next %}
+        <input type="hidden" name="next" value="{{ next }}" />
+    {% endif %}
+    
+    <p>
+        <input type="submit" value="Login" />
+    </p>
+</form>
+
+<p>Don't have an account? Use the full site to register.</p>
+{% endblock %}

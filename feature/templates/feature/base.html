@@ -1,0 +1,241 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+    "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Mososi{% endblock %}</title>
+    <style type="text/css">
+        /* Mososi Purple Theme for Feature Phones */
+        body { 
+            font-family: Arial, Helvetica, sans-serif; 
+            font-size: 14px;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f0f0;
+            color: #333;
+        }
+        
+        /* Links - Purple color */
+        a { 
+            color: #6b4c9a; 
+            text-decoration: none; 
+        }
+        a:hover { 
+            text-decoration: underline; 
+        }
+        
+        /* Header - Purple background */
+        h1 { 
+            font-size: 20px; 
+            margin: 0;
+            padding: 10px;
+            background: linear-gradient(135deg, #6b4c9a 0%, #4a3570 100%);
+            color: white;
+            text-align: center;
+        }
+        
+        /* Navigation menu */
+        .menu { 
+            background-color: #fff; 
+            padding: 8px 5px;
+            border-bottom: 2px solid #6b4c9a;
+            text-align: center;
+        }
+        .menu a { 
+            margin: 0 8px;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        
+        /* Content area */
+        .content { 
+            background-color: white; 
+            padding: 10px;
+            margin: 5px;
+            border: 1px solid #ddd;
+        }
+        
+        /* Posts */
+        .post { 
+            border-bottom: 1px solid #e0e0e0; 
+            padding: 10px 0;
+            margin-bottom: 10px;
+        }
+        .post:last-child { 
+            border-bottom: none; 
+        }
+        
+        /* Author name */
+        .author { 
+            font-weight: bold; 
+            color: #6b4c9a;
+            font-size: 14px;
+        }
+        
+        /* Time */
+        .time { 
+            color: #666; 
+            font-size: 11px;
+        }
+        
+        /* Notification badge (red) */
+        .badge { 
+            background-color: #e74c3c; 
+            color: white;
+            padding: 1px 6px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        
+        /* Message notifications */
+        .notification {
+            background-color: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 8px;
+            margin-bottom: 10px;
+            color: #856404;
+        }
+        
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            padding: 8px;
+            margin-bottom: 10px;
+            color: #721c24;
+        }
+        
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            padding: 8px;
+            margin-bottom: 10px;
+            color: #155724;
+        }
+        
+        /* Form elements */
+        input[type="text"], 
+        input[type="password"], 
+        textarea {
+            width: 95%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        
+        input[type="submit"], 
+        button {
+            background: linear-gradient(135deg, #6b4c9a 0%, #4a3570 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        input[type="submit"]:hover, 
+        button:hover {
+            background: linear-gradient(135deg, #7d5aad 0%, #5a4380 100%);
+        }
+        
+        /* Pagination */
+        .pagination {
+            text-align: center;
+            padding: 15px;
+            margin-top: 10px;
+        }
+        .pagination a {
+            padding: 5px 10px;
+            margin: 0 5px;
+            background-color: #6b4c9a;
+            color: white;
+        }
+        
+        /* Footer */
+        .footer {
+            text-align: center;
+            font-size: 11px;
+            color: #666;
+            margin-top: 10px;
+            padding: 10px;
+            border-top: 1px solid #ddd;
+            background-color: #f9f9f9;
+        }
+        
+        /* ASCII Art placeholder for images */
+        .image-placeholder {
+            font-family: monospace;
+            font-size: 10px;
+            color: #999;
+            text-align: center;
+            padding: 10px;
+            background-color: #f5f5f5;
+            border: 1px dashed #ccc;
+            margin: 5px 0;
+        }
+        
+        /* Action buttons */
+        .actions {
+            margin-top: 5px;
+            font-size: 12px;
+        }
+        .actions a {
+            margin-right: 10px;
+            color: #6b4c9a;
+        }
+    </style>
+    {% if auto_refresh %}
+    <meta http-equiv="refresh" content="{{ refresh_interval }}" />
+    {% endif %}
+</head>
+<body>
+    <h1>Mososi</h1>
+    
+    <div class="menu">
+        {% if user.is_authenticated %}
+            <a href="{% url 'feature:feed' %}">Home</a>
+            <a href="{% url 'feature:chat_list' %}">
+                Messages
+                {% if unread_messages > 0 %}
+                    <span class="badge">{{ unread_messages }}</span>
+                {% endif %}
+            </a>
+            <a href="{% url 'feature:my_profile' %}">Profile</a>
+            <a href="{% url 'feature:create_post' %}">Post</a>
+            <a href="{% url 'feature:logout' %}">Logout</a>
+        {% else %}
+            <a href="{% url 'feature:login' %}">Login</a>
+        {% endif %}
+    </div>
+    
+    {% if messages %}
+        {% for message in messages %}
+            <div class="{% if message.tags %}{{ message.tags }}{% else %}notification{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+    
+    <div class="content">
+        {% block content %}{% endblock %}
+    </div>
+    
+    <div class="footer">
+        {% if user.is_authenticated %}
+            {% if auto_refresh %}
+                <p>Auto-refresh: ON (<a href="{% url 'feature:toggle_refresh' %}">Turn Off</a>)</p>
+            {% else %}
+                <p>Auto-refresh: OFF (<a href="{% url 'feature:toggle_refresh' %}">Turn On</a>)</p>
+            {% endif %}
+        {% endif %}
+        <p>
+            <a href="{% url 'normal_feed:feed' %}">Full Site</a> | 
+            Basic Mode
+        </p>
+        <p>&copy; 2026 Mososi</p>
+    </div>
+</body>
+</html>

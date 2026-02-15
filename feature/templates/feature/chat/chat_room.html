@@ -1,0 +1,36 @@
+{% extends 'feature/base.html' %}
+
+{% block title %}Chat with {{ chat_user.username }} - Mososi{% endblock %}
+
+{% block content %}
+<h2>Chat with {{ chat_user.get_full_name|default:chat_user.username }}</h2>
+
+<p><a href="{% url 'feature:chat_list' %}">&laquo; Back to Messages</a></p>
+
+{% if messages %}
+    {% for msg in messages %}
+    <div class="post">
+        <div class="author">
+            {% if msg.sender == user %}You{% else %}{{ msg.sender.get_full_name|default:msg.sender.username }}{% endif %}
+        </div>
+        <div class="time">{{ msg.created_at|timesince }} ago</div>
+        <p>{{ msg.content }}</p>
+    </div>
+    {% endfor %}
+{% else %}
+    <p><em>No messages yet. Say hello!</em></p>
+{% endif %}
+
+<h3>Send Message</h3>
+
+<form method="post" action="{% url 'feature:send_message' username=chat_user.username %}">
+    {% csrf_token %}
+    <p>
+        <textarea name="message" rows="3" placeholder="Type your message..." required></textarea>
+    </p>
+    <p>
+        <input type="submit" value="Send" />
+    </p>
+</form>
+
+{% endblock %}

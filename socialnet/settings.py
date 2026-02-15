@@ -98,6 +98,7 @@ INSTALLED_APPS = [
     'search_app',
     'moderation',
     'media_storage',  # Cloudinary direct upload handling
+    'feature',  # Feature phone support
     'verification',  # User verification badges
     'rest_framework',
     'corsheaders',
@@ -121,6 +122,7 @@ if os.environ.get('CLOUDINARY_CLOUD_NAME'):
     INSTALLED_APPS.append('cloudinary')
 
 MIDDLEWARE = [
+    'feature.middleware.FeaturePhoneMiddleware',  # Detect feature phones
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',  # Static files in production
