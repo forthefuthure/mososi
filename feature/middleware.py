@@ -49,17 +49,18 @@ class FeaturePhoneMiddleware:
         # Check against indicators
         is_feature = any(indicator in user_agent for indicator in self.FEATURE_INDICATORS)
         
-        # Check for explicit basic mode toggle
-        if request.GET.get('basic') == '1':
-            is_feature = True
-            request.session['force_basic_mode'] = True
-        elif request.GET.get('basic') == '0':
-            is_feature = False
-            request.session['force_basic_mode'] = False
-        
-        # Session override
-        if request.session.get('force_basic_mode'):
-            is_feature = True
+        # Check for explicit basic mode toggle (only if session is available)
+        if hasattr(request, 'session'):
+            if request.GET.get('basic') == '1':
+                is_feature = True
+                request.session['force_basic_mode'] = True
+            elif request.GET.get('basic') == '0':
+                is_feature = False
+                request.session['force_basic_mode'] = False
+            
+            # Session override
+            if request.session.get('force_basic_mode'):
+                is_feature = True
         
         request.is_feature_phone = is_feature
         

@@ -122,11 +122,11 @@ if os.environ.get('CLOUDINARY_CLOUD_NAME'):
     INSTALLED_APPS.append('cloudinary')
 
 MIDDLEWARE = [
-    'feature.middleware.FeaturePhoneMiddleware',  # Detect feature phones
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',  # Static files in production
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'feature.middleware.FeaturePhoneMiddleware',  # Detect feature phones (after SessionMiddleware)
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
