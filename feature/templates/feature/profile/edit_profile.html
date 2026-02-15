@@ -1,0 +1,40 @@
+{% extends 'feature/base.html' %}
+
+{% block title %}Edit Profile - Mososi{% endblock %}
+
+{% block content %}
+<h2>Edit Profile</h2>
+
+<form method="post" action="{% url 'feature:edit_profile' %}">
+    {% csrf_token %}
+
+    <p>
+        <label>First Name:</label><br/>
+        <input type="text" name="first_name" value="{{ request.user.first_name|default:'' }}" required />
+    </p>
+
+    <p>
+        <label>Last Name:</label><br/>
+        <input type="text" name="last_name" value="{{ request.user.last_name|default:'' }}" />
+    </p>
+
+    <p>
+        <label>Bio:</label><br/>
+        <textarea name="bio" rows="3" placeholder="Tell us about yourself...">{{ profile.bios|default:'' }}</textarea>
+    </p>
+
+    <p>
+        <label>Location:</label><br/>
+        <input type="text" name="location" value="{{ profile.location|default:'' }}" placeholder="City, Country" />
+    </p>
+
+    <p>
+        <input type="submit" value="Save Changes" />
+        <a href="{% url 'feature:my_profile' %}">Cancel</a>
+    </p>
+</form>
+
+<p><small>Note: Use the full site to update your profile picture.</small></p>
+
+<p><a href="{% url 'feature:my_profile' %}">&laquo; Back to Profile</a></p>
+{% endblock %}

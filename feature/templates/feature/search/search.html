@@ -1,0 +1,51 @@
+{% extends 'feature/base.html' %}
+
+{% block title %}Search - Mososi{% endblock %}
+
+{% block content %}
+<h2>Search</h2>
+
+<form method="get" action="{% url 'feature:search' %}">
+    <p>
+        <input type="text" name="q" value="{{ query }}" placeholder="Search users and posts..." required />
+        <input type="submit" value="Search" />
+    </p>
+</form>
+
+{% if query %}
+    <h3>Results for "{{ query }}"</h3>
+
+    {% if results.users %}
+        <h4>Users</h4>
+        {% for user in results.users %}
+        <div class="post">
+            <div class="author">{{ user.get_full_name|default:user.username }}</div>
+            <p>
+                @{{ user.username }}
+                <a href="{% url 'feature:profile' username=user.username %}">[ View Profile ]</a>
+            </p>
+        </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if results.posts %}
+        <h4>Posts</h4>
+        {% for post in results.posts %}
+        <div class="post">
+            <div class="author">{{ post.author.get_full_name|default:post.author.username }}</div>
+            <div class="time">{{ post.created_at|timesince }} ago</div>
+            <p>{{ post.content|truncatechars:150 }}</p>
+            <div class="actions">
+                <a href="{% url 'feature:post_detail' post.uuid %}">View Post</a>
+            </div>
+        </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if not results.users and not results.posts %}
+        <p>No results found.</p>
+    {% endif %}
+{% endif %}
+
+<p><a href="{% url 'feature:feed' %}">&laquo; Back to Feed</a></p>
+{% endblock %}

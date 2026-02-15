@@ -7,8 +7,8 @@
 
 <p><a href="{% url 'feature:chat_list' %}">&laquo; Back to Messages</a></p>
 
-{% if messages %}
-    {% for msg in messages %}
+{% if chat_messages %}
+    {% for msg in chat_messages %}
     <div class="post">
         <div class="author">
             {% if msg.sender == user %}You{% else %}{{ msg.sender.get_full_name|default:msg.sender.username }}{% endif %}

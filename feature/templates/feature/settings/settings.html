@@ -1,0 +1,21 @@
+{% extends 'feature/base.html' %}
+
+{% block title %}Settings - Mososi{% endblock %}
+
+{% block content %}
+<h2>Settings</h2>
+
+<h3>Auto-Refresh</h3>
+
+{% if auto_refresh %}
+    <p>Auto-refresh is currently <strong>ON</strong></p>
+    <p><a href="{% url 'feature:toggle_refresh' %}">[ Turn Off Auto-Refresh ]</a></p>
+{% else %}
+    <p>Auto-refresh is currently <strong>OFF</strong></p>
+    <p><a href="{% url 'feature:toggle_refresh' %}">[ Turn On Auto-Refresh ]</a></p>
+{% endif %}
+
+<p><small>Auto-refresh updates the page every 60 seconds to show new content.</small></p>
+
+<p><a href="{% url 'feature:my_profile' %}">&laquo; Back to Profile</a></p>
+{% endblock %}

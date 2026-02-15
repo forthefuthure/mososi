@@ -1,0 +1,23 @@
+{% extends 'feature/base.html' %}
+
+{% block title %}Following - {{ profile_user.username }} - Mososi{% endblock %}
+
+{% block content %}
+<h2>{{ profile_user.get_full_name|default:profile_user.username }} is Following</h2>
+
+{% if following %}
+    {% for follow in following %}
+    <div class="post">
+        <div class="author">{{ follow.following.get_full_name|default:follow.following.username }}</div>
+        <p>
+            @{{ follow.following.username }}
+            <a href="{% url 'feature:profile' username=follow.following.username %}">[ View Profile ]</a>
+        </p>
+    </div>
+    {% endfor %}
+{% else %}
+    <p>Not following anyone yet.</p>
+{% endif %}
+
+<p><a href="{% url 'feature:profile' username=profile_user.username %}">&laquo; Back to Profile</a></p>
+{% endblock %}

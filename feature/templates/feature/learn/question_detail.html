@@ -1,0 +1,57 @@
+{% extends 'feature/base.html' %}
+
+{% block title %}Question - Mososi{% endblock %}
+
+{% block content %}
+
+<h2>Question</h2>
+
+<div class="post">
+    <div class="author">{{ question.author.get_full_name|default:question.author.username }}</div>
+    <div class="time">{{ question.created_at|timesince }} ago</div>
+
+    <p><strong>{{ question.question }}</strong></p>
+
+    {% if question.context_details %}
+    <p>{{ question.context_details }}</p>
+    {% endif %}
+
+    <p><small>Topic: {{ question.topic }}</small></p>
+</div>
+
+<h3>{{ question.answer_count }} Answer{{ question.answer_count|pluralize }}</h3>
+
+{% if answers %}
+    {% for answer in answers %}
+    <div class="post">
+        <div class="author">{{ answer.author.get_full_name|default:answer.author.username }}</div>
+        <div class="time">{{ answer.created_at|timesince }} ago</div>
+
+        {% if answer.is_correct %}
+        <p><span class="badge">Best Answer</span></p>
+        {% endif %}
+
+        <p>{{ answer.content }}</p>
+    </div>
+    {% endfor %}
+{% else %}
+    <p>No answers yet. Be the first to answer!</p>
+{% endif %}
+
+<h3>Your Answer</h3>
+
+<form method="post" action="{% url 'feature:answer_question' question.uuid %}">
+    {% csrf_token %}
+
+    <p>
+        <textarea name="answer" rows="4" placeholder="Share your knowledge..." required></textarea>
+    </p>
+
+    <p>
+        <input type="submit" value="Submit Answer" />
+    </p>
+</form>
+
+<p><a href="{% url 'feature:learn_feed' %}">&laquo; Back to Learn Feed</a></p>
+
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'feature/base.html' %}
+
+{% block title %}Delete Post - Mososi{% endblock %}
+
+{% block content %}
+<h2>Delete Post</h2>
+
+<p>Are you sure you want to delete this post?</p>
+
+<div class="post">
+    <div class="author">{{ post.author.get_full_name|default:post.author.username }}</div>
+    <div class="time">{{ post.created_at|timesince }} ago</div>
+    <p>{{ post.content|truncatechars:100 }}</p>
+</div>
+
+<form method="post" action="{% url 'feature:delete_post' post.uuid %}">
+    {% csrf_token %}
+
+    <p>
+        <input type="submit" value="Yes, Delete" />
+        <a href="{% url 'feature:post_detail' post.uuid %}">Cancel</a>
+    </p>
+</form>
+
+<p><a href="{% url 'feature:feed' %}">&laquo; Back to Feed</a></p>
+{% endblock %}

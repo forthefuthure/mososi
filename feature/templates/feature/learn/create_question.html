@@ -1,0 +1,40 @@
+{% extends 'feature/base.html' %}
+
+{% block title %}Ask Question - Mososi{% endblock %}
+
+{% block content %}
+<h2>Ask a Question</h2>
+
+<form method="post" action="{% url 'feature:create_question' %}">
+    {% csrf_token %}
+
+    <p>
+        <label>Your Question:</label><br/>
+        <input type="text" name="question" placeholder="What do you want to know?" required />
+    </p>
+
+    <p>
+        <label>Topic:</label><br/>
+        <select name="topic">
+            <option value="general">General</option>
+            <option value="business">Business</option>
+            <option value="technology">Technology</option>
+            <option value="agriculture">Agriculture</option>
+            <option value="education">Education</option>
+            <option value="health">Health</option>
+        </select>
+    </p>
+
+    <p>
+        <label>Details (optional):</label><br/>
+        <textarea name="context" rows="4" placeholder="Provide more context..."></textarea>
+    </p>
+
+    <p>
+        <input type="submit" value="Post Question" />
+        <a href="{% url 'feature:learn_feed' %}">Cancel</a>
+    </p>
+</form>
+
+<p><a href="{% url 'feature:learn_feed' %}">&laquo; Back to Learn Feed</a></p>
+{% endblock %}

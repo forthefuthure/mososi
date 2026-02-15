@@ -8,6 +8,11 @@
 
 <p><a href="{% url 'feature:create_post' %}">[ + Create New Post ]</a></p>
 
+<p style="text-align: center;">
+    <a href="{% url 'feature:business_feed' %}">[ Business Opportunities ]</a> |
+    <a href="{% url 'feature:learn_feed' %}">[ Learn Q&A ]</a>
+</p>
+
 {% if posts %}
     {% for post in posts %}
     <div class="post">
@@ -29,7 +34,7 @@
             <a href="{% url 'feature:post_detail' post.uuid %}">
                 Comments ({{ post.comment_count }})
             </a> | 
-            <a href="{% url 'normal_feed:post_detail' post.uuid %}">Full View</a>
+            <a href="{% url 'feature:post_detail' post.uuid %}">Full View</a>
         </div>
     </div>
     {% endfor %}

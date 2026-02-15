@@ -19,7 +19,15 @@
     {% endif %}
     
     <div class="actions">
+        <a href="{% url 'feature:toggle_like' post.uuid %}">
+            {% if is_liked %}[ Unlike ]{% else %}[ Like ]{% endif %}
+        </a>
         {{ post.like_count }} likes | {{ post.comment_count }} comments
+
+        {% if post.author == user %}
+        | <a href="{% url 'feature:edit_post' post.uuid %}">[ Edit ]</a>
+        | <a href="{% url 'feature:delete_post' post.uuid %}">[ Delete ]</a>
+        {% endif %}
     </div>
 </div>
 
@@ -31,11 +39,28 @@
         <div class="author">{{ comment.author.get_full_name|default:comment.author.username }}</div>
         <div class="time">{{ comment.created_at|timesince }} ago</div>
         <p>{{ comment.text }}</p>
+        {% if comment.author == user %}
+        <div class="actions">
+            <a href="{% url 'feature:delete_comment' comment.uuid %}">[ Delete ]</a>
+        </div>
+        {% endif %}
     </div>
     {% endfor %}
 {% else %}
     <p>No comments yet.</p>
 {% endif %}
+
+<h3>Add Comment</h3>
+
+<form method="post" action="{% url 'feature:add_comment' post.uuid %}">
+    {% csrf_token %}
+    <p>
+        <textarea name="text" rows="3" placeholder="Write a comment..." required></textarea>
+    </p>
+    <p>
+        <input type="submit" value="Add Comment" />
+    </p>
+</form>
 
 <p><a href="{% url 'feature:feed' %}">&laquo; Back to Feed</a></p>
 

@@ -8,14 +8,26 @@
 <p>Username: @{{ profile_user.username }}</p>
 
 <p>
-    {{ followers_count }} followers | {{ following_count }} following
+    <a href="{% url 'feature:followers_list' username=profile_user.username %}">{{ followers_count }} followers</a> |
+    <a href="{% url 'feature:following_list' username=profile_user.username %}">{{ following_count }} following</a>
 </p>
 
-{% if not is_own_profile %}
+{% if is_own_profile %}
     <p>
-        <a href="{% url 'feature:chat_room' username=profile_user.username %}">
-            [ Send Message ]
+        <a href="{% url 'feature:create_post' %}">[ + New Post ]</a>
+        <a href="{% url 'feature:search' %}">[ Search ]</a>
+        <a href="{% url 'feature:edit_profile' %}">[ Edit Profile ]</a>
+    </p>
+    <p>
+        <a href="{% url 'feature:settings' %}">[ Settings ]</a>
+        <a href="{% url 'feature:logout' %}">[ Logout ]</a>
+    </p>
+{% else %}
+    <p>
+        <a href="{% url 'feature:toggle_follow' username=profile_user.username %}">
+            {% if is_following %}[ Unfollow ]{% else %}[ Follow ]{% endif %}
         </a>
+        <a href="{% url 'feature:chat_room' username=profile_user.username %}">[ Send Message ]</a>
     </p>
 {% endif %}
 

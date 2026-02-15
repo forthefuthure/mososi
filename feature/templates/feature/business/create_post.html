@@ -1,0 +1,38 @@
+{% extends 'feature/base.html' %}
+
+{% block title %}Post Business Opportunity - Mososi{% endblock %}
+
+{% block content %}
+<h2>Post Business Opportunity</h2>
+
+<form method="post" action="{% url 'feature:create_business_post' %}">
+    {% csrf_token %}
+
+    <p>
+        <label>Title:</label><br/>
+        <input type="text" name="title" placeholder="E.g., Looking for Partners" required />
+    </p>
+
+    <p>
+        <label>Type:</label><br/>
+        <select name="type">
+            <option value="partnership">Partnership</option>
+            <option value="hiring">Hiring</option>
+            <option value="service">Service Offering</option>
+            <option value="investment">Investment</option>
+        </select>
+    </p>
+
+    <p>
+        <label>Description:</label><br/>
+        <textarea name="description" rows="6" placeholder="Describe the opportunity..." required></textarea>
+    </p>
+
+    <p>
+        <input type="submit" value="Post Opportunity" />
+        <a href="{% url 'feature:business_feed' %}">Cancel</a>
+    </p>
+</form>
+
+<p><a href="{% url 'feature:business_feed' %}">&laquo; Back to Business Feed</a></p>
+{% endblock %}

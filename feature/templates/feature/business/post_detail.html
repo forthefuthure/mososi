@@ -1,0 +1,28 @@
+{% extends 'feature/base.html' %}
+
+{% block title %}{{ post.title }} - Mososi{% endblock %}
+
+{% block content %}
+
+<h2>{{ post.title }}</h2>
+
+<div class="post">
+    <div class="author">{{ post.author.get_full_name|default:post.author.username }}</div>
+    <div class="time">{{ post.created_at|timesince }} ago</div>
+
+    <p>{{ post.description }}</p>
+
+    <p><strong>Type:</strong> {{ post.get_opportunity_type_display }}</p>
+
+    {% if post.contact_info %}
+    <p><strong>Contact:</strong> {{ post.contact_info }}</p>
+    {% endif %}
+
+    <div class="actions">
+        <a href="{% url 'feature:business_post_detail' post.uuid %}">Full View</a>
+    </div>
+</div>
+
+<p><a href="{% url 'feature:business_feed' %}">&laquo; Back to Business Feed</a></p>
+
+{% endblock %}

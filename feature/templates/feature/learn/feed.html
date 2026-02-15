@@ -1,0 +1,49 @@
+{% extends 'feature/base.html' %}
+
+{% block title %}Learn Feed - Mososi{% endblock %}
+
+{% block content %}
+
+<h2>Q&A - Learn & Share (Page {{ page }})</h2>
+
+<p>
+    <a href="{% url 'feature:create_question' %}">[ + Ask Question ]</a>
+</p>
+
+{% if questions %}
+    {% for question in questions %}
+    <div class="post">
+        <div class="author">
+            {{ question.author.get_full_name|default:question.author.username }}
+        </div>
+        <div class="time">{{ question.created_at|timesince }} ago</div>
+
+        <p><strong>{{ question.question|truncatechars:100 }}</strong></p>
+        <p>Topic: {{ question.topic }}</p>
+
+        <div class="actions">
+            <a href="{% url 'feature:question_detail' question.uuid %}">
+                {{ question.answer_count }} answer{{ question.answer_count|pluralize }}
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+
+    <div class="pagination">
+        {% if has_previous %}
+            <a href="{% url 'feature:learn_feed_page' page=page|add:-1 %}">&laquo; Previous</a>
+        {% endif %}
+
+        <span>Page {{ page }}</span>
+
+        {% if has_next %}
+            <a href="{% url 'feature:learn_feed_page' page=page|add:1 %}">Next &raquo;</a>
+        {% endif %}
+    </div>
+{% else %}
+    <p>No questions yet. Ask the first one!</p>
+{% endif %}
+
+<p><a href="{% url 'feature:feed' %}">&laquo; Back to Feed</a></p>
+
+{% endblock %}

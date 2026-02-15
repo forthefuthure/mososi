@@ -1,0 +1,48 @@
+{% extends 'feature/base.html' %}
+
+{% block title %}Business Feed - Mososi{% endblock %}
+
+{% block content %}
+
+<h2>Business Opportunities (Page {{ page }})</h2>
+
+<p>
+    <a href="{% url 'feature:create_business_post' %}">[ + Post Opportunity ]</a>
+</p>
+
+{% if posts %}
+    {% for post in posts %}
+    <div class="post">
+        <div class="author">
+            {{ post.author.get_full_name|default:post.author.username }}
+        </div>
+        <div class="time">{{ post.created_at|timesince }} ago</div>
+
+        <p><strong>{{ post.title }}</strong></p>
+        <p>{{ post.description|truncatechars:150 }}</p>
+        <p><small>Type: {{ post.get_opportunity_type_display }}</small></p>
+
+        <div class="actions">
+            <a href="{% url 'feature:business_post_detail' post.uuid %}">View Details</a>
+        </div>
+    </div>
+    {% endfor %}
+
+    <div class="pagination">
+        {% if has_previous %}
+            <a href="{% url 'feature:business_feed_page' page=page|add:-1 %}">&laquo; Previous</a>
+        {% endif %}
+
+        <span>Page {{ page }}</span>
+
+        {% if has_next %}
+            <a href="{% url 'feature:business_feed_page' page=page|add:1 %}">Next &raquo;</a>
+        {% endif %}
+    </div>
+{% else %}
+    <p>No business opportunities yet. Be the first to post!</p>
+{% endif %}
+
+<p><a href="{% url 'feature:feed' %}">&laquo; Back to Feed</a></p>
+
+{% endblock %}
