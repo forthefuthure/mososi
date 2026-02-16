@@ -7,12 +7,14 @@
 
 <p>Username: @{{ profile_user.username }}</p>
 
-{% if profile_user.profile.profile_picture %}
+{% with media_profile=profile_user.media_profile %}
+{% if media_profile and media_profile.profile_picture %}
     <div class="image-placeholder">
         [ Profile Picture ]<br/>
-        <small><a href="{{ profile_user.profile.profile_picture.url }}">View Image</a></small>
+        <small><a href="{{ media_profile.profile_picture.secure_url }}">View Image</a></small>
     </div>
 {% endif %}
+{% endwith %}
 
 <p>
     <a href="{% url 'feature:followers_list' username=profile_user.username %}">{{ followers_count }} followers</a> |
