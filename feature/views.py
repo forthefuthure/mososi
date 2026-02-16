@@ -555,13 +555,18 @@ def edit_profile_view(request):
         if 'profile_picture' in request.FILES:
             profile_picture = request.FILES['profile_picture']
             # Validate file type
-            if profile_picture.content_type.startswith('image/'):
-                profile.profile_picture = profile_picture
-            else:
-                messages.error(request, 'Please upload a valid image file.')
+            if not profile_picture.content_type.startswith('image/'):
+                messages.error(request, 'Please upload a valid image file (jpg, png, gif).')
                 return render(request, 'feature/profile/edit_profile.html', {
                     'profile': profile,
                 })
+            # Validate file size (max 5MB for feature phones)
+            if profile_picture.size > 5 * 1024 * 1024:
+                messages.error(request, 'Image too large. Maximum size is 5MB.')
+                return render(request, 'feature/profile/edit_profile.html', {
+                    'profile': profile,
+                })
+            profile.profile_picture = profile_picture
         
         profile.save()
         
