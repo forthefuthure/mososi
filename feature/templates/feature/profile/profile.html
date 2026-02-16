@@ -7,6 +7,13 @@
 
 <p>Username: @{{ profile_user.username }}</p>
 
+{% if profile_user.profile.profile_picture %}
+    <div class="image-placeholder">
+        [ Profile Picture ]<br/>
+        <small><a href="{{ profile_user.profile.profile_picture.url }}">View Image</a></small>
+    </div>
+{% endif %}
+
 <p>
     <a href="{% url 'feature:followers_list' username=profile_user.username %}">{{ followers_count }} followers</a> |
     <a href="{% url 'feature:following_list' username=profile_user.username %}">{{ following_count }} following</a>

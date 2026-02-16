@@ -5,7 +5,7 @@
 {% block content %}
 <h2>Edit Profile</h2>
 
-<form method="post" action="{% url 'feature:edit_profile' %}">
+<form method="post" action="{% url 'feature:edit_profile' %}" enctype="multipart/form-data">
     {% csrf_token %}
 
     <p>
@@ -29,12 +29,15 @@
     </p>
 
     <p>
+        <label>Profile Picture:</label><br/>
+        <input type="file" name="profile_picture" accept="image/*" />
+    </p>
+
+    <p>
         <input type="submit" value="Save Changes" />
         <a href="{% url 'feature:my_profile' %}">Cancel</a>
     </p>
 </form>
-
-<p><small>Note: Use the full site to update your profile picture.</small></p>
 
 <p><a href="{% url 'feature:my_profile' %}">&laquo; Back to Profile</a></p>
 {% endblock %}

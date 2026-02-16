@@ -550,6 +550,19 @@ def edit_profile_view(request):
         # Update profile
         profile.bios = bio
         profile.location = location
+        
+        # Handle profile picture upload
+        if 'profile_picture' in request.FILES:
+            profile_picture = request.FILES['profile_picture']
+            # Validate file type
+            if profile_picture.content_type.startswith('image/'):
+                profile.profile_picture = profile_picture
+            else:
+                messages.error(request, 'Please upload a valid image file.')
+                return render(request, 'feature/profile/edit_profile.html', {
+                    'profile': profile,
+                })
+        
         profile.save()
         
         messages.success(request, 'Profile updated successfully!')
