@@ -551,68 +551,22 @@ def edit_profile_view(request):
         profile.bios = bio
         profile.location = location
         
-        # Handle profile picture upload - upload to Cloudinary like normal posts
+        # Handle profile picture upload
         if 'profile_picture' in request.FILES:
-            profile_picture_file = request.FILES['profile_picture']
+            profile_picture = request.FILES['profile_picture']
             # Validate file type
-            if not profile_picture_file.content_type.startswith('image/'):
+            if not profile_picture.content_type.startswith('image/'):
                 messages.error(request, 'Please upload a valid image file (jpg, png, gif).')
                 return render(request, 'feature/profile/edit_profile.html', {
                     'profile': profile,
                 })
             # Validate file size (max 5MB for feature phones)
-            if profile_picture_file.size > 5 * 1024 * 1024:
+            if profile_picture.size > 5 * 1024 * 1024:
                 messages.error(request, 'Image too large. Maximum size is 5MB.')
                 return render(request, 'feature/profile/edit_profile.html', {
                     'profile': profile,
                 })
-            
-            # Upload to Cloudinary and create CloudinaryMedia record
-            try:
-                from media_storage.models import CloudinaryMedia, UserMediaProfile
-                import cloudinary
-                import cloudinary.uploader
-                
-                # Upload to Cloudinary
-                upload_result = cloudinary.uploader.upload(
-                    profile_picture_file,
-                    folder=f'profile_pictures/{request.user.id}',
-                    resource_type='image'
-                )
-                
-                # Create CloudinaryMedia record
-                cloudinary_media = CloudinaryMedia.objects.create(
-                    public_id=upload_result['public_id'],
-                    secure_url=upload_result['secure_url'],
-                    resource_type=upload_result.get('resource_type', 'image'),
-                    format=upload_result.get('format', ''),
-                    width=upload_result.get('width'),
-                    height=upload_result.get('height'),
-                    bytes=upload_result.get('bytes'),
-                    folder=upload_result.get('folder', ''),
-                    version=str(upload_result.get('version', '')),
-                    uploaded_by=request.user,
-                    purpose='profile_picture'
-                )
-                
-                # Update UserMediaProfile
-                media_profile, created = UserMediaProfile.objects.get_or_create(user=request.user)
-                
-                # Delete old profile picture if exists
-                if media_profile.profile_picture:
-                    old_media = media_profile.profile_picture
-                    media_profile.profile_picture = cloudinary_media
-                    media_profile.save()
-                    old_media.delete()  # Also deletes from Cloudinary
-                else:
-                    media_profile.profile_picture = cloudinary_media
-                    media_profile.save()
-                    
-            except Exception as e:
-                messages.error(request, f'Failed to upload image: {str(e)}')
-                return render(request, 'feature/profile/edit_profile.html', {
-                    'profile': profile,
-                })
+            profile.profile_picture = profile_picture
         
         profile.save()
         

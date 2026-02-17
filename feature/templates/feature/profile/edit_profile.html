@@ -30,14 +30,12 @@
 
     <p>
         <label>Profile Picture:</label><br/>
-        {% with media_profile=request.user.media_profile %}
-        {% if media_profile and media_profile.profile_picture %}
+        {% if profile.profile_picture %}
             <div style="margin: 5px 0;">
                 [ Current Picture ]<br/>
-                <small><a href="{{ media_profile.profile_picture.secure_url }}">View Current</a></small>
+                <small><a href="{{ profile.profile_picture.url }}">View Current</a></small>
             </div>
         {% endif %}
-        {% endwith %}
         <input type="file" name="profile_picture" accept="image/*" />
         <br/><small>Max 5MB. JPG, PNG, GIF only.</small>
     </p>
