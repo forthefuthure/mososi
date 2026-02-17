@@ -81,9 +81,19 @@ const CloudinaryUpload = (function() {
                     try {
                         const error = JSON.parse(xhr.responseText);
                         console.error('Cloudinary upload error:', error);
-                        reject(new Error(error.error?.message || `Upload failed: ${xhr.status}`));
+                        console.error('Full response:', xhr.responseText);
+                        // Better error extraction
+                        let errorMsg = 'Upload failed';
+                        if (error.error && error.error.message) {
+                            errorMsg = error.error.message;
+                        } else if (error.message) {
+                            errorMsg = error.message;
+                        } else {
+                            errorMsg = `Upload failed: ${xhr.status} - ${xhr.statusText}`;
+                        }
+                        reject(new Error(errorMsg));
                     } catch (e) {
-                        reject(new Error(`Upload failed: ${xhr.status}`));
+                        reject(new Error(`Upload failed: ${xhr.status} - ${xhr.responseText || xhr.statusText}`));
                     }
                 }
             });
