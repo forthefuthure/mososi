@@ -213,8 +213,9 @@ const CloudinaryUpload = (function() {
             
             // Step 3: Save metadata to our server
             console.log('About to save metadata...');
+            let saveResponse;
             try {
-                const saveResponse = await saveMetadata(cloudinaryResponse, purpose);
+                saveResponse = await saveMetadata(cloudinaryResponse, purpose);
                 console.log('Save metadata response:', saveResponse);
                 
                 if (!saveResponse.success) {
