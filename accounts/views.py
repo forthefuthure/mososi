@@ -465,9 +465,9 @@ def edit_profile_view(request):
         birth_date = request.POST.get("birth_date", None)
         website = request.POST.get("website", "").strip()
         phone = request.POST.get("phone", "").strip()
-        profile_picture = request.FILES.get("profile_picture")
-        cover_photo = request.FILES.get("cover_photo")
         website_name = request.POST.get("website_name", "").strip()
+        profile_picture_media_id = request.POST.get("profile_picture_media_id", "").strip()
+        cover_photo_media_id = request.POST.get("cover_photo_media_id", "").strip()
 
         # Validate email uniqueness
         if email and User.objects.filter(email=email).exclude(pk=user.pk).exists():
@@ -506,10 +506,50 @@ def edit_profile_view(request):
         profile.phone = phone
         if birth_date:
             profile.birth_date = birth_date
-        if profile_picture:
-            profile.profile_picture = profile_picture
-        if cover_photo:
-            profile.cover_photo = cover_photo
+        
+        # Handle Cloudinary profile picture and cover photo
+        from media_storage.models import CloudinaryMedia, UserMediaProfile
+        
+        # Get or create UserMediaProfile
+        media_profile, created = UserMediaProfile.objects.get_or_create(user=user)
+        
+        # Handle profile picture
+        if profile_picture_media_id:
+            try:
+                cloudinary_profile_pic = CloudinaryMedia.objects.get(
+                    id=profile_picture_media_id,
+                    uploaded_by=user
+                )
+                # Delete old profile picture if exists
+                if media_profile.profile_picture:
+                    old_media = media_profile.profile_picture
+                    media_profile.profile_picture = cloudinary_profile_pic
+                    media_profile.save()
+                    old_media.delete()
+                else:
+                    media_profile.profile_picture = cloudinary_profile_pic
+                    media_profile.save()
+            except CloudinaryMedia.DoesNotExist:
+                pass
+        
+        # Handle cover photo
+        if cover_photo_media_id:
+            try:
+                cloudinary_cover = CloudinaryMedia.objects.get(
+                    id=cover_photo_media_id,
+                    uploaded_by=user
+                )
+                # Delete old cover photo if exists
+                if media_profile.cover_photo:
+                    old_media = media_profile.cover_photo
+                    media_profile.cover_photo = cloudinary_cover
+                    media_profile.save()
+                    old_media.delete()
+                else:
+                    media_profile.cover_photo = cloudinary_cover
+                    media_profile.save()
+            except CloudinaryMedia.DoesNotExist:
+                pass
         
         # Handle accept_message_requests checkbox (checkbox only sends value when checked)
         accept_message_requests = request.POST.get("accept_message_requests")

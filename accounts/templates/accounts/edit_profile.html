@@ -193,6 +193,10 @@
             <div id="uploadProgress" class="progress mx-3 mb-3" style="height: 6px; display: none;">
                 <div class="progress-bar bg-primary" role="progressbar" style="width: 0%"></div>
             </div>
+            
+            <!-- Hidden inputs for Cloudinary media IDs -->
+            <input type="hidden" name="profile_picture_media_id" id="profilePictureMediaId">
+            <input type="hidden" name="cover_photo_media_id" id="coverPhotoMediaId">
         </div>
 
         <!-- Accordion Form -->
@@ -339,7 +343,9 @@ document.addEventListener("DOMContentLoaded", () => {
         progressBar = uploadProgress.querySelector(".progress-bar"),
         photoHelpText = document.getElementById("photoHelpText"),
         profileUploadBadge = document.getElementById("profileUploadBadge"),
-        coverUploadStatus = document.getElementById("coverUploadStatus");
+        coverUploadStatus = document.getElementById("coverUploadStatus"),
+        profilePictureMediaId = document.getElementById("profilePictureMediaId"),
+        coverPhotoMediaId = document.getElementById("coverPhotoMediaId");
 
   // Helper: Show upload progress
   function showProgress(percent) {
@@ -368,6 +374,7 @@ document.addEventListener("DOMContentLoaded", () => {
         onProgress: (percent) => showProgress(percent),
         onSuccess: (media) => {
           profilePreview.src = media.url;
+          profilePictureMediaId.value = media.id; // Save media ID for form submission
           photoHelpText.innerHTML = '<span class="text-success"><i class="bi bi-check-circle"></i> Profile picture updated!</span>';
           profileUploadBadge.innerHTML = '<i class="bi bi-check-lg" style="font-size: 0.8rem;"></i>';
           hideProgress();
@@ -405,6 +412,7 @@ document.addEventListener("DOMContentLoaded", () => {
         onProgress: (percent) => showProgress(percent),
         onSuccess: (media) => {
           coverPreview.src = media.url;
+          coverPhotoMediaId.value = media.id; // Save media ID for form submission
           coverUploadStatus.innerHTML = '<i class="bi bi-check-circle"></i> Cover updated!';
           hideProgress();
           setTimeout(() => {
