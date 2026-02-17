@@ -11,6 +11,9 @@ from interactions.services import InteractionService
 from django.utils import timezone
 from django.core.paginator import Paginator
 import json
+import logging
+
+logger = logging.getLogger(__name__)
 
 def business_feed_view(request):
     """Enhanced business feed with advanced filtering - PUBLIC ACCESS"""
@@ -168,10 +171,43 @@ def create_business_post_view(request):
                 is_premium=is_premium,
             )
             
-            # Handle image upload
+            # Handle image upload to Cloudinary (like normal feed posts)
             if 'image' in request.FILES:
-                post.image = request.FILES['image']
-                post.save()
+                image = request.FILES['image']
+                try:
+                    import cloudinary
+                    import cloudinary.uploader
+                    from media_storage.models import CloudinaryMedia
+                    
+                    # Upload to Cloudinary
+                    upload_result = cloudinary.uploader.upload(
+                        image,
+                        folder=f'posts/business/{request.user.id}',
+                        resource_type='image'
+                    )
+                    
+                    # Create CloudinaryMedia record
+                    cloudinary_image = CloudinaryMedia.objects.create(
+                        public_id=upload_result['public_id'],
+                        secure_url=upload_result['secure_url'],
+                        resource_type=upload_result.get('resource_type', 'image'),
+                        format=upload_result.get('format', ''),
+                        width=upload_result.get('width'),
+                        height=upload_result.get('height'),
+                        bytes=upload_result.get('bytes'),
+                        folder=upload_result.get('folder', ''),
+                        version=str(upload_result.get('version', '')),
+                        uploaded_by=request.user,
+                        purpose='business_post_image'
+                    )
+                    
+                    # Store the Cloudinary URL in the image field
+                    post.image = cloudinary_image.secure_url
+                    post.save()
+                    
+                except Exception as e:
+                    logger.error(f"Failed to upload business post image to Cloudinary: {e}")
+                    # Continue without image if upload fails
             
             # Process interactions in description
             InteractionService.process_content(description, request.user, post)
@@ -216,9 +252,42 @@ def edit_post(request, post_uuid):
         required_skills_str = request.POST.get('required_skills', '')
         post.required_skills = [s.strip() for s in required_skills_str.split(',') if s.strip()]
         
-        # Handle image
+        # Handle image upload to Cloudinary (like normal feed posts)
         if 'image' in request.FILES:
-            post.image = request.FILES['image']
+            image = request.FILES['image']
+            try:
+                import cloudinary
+                import cloudinary.uploader
+                from media_storage.models import CloudinaryMedia
+                
+                # Upload to Cloudinary
+                upload_result = cloudinary.uploader.upload(
+                    image,
+                    folder=f'posts/business/{request.user.id}',
+                    resource_type='image'
+                )
+                
+                # Create CloudinaryMedia record
+                cloudinary_image = CloudinaryMedia.objects.create(
+                    public_id=upload_result['public_id'],
+                    secure_url=upload_result['secure_url'],
+                    resource_type=upload_result.get('resource_type', 'image'),
+                    format=upload_result.get('format', ''),
+                    width=upload_result.get('width'),
+                    height=upload_result.get('height'),
+                    bytes=upload_result.get('bytes'),
+                    folder=upload_result.get('folder', ''),
+                    version=str(upload_result.get('version', '')),
+                    uploaded_by=request.user,
+                    purpose='business_post_image'
+                )
+                
+                # Store the Cloudinary URL in the image field
+                post.image = cloudinary_image.secure_url
+                
+            except Exception as e:
+                logger.error(f"Failed to upload business post image to Cloudinary: {e}")
+                # Continue without updating image if upload fails
         
         post.save()
         messages.success(request, "Opportunity updated.")
@@ -444,8 +513,42 @@ def create_company_profile(request):
         company.location = request.POST.get('location', company.location)
         company.country = request.POST.get('country', company.country)
         
+        # Handle company logo upload to Cloudinary
         if 'company_logo' in request.FILES:
-            company.company_logo = request.FILES['company_logo']
+            logo = request.FILES['company_logo']
+            try:
+                import cloudinary
+                import cloudinary.uploader
+                from media_storage.models import CloudinaryMedia
+                
+                # Upload to Cloudinary
+                upload_result = cloudinary.uploader.upload(
+                    logo,
+                    folder=f'company_logos/{request.user.id}',
+                    resource_type='image'
+                )
+                
+                # Create CloudinaryMedia record
+                cloudinary_logo = CloudinaryMedia.objects.create(
+                    public_id=upload_result['public_id'],
+                    secure_url=upload_result['secure_url'],
+                    resource_type=upload_result.get('resource_type', 'image'),
+                    format=upload_result.get('format', ''),
+                    width=upload_result.get('width'),
+                    height=upload_result.get('height'),
+                    bytes=upload_result.get('bytes'),
+                    folder=upload_result.get('folder', ''),
+                    version=str(upload_result.get('version', '')),
+                    uploaded_by=request.user,
+                    purpose='company_logo'
+                )
+                
+                # Store the Cloudinary URL
+                company.company_logo = cloudinary_logo.secure_url
+                
+            except Exception as e:
+                logger.error(f"Failed to upload company logo to Cloudinary: {e}")
+                # Continue without updating logo if upload fails
         
         company.save()
         

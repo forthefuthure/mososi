@@ -305,7 +305,7 @@ class UserSearchAPIView(generics.ListAPIView):
 
 
 class ProfilePictureUploadAPIView(APIView):
-    """Upload profile picture."""
+    """Upload profile picture directly to Cloudinary."""
     permission_classes = (permissions.IsAuthenticated,)
     
     def post(self, request):
@@ -315,24 +315,66 @@ class ProfilePictureUploadAPIView(APIView):
                 'message': 'No file provided'
             }, status=status.HTTP_400_BAD_REQUEST)
         
-        profile = request.user.profile
-        profile.profile_picture = request.FILES['profile_picture']
-        profile.save()
-        
-        return Response({
-            'success': True,
-            'message': 'Profile picture updated successfully.',
-            'data': {
-                'profile_picture_url': ProfileSerializer(
-                    profile,
-                    context={'request': request}
-                ).data['profile_picture_url']
-            }
-        })
+        try:
+            from media_storage.models import CloudinaryMedia, UserMediaProfile
+            import cloudinary
+            import cloudinary.uploader
+            
+            image = request.FILES['profile_picture']
+            
+            # Upload to Cloudinary
+            upload_result = cloudinary.uploader.upload(
+                image,
+                folder=f'profile_pictures/{request.user.id}',
+                resource_type='image'
+            )
+            
+            # Create CloudinaryMedia record
+            cloudinary_media = CloudinaryMedia.objects.create(
+                public_id=upload_result['public_id'],
+                secure_url=upload_result['secure_url'],
+                resource_type=upload_result.get('resource_type', 'image'),
+                format=upload_result.get('format', ''),
+                width=upload_result.get('width'),
+                height=upload_result.get('height'),
+                bytes=upload_result.get('bytes'),
+                folder=upload_result.get('folder', ''),
+                version=str(upload_result.get('version', '')),
+                uploaded_by=request.user,
+                purpose='profile_picture'
+            )
+            
+            # Update UserMediaProfile
+            media_profile, created = UserMediaProfile.objects.get_or_create(user=request.user)
+            
+            # Delete old profile picture if exists
+            if media_profile.profile_picture:
+                old_media = media_profile.profile_picture
+                media_profile.profile_picture = cloudinary_media
+                media_profile.save()
+                old_media.delete()  # Also deletes from Cloudinary
+            else:
+                media_profile.profile_picture = cloudinary_media
+                media_profile.save()
+            
+            return Response({
+                'success': True,
+                'message': 'Profile picture updated successfully.',
+                'data': {
+                    'profile_picture_url': media_profile.profile_picture_url,
+                    'media_id': cloudinary_media.id
+                }
+            })
+            
+        except Exception as e:
+            return Response({
+                'success': False,
+                'message': f'Upload failed: {str(e)}'
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 class CoverPhotoUploadAPIView(APIView):
-    """Upload cover photo."""
+    """Upload cover photo directly to Cloudinary."""
     permission_classes = (permissions.IsAuthenticated,)
     
     def post(self, request):
@@ -342,20 +384,62 @@ class CoverPhotoUploadAPIView(APIView):
                 'message': 'No file provided'
             }, status=status.HTTP_400_BAD_REQUEST)
         
-        profile = request.user.profile
-        profile.cover_photo = request.FILES['cover_photo']
-        profile.save()
-        
-        return Response({
-            'success': True,
-            'message': 'Cover photo updated successfully.',
-            'data': {
-                'cover_photo_url': ProfileSerializer(
-                    profile,
-                    context={'request': request}
-                ).data['cover_photo_url']
-            }
-        })
+        try:
+            from media_storage.models import CloudinaryMedia, UserMediaProfile
+            import cloudinary
+            import cloudinary.uploader
+            
+            image = request.FILES['cover_photo']
+            
+            # Upload to Cloudinary
+            upload_result = cloudinary.uploader.upload(
+                image,
+                folder=f'cover_photos/{request.user.id}',
+                resource_type='image'
+            )
+            
+            # Create CloudinaryMedia record
+            cloudinary_media = CloudinaryMedia.objects.create(
+                public_id=upload_result['public_id'],
+                secure_url=upload_result['secure_url'],
+                resource_type=upload_result.get('resource_type', 'image'),
+                format=upload_result.get('format', ''),
+                width=upload_result.get('width'),
+                height=upload_result.get('height'),
+                bytes=upload_result.get('bytes'),
+                folder=upload_result.get('folder', ''),
+                version=str(upload_result.get('version', '')),
+                uploaded_by=request.user,
+                purpose='cover_photo'
+            )
+            
+            # Update UserMediaProfile
+            media_profile, created = UserMediaProfile.objects.get_or_create(user=request.user)
+            
+            # Delete old cover photo if exists
+            if media_profile.cover_photo:
+                old_media = media_profile.cover_photo
+                media_profile.cover_photo = cloudinary_media
+                media_profile.save()
+                old_media.delete()  # Also deletes from Cloudinary
+            else:
+                media_profile.cover_photo = cloudinary_media
+                media_profile.save()
+            
+            return Response({
+                'success': True,
+                'message': 'Cover photo updated successfully.',
+                'data': {
+                    'cover_photo_url': media_profile.cover_photo_url,
+                    'media_id': cloudinary_media.id
+                }
+            })
+            
+        except Exception as e:
+            return Response({
+                'success': False,
+                'message': f'Upload failed: {str(e)}'
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 # ==================== PASSWORD ====================
