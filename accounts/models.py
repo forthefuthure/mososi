@@ -102,12 +102,23 @@ class Profile(models.Model):
         Get cover photo URL from Cloudinary.
         Railway doesn't have persistent storage, so we use Cloudinary only.
         """
+        import logging
+        logger = logging.getLogger(__name__)
+        
         try:
             media_profile = self.user.media_profile
+            logger.info(f"Getting cover photo for {self.user.username}. Media profile: {media_profile}")
+            logger.info(f"Cover photo field: {media_profile.cover_photo}")
+            
             if media_profile.cover_photo:
-                return media_profile.cover_photo_url
-        except Exception:
-            pass
+                url = media_profile.cover_photo_url
+                logger.info(f"Returning cover photo URL: {url}")
+                return url
+            else:
+                logger.info(f"No cover photo set for {self.user.username}, returning default")
+        except Exception as e:
+            logger.error(f"Error getting cover photo for {self.user.username}: {e}")
+        
         return '/static/images/default-cover.jpg'
     
     def get_verification_badges(self):
