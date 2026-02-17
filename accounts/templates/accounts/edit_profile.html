@@ -346,6 +346,11 @@ document.addEventListener("DOMContentLoaded", () => {
         coverUploadStatus = document.getElementById("coverUploadStatus"),
         profilePictureMediaId = document.getElementById("profilePictureMediaId"),
         coverPhotoMediaId = document.getElementById("coverPhotoMediaId");
+  
+  // Track upload status to prevent form submission during upload
+  let isUploading = false;
+  let profileUploadComplete = true;
+  let coverUploadComplete = true;
 
   // Helper: Show upload progress
   function showProgress(percent) {
@@ -363,35 +368,41 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!e.target.files[0]) return;
     
     const file = e.target.files[0];
+    profileUploadComplete = false;
+    isUploading = true;
     
     // Show preview immediately
     profilePreview.src = URL.createObjectURL(file);
-    photoHelpText.textContent = "Uploading...";
+    photoHelpText.textContent = "Uploading to Cloudinary...";
     profileUploadBadge.innerHTML = '<div class="spinner-border spinner-border-sm text-white" role="status"></div>';
     
     try {
-      await CloudinaryUpload.upload(file, 'profile_picture', {
+      console.log('Starting profile picture upload...');
+      const media = await CloudinaryUpload.upload(file, 'profile_picture', {
         onProgress: (percent) => showProgress(percent),
-        onSuccess: (media) => {
-          profilePreview.src = media.url;
-          profilePictureMediaId.value = media.id; // Save media ID for form submission
-          photoHelpText.innerHTML = '<span class="text-success"><i class="bi bi-check-circle"></i> Profile picture updated!</span>';
-          profileUploadBadge.innerHTML = '<i class="bi bi-check-lg" style="font-size: 0.8rem;"></i>';
-          hideProgress();
-          setTimeout(() => {
-            photoHelpText.textContent = "Tap images to edit";
-            profileUploadBadge.innerHTML = '<i class="bi bi-pencil-fill" style="font-size: 0.8rem;"></i>';
-          }, 2000);
-        },
-        onError: (error) => {
-          photoHelpText.innerHTML = '<span class="text-danger"><i class="bi bi-x-circle"></i> Upload failed. Try again.</span>';
-          profileUploadBadge.innerHTML = '<i class="bi bi-pencil-fill" style="font-size: 0.8rem;"></i>';
-          hideProgress();
-          console.error("Profile upload error:", error);
-        }
       });
-    } catch (err) {
-      console.error(err);
+      
+      console.log('Upload complete, media ID:', media.id);
+      profilePreview.src = media.url;
+      profilePictureMediaId.value = media.id; // Save media ID for form submission
+      profileUploadComplete = true;
+      isUploading = false;
+      
+      photoHelpText.innerHTML = '<span class="text-success"><i class="bi bi-check-circle"></i> Profile picture saved!</span>';
+      profileUploadBadge.innerHTML = '<i class="bi bi-check-lg" style="font-size: 0.8rem;"></i>';
+      hideProgress();
+      
+      setTimeout(() => {
+        photoHelpText.textContent = "Tap images to edit";
+        profileUploadBadge.innerHTML = '<i class="bi bi-pencil-fill" style="font-size: 0.8rem;"></i>';
+      }, 2000);
+    } catch (error) {
+      console.error('Profile upload failed:', error);
+      photoHelpText.innerHTML = '<span class="text-danger"><i class="bi bi-x-circle"></i> Upload failed: ' + (error.message || 'Unknown error') + '</span>';
+      profileUploadBadge.innerHTML = '<i class="bi bi-pencil-fill" style="font-size: 0.8rem;"></i>';
+      hideProgress();
+      profileUploadComplete = true; // Allow form submission even if upload fails
+      isUploading = false;
     }
     
     e.target.value = ''; // Reset input
@@ -402,34 +413,60 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!e.target.files[0]) return;
     
     const file = e.target.files[0];
+    coverUploadComplete = false;
+    isUploading = true;
     
     // Show preview immediately
     coverPreview.src = URL.createObjectURL(file);
     coverUploadStatus.innerHTML = '<div class="spinner-border spinner-border-sm" role="status"></div> Uploading...';
     
     try {
-      await CloudinaryUpload.upload(file, 'cover_photo', {
+      console.log('Starting cover photo upload...');
+      const media = await CloudinaryUpload.upload(file, 'cover_photo', {
         onProgress: (percent) => showProgress(percent),
-        onSuccess: (media) => {
-          coverPreview.src = media.url;
-          coverPhotoMediaId.value = media.id; // Save media ID for form submission
-          coverUploadStatus.innerHTML = '<i class="bi bi-check-circle"></i> Cover updated!';
-          hideProgress();
-          setTimeout(() => {
-            coverUploadStatus.innerHTML = '<i class="bi bi-camera"></i> Change Cover';
-          }, 2000);
-        },
-        onError: (error) => {
-          coverUploadStatus.innerHTML = '<i class="bi bi-x-circle"></i> Upload failed';
-          hideProgress();
-          console.error("Cover upload error:", error);
-        }
       });
-    } catch (err) {
-      console.error(err);
+      
+      console.log('Upload complete, media ID:', media.id);
+      coverPreview.src = media.url;
+      coverPhotoMediaId.value = media.id; // Save media ID for form submission
+      coverUploadComplete = true;
+      isUploading = false;
+      
+      coverUploadStatus.innerHTML = '<i class="bi bi-check-circle"></i> Cover saved!';
+      hideProgress();
+      
+      setTimeout(() => {
+        coverUploadStatus.innerHTML = '<i class="bi bi-camera"></i> Change Cover';
+      }, 2000);
+    } catch (error) {
+      console.error('Cover upload failed:', error);
+      coverUploadStatus.innerHTML = '<i class="bi bi-x-circle"></i> Upload failed: ' + (error.message || 'Unknown error');
+      hideProgress();
+      coverUploadComplete = true; // Allow form submission even if upload fails
+      isUploading = false;
     }
     
     e.target.value = ''; // Reset input
+  });
+
+  // Prevent form submission during upload
+  form.addEventListener('submit', (e) => {
+    if (isUploading) {
+      e.preventDefault();
+      alert('Please wait for the image upload to complete before saving.');
+      return false;
+    }
+    
+    if (!profileUploadComplete || !coverUploadComplete) {
+      e.preventDefault();
+      alert('Image upload is still in progress. Please wait.');
+      return false;
+    }
+    
+    console.log('Form submitting with media IDs:', {
+      profile: profilePictureMediaId.value,
+      cover: coverPhotoMediaId.value
+    });
   });
 
   // Location Detection

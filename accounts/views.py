@@ -468,6 +468,12 @@ def edit_profile_view(request):
         website_name = request.POST.get("website_name", "").strip()
         profile_picture_media_id = request.POST.get("profile_picture_media_id", "").strip()
         cover_photo_media_id = request.POST.get("cover_photo_media_id", "").strip()
+        
+        # Debug logging
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.info(f"Edit profile submitted. Profile media ID: {profile_picture_media_id}, Cover media ID: {cover_photo_media_id}")
+        logger.info(f"POST data keys: {list(request.POST.keys())}")
 
         # Validate email uniqueness
         if email and User.objects.filter(email=email).exclude(pk=user.pk).exists():
@@ -556,6 +562,11 @@ def edit_profile_view(request):
         profile.accept_message_requests = accept_message_requests == "on"
         
         profile.save()
+        
+        # Debug logging - confirm media was saved
+        logger.info(f"Profile saved successfully. Media profile: {media_profile}")
+        logger.info(f"Profile picture set: {media_profile.profile_picture is not None}")
+        logger.info(f"Cover photo set: {media_profile.cover_photo is not None}")
 
         messages.success(request, "✅ Your profile has been updated successfully!")
         return redirect("profile-view", username=user.username)
