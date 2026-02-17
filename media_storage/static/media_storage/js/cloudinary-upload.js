@@ -14,10 +14,28 @@
 const CloudinaryUpload = (function() {
     'use strict';
 
-    // Get CSRF token from cookie
+    // Get CSRF token from multiple sources
     function getCSRFToken() {
+        // Try to get from cookie first
         const cookie = document.cookie.split(';').find(c => c.trim().startsWith('csrftoken='));
-        return cookie ? cookie.split('=')[1] : '';
+        if (cookie) {
+            return cookie.split('=')[1];
+        }
+        
+        // Try to get from meta tag
+        const metaTag = document.querySelector('meta[name="csrf-token"]');
+        if (metaTag) {
+            return metaTag.getAttribute('content');
+        }
+        
+        // Try to get from hidden input in form
+        const csrfInput = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        if (csrfInput) {
+            return csrfInput.value;
+        }
+        
+        console.error('CSRF token not found!');
+        return '';
     }
 
     /**
