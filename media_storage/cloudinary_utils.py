@@ -122,6 +122,7 @@ def get_upload_params(
     result = {
         **params,
         'resource_type': resource_type,
+        'cloud_name': settings.CLOUDINARY_CLOUD_NAME,
         'upload_url': f"https://api.cloudinary.com/v1_1/{settings.CLOUDINARY_CLOUD_NAME}/{resource_type}/upload",
     }
     
