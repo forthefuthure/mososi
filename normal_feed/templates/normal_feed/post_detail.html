@@ -270,7 +270,7 @@
         <form onsubmit="submitComment(event, this)" class="d-flex gap-2 align-items-center">
             {% csrf_token %}
             <input type="hidden" name="parent_id" id="parent-id">
-            <img src="{% if user.profile.profile_picture %}{{ user.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+            <img src="{{ user.profile.get_profile_picture_url }}" 
                  class="rounded-circle" style="width:40px; height:40px; object-fit:cover;">
             <div class="flex-grow-1 position-relative">
                 <input type="text" name="text" id="comment-input" class="form-control rounded-pill bg-light border-0 px-4 py-2" 

@@ -152,11 +152,7 @@
         {% for chat in chat_users %}
         <div class="message-item" id="chat-row-{{ chat.user.username }}" onclick="window.location.href='{% url 'connection:chat' chat.user.username %}'">
             <!-- Avatar -->
-            {% if chat.user.profile.profile_picture %}
-                <img src="{{ chat.user.profile.profile_picture.url }}" class="msg-avatar" alt="{{ chat.user.username }}">
-            {% else %}
-                <img src="{% static 'images/default-avatar.png' %}" class="msg-avatar" alt="{{ chat.user.username }}">
-            {% endif %}
+            <img src="{{ chat.user.profile.get_profile_picture_url }}" class="msg-avatar" alt="{{ chat.user.username }}">
 
             <!-- Content -->
             <div class="msg-content">

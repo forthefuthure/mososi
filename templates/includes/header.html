@@ -15,7 +15,7 @@
       <!-- Center: Avatar + Name + Handle -->
       <div class="dropdown position-absolute start-50 translate-middle-x">
         <button class="btn btn-link p-0 text-decoration-none d-flex align-items-center gap-2" data-bs-toggle="dropdown">
-          <img src="{% if user.profile.profile_picture %}{{ user.profile.profile_picture.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}" 
+          <img src="{{ user.profile.get_profile_picture_url }}" 
                class="rounded-circle border border-2 border-primary" style="width: 36px; height: 36px; object-fit: cover;">
           <div class="text-start d-none d-sm-block">
             <div class="fw-bold text-dark small lh-1 d-flex align-items-center gap-1">
