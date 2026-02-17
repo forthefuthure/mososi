@@ -378,31 +378,40 @@ document.addEventListener("DOMContentLoaded", () => {
     
     try {
       console.log('Starting profile picture upload...');
+      console.log('File:', file.name, 'Size:', file.size);
+      
       const media = await CloudinaryUpload.upload(file, 'profile_picture', {
         onProgress: (percent) => showProgress(percent),
       });
       
-      console.log('Upload complete, media ID:', media.id);
+      console.log('Upload complete! Media:', media);
+      console.log('Media ID:', media.id);
+      console.log('Media URL:', media.url);
+      
+      // CRITICAL: Set the media ID
+      profilePictureMediaId.value = media.id;
       profilePreview.src = media.url;
-      profilePictureMediaId.value = media.id; // Save media ID for form submission
       profileUploadComplete = true;
       isUploading = false;
       
-      photoHelpText.innerHTML = '<span class="text-success"><i class="bi bi-check-circle"></i> Profile picture saved!</span>';
+      console.log('Hidden input value set to:', profilePictureMediaId.value);
+      
+      photoHelpText.innerHTML = '<span class="text-success"><i class="bi bi-check-circle"></i> Upload complete! Click Save to apply.</span>';
       profileUploadBadge.innerHTML = '<i class="bi bi-check-lg" style="font-size: 0.8rem;"></i>';
       hideProgress();
       
-      setTimeout(() => {
-        photoHelpText.textContent = "Tap images to edit";
-        profileUploadBadge.innerHTML = '<i class="bi bi-pencil-fill" style="font-size: 0.8rem;"></i>';
-      }, 2000);
+      // Alert user to save
+      alert('Profile picture uploaded successfully! Click "Save Changes" to apply it to your profile.');
+      
     } catch (error) {
       console.error('Profile upload failed:', error);
+      console.error('Error details:', error.message);
       photoHelpText.innerHTML = '<span class="text-danger"><i class="bi bi-x-circle"></i> Upload failed: ' + (error.message || 'Unknown error') + '</span>';
       profileUploadBadge.innerHTML = '<i class="bi bi-pencil-fill" style="font-size: 0.8rem;"></i>';
       hideProgress();
-      profileUploadComplete = true; // Allow form submission even if upload fails
+      profileUploadComplete = true;
       isUploading = false;
+      alert('Upload failed: ' + error.message);
     }
     
     e.target.value = ''; // Reset input
@@ -422,28 +431,37 @@ document.addEventListener("DOMContentLoaded", () => {
     
     try {
       console.log('Starting cover photo upload...');
+      console.log('File:', file.name, 'Size:', file.size);
+      
       const media = await CloudinaryUpload.upload(file, 'cover_photo', {
         onProgress: (percent) => showProgress(percent),
       });
       
-      console.log('Upload complete, media ID:', media.id);
+      console.log('Upload complete! Media:', media);
+      console.log('Media ID:', media.id);
+      
+      // CRITICAL: Set the media ID
+      coverPhotoMediaId.value = media.id;
       coverPreview.src = media.url;
-      coverPhotoMediaId.value = media.id; // Save media ID for form submission
       coverUploadComplete = true;
       isUploading = false;
       
-      coverUploadStatus.innerHTML = '<i class="bi bi-check-circle"></i> Cover saved!';
+      console.log('Hidden input value set to:', coverPhotoMediaId.value);
+      
+      coverUploadStatus.innerHTML = '<i class="bi bi-check-circle"></i> Upload complete! Click Save to apply.';
       hideProgress();
       
-      setTimeout(() => {
-        coverUploadStatus.innerHTML = '<i class="bi bi-camera"></i> Change Cover';
-      }, 2000);
+      // Alert user to save
+      alert('Cover photo uploaded successfully! Click "Save Changes" to apply it to your profile.');
+      
     } catch (error) {
       console.error('Cover upload failed:', error);
+      console.error('Error details:', error.message);
       coverUploadStatus.innerHTML = '<i class="bi bi-x-circle"></i> Upload failed: ' + (error.message || 'Unknown error');
       hideProgress();
-      coverUploadComplete = true; // Allow form submission even if upload fails
+      coverUploadComplete = true;
       isUploading = false;
+      alert('Upload failed: ' + error.message);
     }
     
     e.target.value = ''; // Reset input
@@ -451,18 +469,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Prevent form submission during upload
   form.addEventListener('submit', (e) => {
+    console.log('Form submit triggered');
+    console.log('isUploading:', isUploading);
+    console.log('profileUploadComplete:', profileUploadComplete);
+    console.log('coverUploadComplete:', coverUploadComplete);
+    console.log('profilePictureMediaId:', profilePictureMediaId.value);
+    console.log('coverPhotoMediaId:', coverPhotoMediaId.value);
+    
     if (isUploading) {
       e.preventDefault();
       alert('Please wait for the image upload to complete before saving.');
       return false;
     }
     
-    if (!profileUploadComplete || !coverUploadComplete) {
-      e.preventDefault();
-      alert('Image upload is still in progress. Please wait.');
-      return false;
-    }
-    
+    // Allow form to submit - the backend will handle empty media IDs
     console.log('Form submitting with media IDs:', {
       profile: profilePictureMediaId.value,
       cover: coverPhotoMediaId.value
