@@ -99,3 +99,9 @@ logs/
 *.local
 1/
 zota/
+
+# Competition application files
+Mososi_MACRA_Application.docx
+National-ICT-Innovation-Awards.pdf
+generate_application.py
+.~lock.*
